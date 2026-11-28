@@ -658,8 +658,7 @@
     #homeMaterialsTechSection,
     #liveNetworkStatusSection,
     #homeFaqSection,
-    #notificationDrawer,
-    .scenic-hero-container {
+    #notificationDrawer {
       background: rgba(13, 14, 20, 0.65) !important;
       -webkit-backdrop-filter: blur(24px) saturate(190%) contrast(105%) !important;
       backdrop-filter: blur(24px) saturate(190%) contrast(105%) !important;
@@ -730,7 +729,7 @@
     html.light #homeMaterialsTechSection,
     html.light #liveNetworkStatusSection,
     html.light #homeFaqSection,
-    html.light .scenic-hero-container {
+    html.light #heroSoftwareWindow {
       background: rgba(255, 255, 255, 0.88) !important;
       -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
       backdrop-filter: blur(24px) saturate(180%) !important;
@@ -2397,10 +2396,9 @@
       #view-client-home .hero-title {
         font-size: clamp(1.3rem, 3.8vh, 2rem) !important;
       }
-      #view-client-home .scenic-hero-container {
+      #view-client-home #heroSoftwareWindow {
         margin-top: 0.35rem !important;
         margin-bottom: 0.35rem !important;
-        padding: 0.5rem !important;
       }
       #videoViewportContainer {
         height: clamp(230px, calc(100vh - 320px), 380px) !important;
@@ -3134,37 +3132,8 @@
         color: #374151 !important;
       }
 
-      /* Card Paesaggistica: display perfettamente adattato e proporzionato senza uscire dai bordi */
-      .scenic-hero-container {
-        position: relative !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        box-sizing: border-box !important;
-        height: auto !important;
-        min-height: 270px !important;
-        margin: 0 auto 16px auto !important;
-        padding: 10px 8px 40px 8px !important;
-        border-radius: 20px !important;
-        overflow: hidden !important;
-      }
-
-      /* Dipinto a olio visibile e nitido su tutti i lati della finestra */
-      .scenic-hero-container > div:first-child {
-        background-size: cover !important;
-        background-position: center !important;
-        opacity: 0.96 !important;
-        filter: saturate(1.18) contrast(1.06) brightness(0.92) !important;
-      }
-
-      /* Vignettatura leggera per dare risalto al quadro Bierstadt */
-      .scenic-hero-container .bg-gradient-to-t {
-        background: radial-gradient(circle at center, rgba(0, 0, 0, 0.05) 0%, rgba(4, 5, 8, 0.45) 100%) !important;
-        opacity: 0.65 !important;
-      }
-
-      /* Finestra software fluttuante mockup perfettamente allineata ai bordi */
-      #heroSoftwareWindow,
-      .scenic-hero-container > .relative.z-10.max-w-5xl {
+      /* Finestra software video perfettamente allineata ai bordi */
+      #heroSoftwareWindow {
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
@@ -3176,8 +3145,7 @@
       }
 
       /* Barra superiore HUD ridimensionata */
-      #heroSoftwareWindow > div:first-child,
-      .scenic-hero-container > .relative.z-10.max-w-5xl > div:first-child {
+      #heroSoftwareWindow > div:first-child {
         height: 25px !important;
         padding: 3px 8px !important;
         background: #0F0F14 !important;
@@ -3188,8 +3156,7 @@
         overflow: hidden !important;
         flex-shrink: 0 !important;
       }
-      #heroSoftwareWindow .w-2\.5,
-      .scenic-hero-container > .relative.z-10.max-w-5xl .w-2\.5 {
+      #heroSoftwareWindow .w-2\.5 {
         width: 6.5px !important;
         height: 6.5px !important;
       }
@@ -4985,19 +4952,9 @@
       <!-- ================================================================= -->
       <!-- THE MASTERPIECE SCENIC LANDSCAPE CONTAINER (ALBERT BIERSTADT ART) -->
       <!-- ================================================================= -->
-      <div class="scenic-hero-container relative w-full max-w-5xl mx-auto rounded-3xl overflow-hidden border border-white/15 shadow-[0_30px_90px_rgba(0,0,0,0.9),0_0_80px_rgba(255,255,255,0.03)] bg-[#040406] my-2 sm:my-3 p-2.5 sm:p-4 transition-all duration-500">
-        
-        <!-- Romantic Landscape Oil Painting Background Layer with enhanced depth and cinematic saturation -->
-        <div class="absolute inset-0 bg-cover bg-center opacity-95 pointer-events-none transform scale-[1.02] transition-transform duration-1000" style="background-image: url('/images/landscape.jpg'); filter: saturate(1.18) contrast(1.06) brightness(0.94);"></div>
-        <!-- Sophisticated Atmospheric Vignettes, Amber Warmth & Volumetric Sunset Glow -->
-        <div class="absolute inset-0 bg-gradient-to-t from-[#050508]/98 via-[#060608]/40 to-[#050508]/60 pointer-events-none"></div>
-        <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(255,200,120,0.12)_0%,_transparent_60%)] pointer-events-none"></div>
-        <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_25%,_rgba(4,4,6,0.85)_100%)] pointer-events-none"></div>
-        <!-- Subtle dynamic specular border highlight -->
-        <div class="absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/10 pointer-events-none"></div>
-
-        <!-- The Floating Software Window (Video Player Component) -->
-        <div id="heroSoftwareWindow" class="relative z-10 max-w-5xl mx-auto rounded-2xl overflow-hidden border border-white/[0.14] bg-[#0A0A0E]/95 backdrop-blur-2xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.15),0_30px_70px_-15px_rgba(0,0,0,0.95)] flex flex-col w-full max-w-full min-w-0">
+      <!-- HERO VIDEO EXPERIENCE -->
+      <!-- ================================================================= -->
+      <div id="heroSoftwareWindow" class="relative z-10 max-w-5xl mx-auto rounded-2xl overflow-hidden border border-white/[0.14] bg-[#0A0A0E]/95 backdrop-blur-2xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.15),0_30px_70px_-15px_rgba(0,0,0,0.95)] flex flex-col w-full max-w-full min-w-0 my-3 sm:my-4">
           
           <!-- Top Window HUD Bar -->
           <div class="flex items-center justify-between px-3.5 py-2 border-b border-white/[0.08] bg-[#0C0C12]/95 select-none min-w-0 gap-2">
@@ -5403,9 +5360,7 @@
 
         </div>
 
-        </div>
-
-      <!-- 3 Feature Columns Below Scenic Container (Ultra-Clean, Minimal on Mobile) -->
+      <!-- 3 Feature Columns Below Video Container (Ultra-Clean, Minimal on Mobile) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 max-w-5xl mx-auto pt-2">
         
         <!-- Column 1: Relevant certified hubs -->
