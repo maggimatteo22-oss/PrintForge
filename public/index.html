@@ -2323,8 +2323,9 @@
       color: #0F172A !important;
     }
 
-    /* 4. PRINTFORGE PROCESS ILLUSTRATIONS SHOWCASE (SEAMLESS ON INTERACTIVE BACKGROUND) */
+    /* 4. PRINTFORGE HOW IT WORKS V2 (MOBILE COMPACT + CSS KEYFRAMES + SEAMLESS BG) */
     .pf-illus-shell {
+      --pf-dur: 4800ms;
       --pf-illus-bg: #090a0e;
       --pf-illus-panel: rgba(13, 14, 20, 0.65);
       --pf-illus-panel-active: rgba(18, 19, 28, 0.78);
@@ -2336,7 +2337,7 @@
       --pf-illus-art-bg: rgba(7, 8, 12, 0.72);
       --pf-illus-art-active: #e4e4e7;
       --pf-illus-node-bg: rgba(13, 14, 20, 0.75);
-      --pf-illus-node-active-bg: #f4f4f5;
+      --pf-illus-node-active-bg: #ffffff;
       --pf-illus-node-active-fg: #09090b;
       --pf-illus-fill: #e4e4e7;
       --pf-illus-text-halo: 0 2px 18px rgba(6, 6, 8, 0.96), 0 0 32px rgba(6, 6, 8, 0.88);
@@ -2376,19 +2377,15 @@
       box-shadow: none !important;
     }
 
-    .pf-illus-grid {
-      display: none !important;
-    }
-
     .pf-illus-head {
       text-align: center;
-      max-width: 600px;
-      margin: 0 auto 22px auto;
+      max-width: 640px;
+      margin: 0 auto 24px auto;
     }
 
     .pf-illus-title {
       margin: 0;
-      font-size: clamp(20px, 2.8vw, 28px);
+      font-size: clamp(20px, 2.8vw, 30px);
       font-weight: 600;
       letter-spacing: -0.02em;
       color: var(--pf-illus-fg);
@@ -2397,8 +2394,8 @@
     }
 
     .pf-illus-sub {
-      margin: 8px 0 0 0;
-      font-size: clamp(13px, 1.4vw, 15px);
+      margin: 10px 0 0 0;
+      font-size: clamp(13.5px, 1.5vw, 16px);
       color: var(--pf-illus-mute);
       line-height: 1.45;
       text-shadow: var(--pf-illus-text-halo);
@@ -2409,20 +2406,20 @@
       margin: 0;
       padding: 0;
       display: grid;
-      gap: 14px;
+      gap: 18px;
     }
 
     .pf-illus-steps > li {
       position: relative;
-      padding-left: 42px;
+      padding-left: 48px;
     }
 
     .pf-step-node {
       position: absolute;
       left: 0;
       top: 0;
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       border: 1px solid var(--pf-illus-line-2);
       background: var(--pf-illus-node-bg);
@@ -2432,8 +2429,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font: 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
-      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+      font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
     }
 
     .pf-illus-steps > li[data-s="active"] .pf-step-node {
@@ -2450,27 +2447,44 @@
 
     .pf-step-conn {
       position: absolute;
-      left: 14.5px;
-      top: 30px;
+      left: 15.5px;
+      top: 32px;
       width: 1px;
-      height: calc(100% - 16px);
+      height: calc(100% - 8px);
       background: var(--pf-illus-line);
       overflow: hidden;
     }
 
-    .pf-step-fill {
+    .pf-timer-anchor {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .pf-fill {
       position: absolute;
       inset: 0;
       background: var(--pf-illus-fill);
-      transform-origin: top left;
+      transform-origin: top;
       transform: scaleY(0);
     }
 
-    .pf-step-card {
+    .pf-fill[data-state="done"] {
+      transform: scaleY(1);
+    }
+
+    .pf-fill[data-state="active"] {
+      animation: pf-fill-y var(--pf-dur) linear forwards;
+    }
+
+    .pf-card {
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
+      flex-direction: row;
+      align-items: center;
       justify-content: flex-start;
+      gap: 14px;
       width: 100%;
       height: 100%;
       text-align: left;
@@ -2481,55 +2495,56 @@
       backdrop-filter: blur(20px) saturate(165%);
       border: 1px solid var(--pf-illus-line);
       border-radius: 16px;
-      padding: 14px;
+      padding: 12px;
       cursor: pointer;
       transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
     }
 
-    .pf-step-card:hover {
+    .pf-card:hover {
       border-color: var(--pf-illus-line-2);
     }
 
-    .pf-step-card:focus-visible {
+    .pf-card:focus-visible {
       outline: 2px solid var(--pf-illus-fg);
       outline-offset: 2px;
     }
 
-    .pf-illus-steps > li[data-s="active"] .pf-step-card {
+    .pf-card[data-active="true"] {
       background: var(--pf-illus-panel-active);
       border-color: var(--pf-illus-line-2);
       box-shadow: var(--pf-illus-shadow);
     }
 
-    html.light .pf-illus-steps > li .pf-step-card {
+    html.light .pf-card {
       border: 1.5px solid rgba(0, 0, 0, 0.22);
     }
 
-    html.light .pf-illus-steps > li[data-s="active"] .pf-step-card {
+    html.light .pf-card[data-active="true"] {
       border: 2px solid #000000;
     }
 
     .pf-step-art {
       display: block;
       aspect-ratio: 3 / 2;
-      width: 100%;
-      margin-bottom: 14px;
+      width: 112px;
+      flex-shrink: 0;
+      margin-bottom: 0;
       border: 1px solid var(--pf-illus-line);
       border-radius: 12px;
       background: var(--pf-illus-art-bg);
       padding: 6px;
       overflow: hidden;
       color: var(--pf-illus-dim);
-      opacity: 0.82;
+      opacity: 0.78;
       transition: color 0.3s ease, opacity 0.3s ease, border-color 0.3s ease;
     }
 
-    .pf-illus-steps > li[data-s="active"] .pf-step-art {
+    .pf-card[data-active="true"] .pf-step-art {
       color: var(--pf-illus-art-active);
       opacity: 1;
     }
 
-    .pf-step-card:hover .pf-step-art {
+    .pf-card:hover .pf-step-art {
       opacity: 1;
     }
 
@@ -2539,25 +2554,31 @@
       height: 100%;
     }
 
+    .pf-step-body {
+      display: block;
+      min-width: 0;
+      flex: 1;
+    }
+
     .pf-step-ttl {
       display: block;
       font-size: 14.5px;
       font-weight: 600;
       line-height: 1.3;
       color: var(--pf-illus-fg);
-      opacity: 0.86;
+      opacity: 0.85;
       transition: opacity 0.3s ease, color 0.3s ease;
     }
 
-    .pf-illus-steps > li[data-s="active"] .pf-step-ttl {
+    .pf-card[data-active="true"] .pf-step-ttl {
       opacity: 1;
     }
 
     .pf-step-dsc {
       display: block;
-      margin-top: 6px;
+      margin-top: 4px;
       font-size: 12.5px;
-      line-height: 1.5;
+      line-height: 1.48;
       color: var(--pf-illus-mute);
     }
 
@@ -2566,16 +2587,16 @@
         padding: 14px 0 10px 0;
       }
       .pf-illus-head {
-        margin-bottom: 24px;
+        margin-bottom: 28px;
       }
       .pf-illus-steps {
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 16px;
+        gap: 18px;
         align-items: stretch;
       }
       .pf-illus-steps > li {
         padding-left: 0;
-        padding-top: 44px;
+        padding-top: 48px;
       }
       .pf-step-node {
         left: 50%;
@@ -2583,14 +2604,90 @@
       }
       .pf-step-conn {
         left: calc(50% + 16px);
-        top: 14.5px;
+        top: 15.5px;
         height: 1px;
-        width: calc(100% - 16px);
+        width: calc(100% - 14px);
       }
-      .pf-step-fill {
-        transform-origin: left center;
+      .pf-fill {
+        transform-origin: left;
         transform: scaleX(0);
       }
+      .pf-fill[data-state="done"] {
+        transform: scaleX(1);
+      }
+      .pf-fill[data-state="active"] {
+        animation-name: pf-fill-x;
+      }
+      .pf-card {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 0;
+        padding: 16px;
+      }
+      .pf-step-art {
+        width: 100%;
+        margin-bottom: 18px;
+        padding: 8px;
+      }
+      .pf-step-ttl {
+        font-size: 15px;
+      }
+      .pf-step-dsc {
+        margin-top: 6px;
+        font-size: 13px;
+      }
+    }
+
+    @keyframes pf-fill-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    @keyframes pf-fill-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    /* pausa su hover / focus da tastiera */
+    .pf-root[data-paused="true"] * { animation-play-state: paused !important; }
+
+    /* stato statico (fasi non attive) */
+    .pf-type, .pf-ring, .pf-tick { stroke-dasharray: 1 2; stroke-dashoffset: 0; }
+    .pf-march { stroke-dasharray: 3 3; }
+    .pf-pulse { opacity: 0; }
+    .pf-pulse, .pf-breathe, .pf-grow, .pf-build, .pf-scan, .pf-drop, .pf-nozzle, .pf-float { transform-box: fill-box; }
+    .pf-pulse { transform-origin: center; }
+    .pf-grow { transform-origin: 0 50%; }
+    .pf-build { transform-origin: 50% 100%; }
+
+    /* animazioni attive solo sulla fase selezionata */
+    .pf-card[data-active="true"] .pf-type { animation: pf-type 3.2s ease-in-out infinite; }
+    .pf-card[data-active="true"] .pf-ring { animation: pf-ring 3.6s ease-in-out infinite; }
+    .pf-card[data-active="true"] .pf-tick { animation: pf-tick 3.6s ease-in-out infinite; }
+    .pf-card[data-active="true"] .pf-march { animation: pf-march 1.2s linear infinite; }
+    .pf-card[data-active="true"] .pf-pulse { animation: pf-pulse 2.2s ease-out infinite; }
+    .pf-card[data-active="true"] .pf-scan { animation: pf-scan 2.4s ease-in-out infinite alternate; }
+    .pf-card[data-active="true"] .pf-grow { animation: pf-grow 3.6s ease-in-out infinite; }
+    .pf-card[data-active="true"] .pf-drop { animation: pf-drop 3.2s ease-in infinite; }
+    .pf-card[data-active="true"] .pf-breathe { animation: pf-breathe 2.6s ease-in-out infinite; }
+    .pf-card[data-active="true"] .pf-nozzle { animation: pf-nozzle 1.8s ease-in-out infinite alternate; }
+    .pf-card[data-active="true"] .pf-build { animation: pf-build 3.6s ease-in-out infinite alternate; }
+    .pf-card[data-active="true"] .pf-float { animation: pf-float 2.4s ease-in-out infinite alternate; }
+
+    @keyframes pf-type { 0% { stroke-dashoffset: 1; } 45%, 100% { stroke-dashoffset: 0; } }
+    @keyframes pf-ring { 0% { stroke-dashoffset: 1; } 35%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+    @keyframes pf-tick { 0%, 30% { stroke-dashoffset: 1; } 50%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+    @keyframes pf-march { to { stroke-dashoffset: -12; } }
+    @keyframes pf-pulse { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.7); opacity: 0; } }
+    @keyframes pf-scan { from { transform: translateX(0); } to { transform: translateX(76px); } }
+    @keyframes pf-grow { 0%, 55% { transform: scaleX(0); } 85%, 100% { transform: scaleX(1); } }
+    @keyframes pf-drop { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 70% { transform: translateY(40px); opacity: 1; } 88%, 100% { transform: translateY(48px); opacity: 0; } }
+    @keyframes pf-breathe { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.45; } }
+    @keyframes pf-nozzle { from { transform: translateX(0); } to { transform: translateX(32px); } }
+    @keyframes pf-build { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
+    @keyframes pf-float { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+
+    /* accessibilità: niente movimento se richiesto dal sistema */
+    @media (prefers-reduced-motion: reduce) {
+      .pf-card * { animation: none !important; }
+      .pf-fill[data-state="active"] { animation: none; transform: scaleY(1); }
+    }
+    @media (prefers-reduced-motion: reduce) and (min-width: 768px) {
+      .pf-fill[data-state="active"] { transform: scaleX(1); }
     }
 
     @media (max-height: 900px) {
@@ -3374,12 +3471,26 @@
         height: 1px !important;
         width: calc(100% - 16px) !important;
       }
-      #heroProcessIllustrations .pf-step-card {
+      #heroProcessIllustrations .pf-card {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0 !important;
         padding: 8px !important;
         border-radius: 10px !important;
       }
       #heroProcessIllustrations .pf-step-art {
+        width: 100% !important;
         margin-bottom: 6px !important;
+      }
+      #heroProcessIllustrations .pf-fill {
+        transform-origin: left !important;
+        transform: scaleX(0);
+      }
+      #heroProcessIllustrations .pf-fill[data-state="done"] {
+        transform: scaleX(1) !important;
+      }
+      #heroProcessIllustrations .pf-fill[data-state="active"] {
+        animation-name: pf-fill-x !important;
       }
       #heroProcessIllustrations .pf-step-ttl {
         font-size: 10.5px !important;
@@ -5000,9 +5111,9 @@
       </div>
 
       <!-- ================================================================= -->
-      <!-- COME FUNZIONA PRINTFORGE · ILLUSTRAZIONI VISIVE (4 PASSAGGI)      -->
+      <!-- PRINTFORGE HOW IT WORKS V2 · MOBILE COMPACT + CSS KEYFRAMES       -->
       <!-- ================================================================= -->
-      <section id="heroProcessIllustrations" class="pf-illus-shell" aria-labelledby="i18n-processTitle">
+      <section id="heroProcessIllustrations" class="pf-illus-shell pf-root" data-paused="false" aria-labelledby="i18n-processTitle">
         <div class="pf-illus-wrap">
           <div class="pf-illus-head">
             <h3 class="pf-illus-title" id="i18n-processTitle">Come funziona PrintForge</h3>
@@ -5011,79 +5122,92 @@
           <ol id="pfProcessSteps" class="pf-illus-steps">
             <li data-step="0" data-s="active">
               <span class="pf-step-node" aria-hidden="true">01</span>
-              <span class="pf-step-conn" aria-hidden="true"><span class="pf-step-fill"></span></span>
-              <button type="button" class="pf-step-card" aria-current="step">
+              <span class="pf-step-conn" aria-hidden="true"><span class="pf-fill" data-state="active"></span></span>
+              <button type="button" class="pf-card" data-active="true" aria-current="step">
                 <span class="pf-step-art">
-                  <svg viewBox="0 0 240 160" width="100%" height="auto" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="62" y="28" width="64" height="84" rx="6" />
-                    <path data-anim="line1" pathLength="1" d="M76 52H112" stroke-dasharray="1 2" stroke-dashoffset="0" />
-                    <path data-anim="line2" pathLength="1" d="M76 68H100" stroke-dasharray="1 2" stroke-dashoffset="0" />
+                    <path class="pf-type" pathLength="1" d="M76 52H112" />
+                    <path class="pf-type" pathLength="1" d="M76 68H100" style="animation-delay: 0.5s;" />
                     <path d="M150 96V120H198V96" />
-                    <g data-anim="drop" opacity="0.85"><rect x="162" y="36" width="24" height="30" rx="3" style="fill: var(--pf-illus-bg, #09090b);" /></g>
-                    <circle data-anim="pulse" cx="126" cy="112" r="10" opacity="0" />
-                    <circle cx="126" cy="112" r="10" style="fill: var(--pf-illus-bg, #09090b);" />
+                    <g class="pf-drop">
+                      <rect x="162" y="36" width="24" height="30" rx="3" style="fill: var(--pf-illus-bg, #090a0e);" />
+                    </g>
+                    <circle class="pf-pulse" cx="126" cy="112" r="10" />
+                    <circle cx="126" cy="112" r="10" style="fill: var(--pf-illus-bg, #090a0e);" />
                     <path d="M121 112H131M126 107V117" />
                   </svg>
                 </span>
-                <span class="pf-step-ttl">#1. Crea una richiesta</span>
-                <span class="pf-step-dsc">Inizia un nuovo progetto descrivendo i requisiti, caricando i file di riferimento e specificando i materiali desiderati.</span>
+                <span class="pf-step-body">
+                  <span class="pf-step-ttl">#1. Crea una richiesta</span>
+                  <span class="pf-step-dsc">Avvio del progetto indicando requisiti, file di riferimento e materiali desiderati.</span>
+                </span>
               </button>
             </li>
             <li data-step="1" data-s="idle">
               <span class="pf-step-node" aria-hidden="true">02</span>
-              <span class="pf-step-conn" aria-hidden="true"><span class="pf-step-fill"></span></span>
-              <button type="button" class="pf-step-card">
+              <span class="pf-step-conn" aria-hidden="true"><span class="pf-fill" data-state="idle"></span></span>
+              <button type="button" class="pf-card" data-active="false">
                 <span class="pf-step-art">
-                  <svg viewBox="0 0 240 160" width="100%" height="auto" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M36 112V60H62V88H98V112Z" />
-                    <path data-anim="scan" d="M32 50V118" stroke-width="1.75" />
+                    <path class="pf-scan" d="M32 50V118" stroke-width="1.75" />
                     <rect x="132" y="44" width="72" height="72" rx="6" />
                     <path d="M146 62H178" opacity=".4" />
-                    <text x="146" y="88" font-size="18" fill="currentColor" stroke="none" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">&#8364;</text>
-                    <rect data-anim="bar" x="146" y="98" width="44" height="4" rx="2" fill="currentColor" stroke="none" transform="translate(146 100) scale(0.75 1) translate(-146 -100)" />
+                    <text x="146" y="88" font-size="18" fill="currentColor" stroke="none" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">&#8364;</text>
+                    <rect class="pf-grow" x="146" y="98" width="44" height="4" rx="2" fill="currentColor" stroke="none" />
                   </svg>
                 </span>
-                <span class="pf-step-ttl">#2. Quotazione immediata</span>
-                <span class="pf-step-dsc">Ricevi all&#39;istante un&#39;offerta accurata basata su volume, tolleranze e materiali selezionati.</span>
+                <span class="pf-step-body">
+                  <span class="pf-step-ttl">#2. Quotazione immediata</span>
+                  <span class="pf-step-dsc">Analisi automatica di volume, tolleranze e materiali con calcolo istantaneo del preventivo.</span>
+                </span>
               </button>
             </li>
             <li data-step="2" data-s="idle">
               <span class="pf-step-node" aria-hidden="true">03</span>
-              <span class="pf-step-conn" aria-hidden="true"><span class="pf-step-fill"></span></span>
-              <button type="button" class="pf-step-card">
+              <span class="pf-step-conn" aria-hidden="true"><span class="pf-fill" data-state="idle"></span></span>
+              <button type="button" class="pf-card" data-active="false">
                 <span class="pf-step-art">
-                  <svg viewBox="0 0 240 160" width="100%" height="auto" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path data-anim="glow" d="M120 14L146 24V46C146 62 135 72 120 78C105 72 94 62 94 46V24Z" stroke-width="4" opacity="0.2" />
-                    <path d="M120 14L146 24V46C146 62 135 72 120 78C105 72 94 62 94 46V24Z" style="fill: var(--pf-illus-bg, #09090b);" />
+                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="pf-breathe" d="M120 14L146 24V46C146 62 135 72 120 78C105 72 94 62 94 46V24Z" stroke-width="4" opacity=".2" />
+                    <path d="M120 14L146 24V46C146 62 135 72 120 78C105 72 94 62 94 46V24Z" style="fill: var(--pf-illus-bg, #090a0e);" />
                     <rect x="111" y="42" width="18" height="14" rx="2" />
                     <path d="M114 42V37a6 6 0 0 1 12 0V42" />
-                    <g data-anim="nozzle" transform="translate(16 0)"><path d="M98 96H110L104 110Z" /></g>
-                    <rect data-anim="build" x="108" y="124" width="24" height="16" rx="2" transform="translate(120 140) scale(1 0.68) translate(-120 -140)" />
+                    <g class="pf-nozzle">
+                      <path d="M98 96H110L104 110Z" />
+                    </g>
+                    <rect class="pf-build" x="108" y="124" width="24" height="16" rx="2" />
                     <path d="M70 144H170" />
                   </svg>
                 </span>
-                <span class="pf-step-ttl">#3. Produzione &amp; Escrow</span>
-                <span class="pf-step-dsc">I fondi vengono custoditi in sicurezza su Stripe Escrow, mentre i Maker partner avviano la lavorazione.</span>
+                <span class="pf-step-body">
+                  <span class="pf-step-ttl">#3. Produzione &amp; Escrow</span>
+                  <span class="pf-step-dsc">Fondi custoditi in sicurezza su Stripe Escrow mentre il Maker partner avvia la lavorazione.</span>
+                </span>
               </button>
             </li>
             <li data-step="3" data-s="idle">
               <span class="pf-step-node" aria-hidden="true">04</span>
-              <button type="button" class="pf-step-card">
+              <span aria-hidden="true" class="pf-timer-anchor pf-fill" data-state="idle"></span>
+              <button type="button" class="pf-card" data-active="false">
                 <span class="pf-step-art">
-                  <svg viewBox="0 0 240 160" width="100%" height="auto" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <g data-anim="float">
-                      <path d="M64 28L94 44V78L64 94L34 78V44Z" style="fill: var(--pf-illus-bg, #09090b);" />
+                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <g class="pf-float">
+                      <path d="M64 28L94 44V78L64 94L34 78V44Z" style="fill: var(--pf-illus-bg, #090a0e);" />
                       <path d="M34 44L64 60L94 44M64 60V94" />
                     </g>
-                    <path data-anim="march" d="M108 86H146" stroke-dasharray="3 3" opacity=".6" />
-                    <circle cx="172" cy="90" r="22" style="fill: var(--pf-illus-bg, #09090b);" />
-                    <circle data-anim="pulse" cx="172" cy="90" r="22" opacity="0" />
-                    <circle data-anim="ring" pathLength="1" cx="172" cy="90" r="22" transform="rotate(-90 172 90)" stroke-dasharray="1 2" stroke-dashoffset="0" />
-                    <path data-anim="tick" pathLength="1" d="M162 90l7 7l14-15" stroke-dasharray="1 2" stroke-dashoffset="0" />
+                    <path class="pf-march" d="M108 86H146" opacity=".6" />
+                    <circle cx="172" cy="90" r="22" style="fill: var(--pf-illus-bg, #090a0e);" />
+                    <circle class="pf-pulse" cx="172" cy="90" r="22" />
+                    <circle class="pf-ring" pathLength="1" cx="172" cy="90" r="22" transform="rotate(-90 172 90)" />
+                    <path class="pf-tick" pathLength="1" d="M162 90l7 7l14-15" />
                   </svg>
                 </span>
-                <span class="pf-step-ttl">#4. Collaudo &amp; Spedizione</span>
-                <span class="pf-step-dsc">Ricevi la spedizione tracciata. Una volta confermata la qualit&#224;, i fondi vengono svincolati.</span>
+                <span class="pf-step-body">
+                  <span class="pf-step-ttl">#4. Collaudo &amp; Spedizione</span>
+                  <span class="pf-step-dsc">Verifica qualit&#224;/dimensionale, spedizione tracciata e svincolo dei fondi al completamento.</span>
+                </span>
               </button>
             </li>
           </ol>
@@ -33705,114 +33829,96 @@ function renderDealChat(rfpId) {
     }
 
     /* ========================================================================= */
-    /* PRINTFORGE 4-STEP SVG ILLUSTRATIONS ENGINE (printforge-illustrations.tsx) */
+    /* PRINTFORGE HOW IT WORKS V2 CONTROLLER (PrintForgeHowItWorks.tsx)          */
     /* ========================================================================= */
     let remotion3D = { initialized: false };
     function initRemotion3D() {}
 
     const PrintForgeProcessEngine = (() => {
-      const STEP_DURATION_MS = 4800;
-      const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-      const seg = (p, a, b) => {
-        const t = clamp((p - a) / (b - a));
-        return t * t * (3 - 2 * t);
-      };
-      const wave = (p, cycles = 1) => 0.5 - 0.5 * Math.cos(p * Math.PI * 2 * cycles);
-      const frac = (v) => v - Math.floor(v);
-
       const TRANSLATIONS = {
         it: {
           heading: 'Come funziona PrintForge',
           subtitle: 'Dalla quotazione alla consegna in 4 semplici passaggi, in totale sicurezza.',
           steps: [
-            { t: '#1. Crea una richiesta', d: 'Inizia un nuovo progetto descrivendo i requisiti, caricando i file di riferimento e specificando i materiali desiderati.' },
-            { t: '#2. Quotazione immediata', d: 'Ricevi all\u2019istante un\u2019offerta accurata basata su volume, tolleranze e materiali selezionati.' },
-            { t: '#3. Produzione & Escrow', d: 'I fondi vengono custoditi in sicurezza su Stripe Escrow, mentre i Maker partner avviano la lavorazione.' },
-            { t: '#4. Collaudo & Spedizione', d: 'Ricevi la spedizione tracciata. Una volta confermata la qualit\u00e0, i fondi vengono svincolati.' }
+            { t: '#1. Crea una richiesta', d: 'Avvio del progetto indicando requisiti, file di riferimento e materiali desiderati.' },
+            { t: '#2. Quotazione immediata', d: 'Analisi automatica di volume, tolleranze e materiali con calcolo istantaneo del preventivo.' },
+            { t: '#3. Produzione & Escrow', d: 'Fondi custoditi in sicurezza su Stripe Escrow mentre il Maker partner avvia la lavorazione.' },
+            { t: '#4. Collaudo & Spedizione', d: 'Verifica qualit\u00e0/dimensionale, spedizione tracciata e svincolo dei fondi al completamento.' }
           ]
         },
         en: {
           heading: 'How PrintForge Works',
           subtitle: 'From quote to delivery in 4 simple steps, in complete safety.',
           steps: [
-            { t: '#1. Create a request', d: 'Start a new project by describing your requirements, uploading reference files, and specifying desired materials.' },
-            { t: '#2. Instant quote', d: 'Immediately receive an accurate offer based on part volume, tolerances, and selected materials.' },
-            { t: '#3. Production & Escrow', d: 'Funds are held safely in Stripe Escrow while certified partner Makers begin manufacturing.' },
-            { t: '#4. Inspection & Shipping', d: 'Receive tracked delivery. Once quality is confirmed, funds are automatically released.' }
+            { t: '#1. Create a request', d: 'Start your project by specifying requirements, reference files, and desired materials.' },
+            { t: '#2. Instant quote', d: 'Automatic analysis of part volume, tolerances, and materials with instant pricing.' },
+            { t: '#3. Production & Escrow', d: 'Funds held securely in Stripe Escrow while the partner Maker begins manufacturing.' },
+            { t: '#4. Inspection & Shipping', d: 'Quality/dimensional check, tracked shipping, and funds released upon completion.' }
           ]
         },
         es: {
           heading: 'C\u00f3mo funciona PrintForge',
           subtitle: 'De la cotizaci\u00f3n a la entrega en 4 sencillos pasos, con total seguridad.',
           steps: [
-            { t: '#1. Crea una solicitud', d: 'Inicia un nuevo proyecto describiendo requisitos, subiendo archivos de referencia y especificando los materiales.' },
-            { t: '#2. Cotizaci\u00f3n inmediata', d: 'Recibe al instante una oferta precisa basada en volumen, tolerancias y materiales seleccionados.' },
-            { t: '#3. Producci\u00f3n & Escrow', d: 'Los fondos se custodian en Stripe Escrow mientras los Makers asociados inician la fabricaci\u00f3n.' },
-            { t: '#4. Control & Env\u00edo', d: 'Recibe el env\u00edo con seguimiento. Una vez confirmada la calidad, los fondos se liberan al instante.' }
+            { t: '#1. Crea una solicitud', d: 'Inicia el proyecto indicando requisitos, archivos de referencia y materiales deseados.' },
+            { t: '#2. Cotizaci\u00f3n inmediata', d: 'An\u00e1lisis autom\u00e1tico de volumen, tolerancias y materiales con presupuesto al instante.' },
+            { t: '#3. Producci\u00f3n & Escrow', d: 'Fondos protegidos en Stripe Escrow mientras el Maker asociado inicia la fabricaci\u00f3n.' },
+            { t: '#4. Control & Env\u00edo', d: 'Verificaci\u00f3n de calidad/medidas, env\u00edo con seguimiento y liberaci\u00f3n de fondos.' }
           ]
         }
       };
 
       const engine = {
-        rafId: null,
+        rafId: 1,
         isPlaying: true,
-        isHoverPaused: false,
         activeStep: 0,
-        elapsedMs: 0,
         currentFrame: 0,
         _initialized: false,
+        _root: null,
         _items: [],
-        _refs: [],
 
         init() {
+          this._root = document.getElementById('heroProcessIllustrations');
           const list = document.getElementById('pfProcessSteps');
           if (!list) return;
           this._items = Array.from(list.children);
-          this._refs = this._items.map(li => ({
-            li,
-            card: li.querySelector('.pf-step-card'),
-            fill: li.querySelector('.pf-step-fill'),
-            line1: li.querySelector('[data-anim="line1"]'),
-            line2: li.querySelector('[data-anim="line2"]'),
-            drop: li.querySelector('[data-anim="drop"]'),
-            pulse: li.querySelector('[data-anim="pulse"]'),
-            scan: li.querySelector('[data-anim="scan"]'),
-            bar: li.querySelector('[data-anim="bar"]'),
-            glow: li.querySelector('[data-anim="glow"]'),
-            nozzle: li.querySelector('[data-anim="nozzle"]'),
-            build: li.querySelector('[data-anim="build"]'),
-            float: li.querySelector('[data-anim="float"]'),
-            march: li.querySelector('[data-anim="march"]'),
-            ring: li.querySelector('[data-anim="ring"]'),
-            tick: li.querySelector('[data-anim="tick"]')
-          }));
 
           if (!this._initialized) {
             this._items.forEach((li, i) => {
-              const btn = li.querySelector('.pf-step-card');
+              const btn = li.querySelector('.pf-card');
+              const fill = li.querySelector('.pf-fill');
               if (btn) {
                 btn.addEventListener('click', () => this.goToStep(i));
               }
+              if (fill) {
+                fill.addEventListener('animationend', (e) => {
+                  if (e.target === e.currentTarget && this.isPlaying) {
+                    this.goToStep((this.activeStep + 1) % this._items.length);
+                  }
+                });
+              }
             });
+
             list.addEventListener('pointerenter', (e) => {
-              if (e.pointerType === 'mouse') this.isHoverPaused = true;
+              if (e.pointerType === 'mouse' && this._root) this._root.dataset.paused = 'true';
             });
             list.addEventListener('pointerleave', () => {
-              this.isHoverPaused = false;
+              if (this._root && this.isPlaying) this._root.dataset.paused = 'false';
             });
             list.addEventListener('focusin', (e) => {
-              if (e.target && e.target.matches && e.target.matches(':focus-visible')) {
-                this.isHoverPaused = true;
+              if (e.target && e.target.matches && e.target.matches(':focus-visible') && this._root) {
+                this._root.dataset.paused = 'true';
               }
             });
             list.addEventListener('focusout', () => {
-              this.isHoverPaused = false;
+              if (this._root && this.isPlaying) this._root.dataset.paused = 'false';
             });
+
             this._initialized = true;
           }
 
           this.updateLanguage();
-          this.renderStep(this.elapsedMs / STEP_DURATION_MS);
+          this.render(false);
           this.play();
         },
 
@@ -33833,80 +33939,72 @@ function renderDealChat(rfpId) {
           });
         },
 
+        render(restartActiveTimer = true) {
+          this._items.forEach((li, i) => {
+            const isActive = i === this.activeStep;
+            const isDone = i < this.activeStep;
+            li.dataset.s = isDone ? 'done' : isActive ? 'active' : 'idle';
+
+            const btn = li.querySelector('.pf-card');
+            if (btn) {
+              btn.dataset.active = isActive ? 'true' : 'false';
+              if (isActive) btn.setAttribute('aria-current', 'step');
+              else btn.removeAttribute('aria-current');
+            }
+
+            const fill = li.querySelector('.pf-fill');
+            if (fill) {
+              const targetState = isDone ? 'done' : isActive && this.isPlaying ? 'active' : 'idle';
+              if (isActive && restartActiveTimer) {
+                fill.dataset.state = 'idle';
+                void fill.offsetWidth;
+              }
+              fill.dataset.state = targetState;
+            }
+          });
+          this.currentFrame = this.activeStep;
+        },
+
         play() {
           if (!this._initialized) {
             this.init();
             return;
           }
-          const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          if (reducedMotion) {
-            this.isPlaying = true;
-            if (!this._staticRendered) {
-              this.renderStep(0.75, true);
-              this._staticRendered = true;
-            }
-            return;
-          }
           this.isPlaying = true;
-          if (this.rafId) return;
-          let last = performance.now();
-          const tick = (now) => {
-            const isHome = typeof AppState === 'undefined' || !AppState.currentView || AppState.currentView === 'client-home' || AppState.currentView === 'home';
-            if (!isHome) {
-              this.rafId = null;
-              return;
-            }
-            const dt = Math.min(now - last, 80);
-            last = now;
-            if (this.isPlaying) {
-              this.elapsedMs += dt;
-              if (this.isHoverPaused) {
-                // Mantiene animata l'illustrazione della card ispezionata senza cambiare passo
-                if (this.elapsedMs >= STEP_DURATION_MS) {
-                  this.elapsedMs = this.elapsedMs % STEP_DURATION_MS;
-                }
-              } else if (this.elapsedMs >= STEP_DURATION_MS) {
-                this.elapsedMs = this.elapsedMs % STEP_DURATION_MS;
-                this.activeStep = (this.activeStep + 1) % 4;
-              }
-              const p = clamp(this.elapsedMs / STEP_DURATION_MS);
-              this.currentFrame = Math.floor(p * 100);
-              this.renderStep(p);
-            }
-            this.rafId = requestAnimationFrame(tick);
-          };
-          this.rafId = requestAnimationFrame(tick);
+          this.rafId = 1;
+          if (this._root) this._root.dataset.paused = 'false';
+          const activeFill = this._items[this.activeStep]?.querySelector('.pf-fill');
+          if (activeFill && activeFill.dataset.state !== 'active') {
+            this.render(true);
+          }
         },
 
         pause() {
           this.isPlaying = false;
-          this.stopLoop();
+          this.rafId = null;
+          if (this._root) this._root.dataset.paused = 'true';
         },
 
         togglePlay() {
-          if (this.isPlaying && this.rafId) this.pause();
+          if (this.isPlaying) this.pause();
           else this.play();
         },
 
         stopLoop() {
-          if (this.rafId) {
-            cancelAnimationFrame(this.rafId);
-            this.rafId = null;
-          }
+          this.rafId = null;
+          if (this._root) this._root.dataset.paused = 'true';
         },
 
         restart() {
           this.activeStep = 0;
-          this.elapsedMs = 0;
-          this.renderStep(0);
+          this.isPlaying = true;
+          this.render(true);
           this.play();
         },
 
         goToStep(idx) {
-          this.activeStep = clamp(idx, 0, 3);
-          this.elapsedMs = 0;
-          const staticMode = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-          this.renderStep(staticMode ? 0.75 : 0, staticMode);
+          this.activeStep = Math.min(Math.max(Number(idx) || 0, 0), Math.max(0, this._items.length - 1));
+          this.render(true);
         },
 
         jumpToScene(sceneId) {
@@ -33917,104 +34015,6 @@ function renderDealChat(rfpId) {
 
         updateActiveStageIndicator() {
           this.updateLanguage();
-        },
-
-        renderStep(p, staticMode = false) {
-          const isDesktop = window.innerWidth >= 768;
-          for (let i = 0; i < this._refs.length; i++) {
-            const r = this._refs[i];
-            if (!r) continue;
-            const state = i < this.activeStep ? 'done' : i === this.activeStep ? 'active' : 'idle';
-            if (r.li.dataset.s !== state) {
-              r.li.dataset.s = state;
-              if (r.card) {
-                if (state === 'active') r.card.setAttribute('aria-current', 'step');
-                else r.card.removeAttribute('aria-current');
-              }
-            }
-
-            if (r.fill) {
-              const fillProg = state === 'done' ? 1 : state === 'active' ? (staticMode ? 1 : p) : 0;
-              r.fill.style.transform = isDesktop ? ('scaleX(' + fillProg.toFixed(4) + ')') : ('scaleY(' + fillProg.toFixed(4) + ')');
-            }
-
-            const isAnim = (state === 'active' && !staticMode);
-            if (i === 0) {
-              if (isAnim) {
-                if (r.line1) r.line1.style.strokeDashoffset = (1 - clamp(seg(p, 0.05, 0.35))).toFixed(4);
-                if (r.line2) r.line2.style.strokeDashoffset = (1 - clamp(seg(p, 0.2, 0.5))).toFixed(4);
-                const drop = seg(p, 0.4, 0.85);
-                const dropOpacity = seg(p, 0.4, 0.5) * (1 - seg(p, 0.8, 0.95));
-                if (r.drop) {
-                  r.drop.setAttribute('transform', 'translate(0 ' + (40 * drop).toFixed(2) + ')');
-                  r.drop.setAttribute('opacity', dropOpacity.toFixed(3));
-                }
-                const pulse = frac(p * 2);
-                if (r.pulse) {
-                  r.pulse.setAttribute('opacity', (0.55 * (1 - pulse)).toFixed(3));
-                  r.pulse.setAttribute('transform', 'translate(126 112) scale(' + (1 + 0.7 * pulse).toFixed(3) + ') translate(-126 -112)');
-                }
-              } else {
-                if (r.line1) r.line1.style.strokeDashoffset = '0';
-                if (r.line2) r.line2.style.strokeDashoffset = '0';
-                if (r.drop) {
-                  r.drop.setAttribute('transform', 'translate(0 0)');
-                  r.drop.setAttribute('opacity', '0.85');
-                }
-                if (r.pulse) {
-                  r.pulse.setAttribute('opacity', '0');
-                  r.pulse.removeAttribute('transform');
-                }
-              }
-            } else if (i === 1) {
-              if (isAnim) {
-                const scan = seg(p, 0.05, 0.6);
-                const bar = seg(p, 0.5, 0.9);
-                if (r.scan) r.scan.setAttribute('transform', 'translate(' + (76 * scan).toFixed(2) + ' 0)');
-                if (r.bar) r.bar.setAttribute('transform', 'translate(146 100) scale(' + bar.toFixed(4) + ' 1) translate(-146 -100)');
-              } else {
-                if (r.scan) r.scan.setAttribute('transform', state === 'done' ? 'translate(76 0)' : 'translate(0 0)');
-                const restBar = state === 'done' ? 1 : 0.75;
-                if (r.bar) r.bar.setAttribute('transform', 'translate(146 100) scale(' + restBar + ' 1) translate(-146 -100)');
-              }
-            } else if (i === 2) {
-              if (isAnim) {
-                const glow = 0.1 + 0.35 * wave(p, 2);
-                const nozzle = wave(p, 2);
-                const build = 0.35 + 0.65 * seg(p, 0.2, 0.9);
-                if (r.glow) r.glow.setAttribute('opacity', glow.toFixed(3));
-                if (r.nozzle) r.nozzle.setAttribute('transform', 'translate(' + (32 * nozzle).toFixed(2) + ' 0)');
-                if (r.build) r.build.setAttribute('transform', 'translate(120 140) scale(1 ' + build.toFixed(4) + ') translate(-120 -140)');
-              } else {
-                if (r.glow) r.glow.setAttribute('opacity', '0.2');
-                if (r.nozzle) r.nozzle.setAttribute('transform', 'translate(16 0)');
-                const restBuild = state === 'done' ? 1 : 0.68;
-                if (r.build) r.build.setAttribute('transform', 'translate(120 140) scale(1 ' + restBuild + ') translate(-120 -140)');
-              }
-            } else if (i === 3) {
-              if (isAnim) {
-                const flt = -4 * wave(p, 2);
-                const pulse = frac(p * 2);
-                if (r.float) r.float.setAttribute('transform', 'translate(0 ' + flt.toFixed(2) + ')');
-                if (r.march) r.march.style.strokeDashoffset = (-12 * frac(p * 3)).toFixed(2);
-                if (r.pulse) {
-                  r.pulse.setAttribute('opacity', (0.5 * (1 - pulse) * seg(p, 0.6, 0.7)).toFixed(3));
-                  r.pulse.setAttribute('transform', 'translate(172 90) scale(' + (1 + 0.7 * pulse).toFixed(3) + ') translate(-172 -90)');
-                }
-                if (r.ring) r.ring.style.strokeDashoffset = (1 - clamp(seg(p, 0.2, 0.6))).toFixed(4);
-                if (r.tick) r.tick.style.strokeDashoffset = (1 - clamp(seg(p, 0.55, 0.8))).toFixed(4);
-              } else {
-                if (r.float) r.float.setAttribute('transform', 'translate(0 0)');
-                if (r.march) r.march.style.strokeDashoffset = '0';
-                if (r.pulse) {
-                  r.pulse.setAttribute('opacity', '0');
-                  r.pulse.removeAttribute('transform');
-                }
-                if (r.ring) r.ring.style.strokeDashoffset = '0';
-                if (r.tick) r.tick.style.strokeDashoffset = '0';
-              }
-            }
-          }
         }
       };
 
