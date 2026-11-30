@@ -656,7 +656,6 @@
     /* Effetto Apple Liquid Glass su Tutte le Sezioni, Card e Drawer */
     .cyber-card,
     #homeMaterialsTechSection,
-    #liveNetworkStatusSection,
     #homeFaqSection,
     #notificationDrawer {
       background: rgba(13, 14, 20, 0.65) !important;
@@ -671,7 +670,6 @@
 
     .cyber-card:hover,
     #homeMaterialsTechSection:hover,
-    #liveNetworkStatusSection:hover,
     #homeFaqSection:hover {
       background: rgba(18, 19, 28, 0.75) !important;
       border-color: rgba(255, 255, 255, 0.22) !important;
@@ -727,7 +725,6 @@
     /* Effetto Apple Liquid Glass in Tema Chiaro: Bianco pulito con Bordi Neri Marcati */
     html.light .cyber-card,
     html.light #homeMaterialsTechSection,
-    html.light #liveNetworkStatusSection,
     html.light #homeFaqSection {
       background: rgba(255, 255, 255, 0.88) !important;
       -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
@@ -742,7 +739,6 @@
 
     html.light .cyber-card:hover,
     html.light #homeMaterialsTechSection:hover,
-    html.light #liveNetworkStatusSection:hover,
     html.light #homeFaqSection:hover {
       background: rgba(255, 255, 255, 0.96) !important;
       border: 2px solid #000000 !important;
@@ -784,24 +780,21 @@
     /* Sub-card e fisarmonica FAQ in Liquid Glass con contrasto nero */
     html.light .p-2\.5.rounded-xl.bg-\[\#141519\],
     html.light .p-3.rounded-xl.bg-\[\#141519\],
-    html.light #homeMaterialsTechSection > div > div,
-    html.light #liveNetworkStatusSection .grid > div,
+    html.light #homeMaterialsTechSection .grid > div,
     html.light #faqAccordionContainer > div {
       background: rgba(0, 0, 0, 0.055) !important;
       border: 1.5px solid rgba(0, 0, 0, 0.15) !important;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
     }
 
-    html.light #homeMaterialsTechSection > div > div:hover,
-    html.light #liveNetworkStatusSection .grid > div:hover,
+    html.light #homeMaterialsTechSection .grid > div:hover,
     html.light #faqAccordionContainer > div:hover {
       background: rgba(0, 0, 0, 0.085) !important;
       border-color: rgba(0, 0, 0, 0.30) !important;
     }
 
     /* Sub-card e fisarmonica FAQ in Liquid Glass */
-    #homeMaterialsTechSection > div > div,
-    #liveNetworkStatusSection .grid > div,
+    #homeMaterialsTechSection .grid > div,
     #faqAccordionContainer > div {
       background: rgba(255, 255, 255, 0.035) !important;
       -webkit-backdrop-filter: blur(12px) !important;
@@ -810,8 +803,7 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
     }
 
-    html.light #homeMaterialsTechSection > div > div,
-    html.light #liveNetworkStatusSection .grid > div,
+    html.light #homeMaterialsTechSection .grid > div,
     html.light #faqAccordionContainer > div {
       background: rgba(0, 0, 0, 0.025) !important;
       border: 1px solid rgba(0, 0, 0, 0.06) !important;
@@ -3188,15 +3180,6 @@
       width: 100% !important;
     }
 
-    /* HOME: STATO RETE FABBRICAZIONE LIVE NASCOSTO ESCLUSIVAMENTE SU DISPOSITIVI MOBILE */
-    @media (max-width: 767px) {
-      #liveNetworkStatusSection {
-        display: none !important;
-        visibility: hidden !important;
-        pointer-events: none !important;
-      }
-    }
-
     /* ========================================================================= */
     /* MOBILE GLOBALS & VIEWPORT ENLARGEMENT (FONTS & DISPLAY EXPANDED)          */
     /* ========================================================================= */
@@ -5214,44 +5197,44 @@
         </div>
       </section>
 
-      <!-- 3 Feature Columns Below Video Container (Ultra-Clean, Minimal on Mobile) -->
+      <!-- 3 Feature Columns Below Process Illustrations (Truthful, Minimal) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 max-w-5xl mx-auto pt-2">
         
-        <!-- Column 1: Relevant certified hubs -->
+        <!-- Column 1: Direct Maker Requests -->
         <div class="cyber-card p-2.5 sm:p-5 bg-[#090A0D]/90 border border-white/10 rounded-xl sm:rounded-2xl hover:border-white/20 transition-all duration-300 flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-2">
           <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/5 border border-white/10 text-white flex items-center justify-center shrink-0">
-            <i data-lucide="cpu" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+            <i data-lucide="send" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
           </div>
           <div class="min-w-0 flex-1">
-            <h3 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col1Title">Officine Certificate Pertinenti</h3>
+            <h3 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col1Title">Richieste Dirette ai Maker</h3>
             <p class="text-[10px] sm:text-[11px] text-zinc-400 font-sans leading-tight sm:leading-relaxed mt-0.5 sm:mt-1" id="i18n-col1Desc">
-              Matching automatico guidato da materiale tecnico, volume del lotto e tolleranza geometrica richiesta.
+              Carica file 3D o disegni tecnici e indica misure e materiale: i Maker sulla bacheca visionano la richiesta e ti contattano in chat.
             </p>
           </div>
         </div>
 
-        <!-- Column 2: Algorithmic instant quoting -->
+        <!-- Column 2: Transparent Estimate & Custom Budget -->
         <div class="cyber-card p-2.5 sm:p-5 bg-[#090A0D]/90 border border-white/10 rounded-xl sm:rounded-2xl hover:border-white/20 transition-all duration-300 flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-2">
           <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/5 border border-white/10 text-white flex items-center justify-center shrink-0">
             <i data-lucide="calculator" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
           </div>
           <div class="min-w-0 flex-1">
-            <h3 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col2Title">Quotazione Istantanea Algoritmica</h3>
+            <h3 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col2Title">Stima Trasparente &amp; Budget Libero</h3>
             <p class="text-[10px] sm:text-[11px] text-zinc-400 font-sans leading-tight sm:leading-relaxed mt-0.5 sm:mt-1" id="i18n-col2Desc">
-              Calcolo matematico immediato in 1 secondo sul volume 3D reale. Nessun preventivo arbitrario o tempi morti.
+              Calcolo indicativo da dimensioni, materiale, riempimento e imballo, con possibilità di proporre il tuo budget prima dell'invio.
             </p>
           </div>
         </div>
 
-        <!-- Column 3: Escrow con Collaudo & Svincolo alla Consegna -->
+        <!-- Column 3: Stripe Escrow & 3-Photo Check -->
         <div class="cyber-card p-2.5 sm:p-5 bg-[#090A0D]/90 border border-white/10 rounded-xl sm:rounded-2xl hover:border-white/20 transition-all duration-300 flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-2">
           <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/5 border border-white/10 text-emerald-400 flex items-center justify-center shrink-0">
             <i data-lucide="shield-check" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
           </div>
           <div class="min-w-0 flex-1">
-            <h3 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col3Title">Escrow con Collaudo &amp; Svincolo alla Consegna</h3>
+            <h3 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col3Title">Stripe Escrow &amp; Verifica a 3 Foto</h3>
             <p class="text-[10px] sm:text-[11px] text-zinc-400 font-sans leading-tight sm:leading-relaxed mt-0.5 sm:mt-1" id="i18n-col3Desc">
-              Fondi custoditi su Stripe Escrow: svincolo automatico alla consegna certificata del corriere previa verifica delle 3 foto di collaudo.
+              Pagamento custodito su Stripe: il Maker carica 3 foto di pezzo e pacco sigillato da approvare prima di generare l'etichetta.
             </p>
           </div>
         </div>
@@ -5259,128 +5242,66 @@
       </div>
 
       <!-- ===================================================================== -->
-      <!-- SEZIONE 1: TECNOLOGIE & MATERIALI INDUSTRIALI DISPONIBILI             -->
+      <!-- SEZIONE 1: TECNOLOGIE & MATERIALI SELEZIONABILI IN PIATTAFORMA        -->
       <!-- ===================================================================== -->
       <div id="homeMaterialsTechSection" class="cyber-card p-4 sm:p-6 max-w-5xl mx-auto bg-gradient-to-b from-[#111216] via-[#0E0F14] to-[#0A0B0E] border border-white/10 rounded-2xl shadow-xl space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
-          <div>
-            <div class="flex items-center gap-2">
-              
-              <h3 class="font-cyber font-bold text-white text-xs sm:text-sm uppercase tracking-wider" id="i18n-materialsHeaderTitle">
-                TECNOLOGIE &amp; MATERIALI INDUSTRIALI DISPONIBILI
-              </h3>
-            </div>
-            <p class="text-[10.5px] sm:text-xs text-zinc-400 font-sans mt-0.5" id="i18n-materialsHeaderSubtitle">
-              Dalla prototipazione rapida in filamento alle resine tecniche e lavorazioni CNC ad alta precisione.
-            </p>
-          </div>
-          <span class="text-[9px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold self-start sm:self-auto shrink-0 flex items-center gap-1.5">
-            <i data-lucide="check-circle" class="w-3 h-3"></i> <span>ISO 2768-mK READY</span>
-          </span>
+        <div class="border-b border-white/[0.08] pb-3">
+          <h3 class="font-cyber font-bold text-white text-xs sm:text-sm uppercase tracking-wider" id="i18n-materialsHeaderTitle">
+            TECNOLOGIE &amp; MATERIALI IN PIATTAFORMA
+          </h3>
+          <p class="text-[10.5px] sm:text-xs text-zinc-400 font-sans mt-1 leading-relaxed" id="i18n-materialsHeaderSubtitle">
+            I quattro processi di stampa 3D disponibili nel modulo di richiesta. Colori, finiture ed esigenze specifiche si definiscono nel preventivo e in chat con il Maker.
+          </p>
         </div>
 
-        <!-- Grid delle 4 Tecnologie Principali -->
+        <!-- Grid delle 4 Tecnologie Reali (#reqMaterial) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-left">
-          <!-- 1. FDM Industriale -->
-          <div class="p-3 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-emerald-500/40 transition group space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">FDM / FFF</span>
-              <span class="text-[9px] font-mono text-zinc-400">±0.15 mm</span>
+          <!-- 1. FDM / FFF -->
+          <div class="p-3.5 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">FDM / FFF</span>
+              <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matFdmTitle">Filamento Termoplastico</h4>
+              <p class="text-[10px] text-zinc-400 font-sans leading-snug" id="i18n-matFdmDesc">Parti funzionali, staffe, cover e prototipi</p>
             </div>
-            <div>
-              <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matFdmTitle">Filamento Meccanico</h4>
-              <p class="text-[9.5px] text-zinc-400 font-sans leading-tight mt-0.5" id="i18n-matFdmDesc">Staffe, carter, dime &amp; prototipi strutturali</p>
-            </div>
-            <div class="flex flex-wrap gap-1 pt-1 font-mono text-[8.5px]">
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">PETG</span>
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">Nylon-CF</span>
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">ABS/ASA</span>
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">TPU 95A</span>
+            <div class="pt-2.5 border-t border-white/[0.06]">
+              <p class="text-[9.5px] font-mono text-zinc-300 leading-relaxed" id="i18n-matFdmList">PETG · PLA+ · PA12-CF · TPU 95A · ABS · ASA · PEEK</p>
             </div>
           </div>
 
-          <!-- 2. SLA / MSLA Resina -->
-          <div class="p-3 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-cyan-500/40 transition group space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-bold">SLA / MSLA</span>
-              <span class="text-[9px] font-mono text-zinc-400">±0.05 mm</span>
+          <!-- 2. SLA / DLP -->
+          <div class="p-3.5 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-bold">SLA / DLP</span>
+              <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matSlaTitle">Resina Fotosensibile</h4>
+              <p class="text-[10px] text-zinc-400 font-sans leading-snug" id="i18n-matSlaDesc">Dettagli fini e superfici lisce di precisione</p>
             </div>
-            <div>
-              <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matSlaTitle">Resina Alta Definizione</h4>
-              <p class="text-[9.5px] text-zinc-400 font-sans leading-tight mt-0.5" id="i18n-matSlaDesc">Dettagli micrometrici e finitura liscia superficiale</p>
-            </div>
-            <div class="flex flex-wrap gap-1 pt-1 font-mono text-[8.5px]">
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">Tough 2000</span>
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">Clear Ottica</span>
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">High Temp</span>
+            <div class="pt-2.5 border-t border-white/[0.06]">
+              <p class="text-[9.5px] font-mono text-zinc-300 leading-relaxed" id="i18n-matSlaList">Tough · Alta Temp · Calcinabile · Flessibile · Biocompatibile</p>
             </div>
           </div>
 
-          <!-- 3. SLS Polveri -->
-          <div class="p-3 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-purple-500/40 transition group space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 font-bold">SLS Sinter</span>
-              <span class="text-[9px] font-mono text-zinc-400">±0.10 mm</span>
+          <!-- 3. SLS -->
+          <div class="p-3.5 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 font-bold">SLS</span>
+              <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matSlsTitle">Sinterizzazione a Polvere</h4>
+              <p class="text-[10px] text-zinc-400 font-sans leading-snug" id="i18n-matSlsDesc">Polimeri resistenti stampati senza supporti</p>
             </div>
-            <div>
-              <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matSlsTitle">Polimeri a Polvere</h4>
-              <p class="text-[9.5px] text-zinc-400 font-sans leading-tight mt-0.5" id="i18n-matSlsDesc">Parti complesse isotrope senza supporti di stampa</p>
-            </div>
-            <div class="flex flex-wrap gap-1 pt-1 font-mono text-[8.5px]">
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">PA12 Industriale</span>
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">PA11 Bio</span>
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">Alumide</span>
+            <div class="pt-2.5 border-t border-white/[0.06]">
+              <p class="text-[9.5px] font-mono text-zinc-300 leading-relaxed" id="i18n-matSlsList">Nylon PA12 SLS · TPU SLS Polvere</p>
             </div>
           </div>
 
-          <!-- 4. Lavorazione CNC P2P -->
-          <div class="p-3 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-amber-500/40 transition group space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-bold">CNC / Fresa</span>
-              <span class="text-[9px] font-mono text-zinc-400">±0.02 mm</span>
+          <!-- 4. DMLS / SLM Metallo -->
+          <div class="p-3.5 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-bold">DMLS / SLM</span>
+              <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matMetalTitle">Stampa Metallo</h4>
+              <p class="text-[10px] text-zinc-400 font-sans leading-snug" id="i18n-matMetalDesc">Sinterizzazione laser su polveri metalliche</p>
             </div>
-            <div>
-              <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matCncTitle">Metalli &amp; Plastica CNC</h4>
-              <p class="text-[9.5px] text-zinc-400 font-sans leading-tight mt-0.5" id="i18n-matCncDesc">Componenti strutturali e tolleranze H7 ad alta precisione</p>
+            <div class="pt-2.5 border-t border-white/[0.06]">
+              <p class="text-[9.5px] font-mono text-zinc-300 leading-relaxed" id="i18n-matMetalList">Acciaio Inox 316L · Alluminio AlSi10Mg · Titanio Grado 5</p>
             </div>
-            <div class="flex flex-wrap gap-1 pt-1 font-mono text-[8.5px]">
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">Alluminio 6082</span>
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">POM-C Delrin</span>
-              <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">Ottone</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-
-      <!-- Live Manufacturing Network Status (Sintetico & Raffinato - Nascosto su Mobile) -->
-      <div id="liveNetworkStatusSection" class="hidden md:block cyber-card p-4 max-w-5xl mx-auto bg-gradient-to-b from-[#111216] to-[#0A0B0E] border border-white/10 rounded-2xl">
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
-          <div class="flex items-center gap-2">
-            <span class="font-cyber font-bold text-white text-xs tracking-wider" id="i18n-netStatusTitle">STATO RETE FABBRICAZIONE LIVE</span>
-          </div>
-          <div class="text-[10px] font-mono text-zinc-400 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 shadow-sm">
-            <span id="i18n-netDbSync">Database Supabase Cloud: Sincronizzato Live</span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-2.5 text-xs font-mono text-center">
-          <div class="p-3 rounded-xl bg-[#141519] border border-white/[0.06] hover:border-white/15 transition-colors">
-            <span class="text-[9px] text-zinc-400 uppercase block font-cyber tracking-wider" id="i18n-card2Title">Presa in Carico Maker</span>
-            <span class="text-xs sm:text-sm font-display-title font-black text-white" id="i18n-card2Value">&lt; 15 MINUTI</span>
-            <span class="text-[9px] text-zinc-400 block mt-0.5" id="i18n-card2Sub">Notifica Email & Portale</span>
-          </div>
-
-          <div class="p-3 rounded-xl bg-[#141519] border border-white/[0.06] hover:border-white/15 transition-colors">
-            <span class="text-[9px] text-zinc-400 uppercase block font-cyber tracking-wider" id="i18n-card3Title">Garanzia Escrow Attiva</span>
-            <span class="text-xs sm:text-sm font-display-title font-black text-white" id="i18n-card3Value">&euro; 0.00 IN ESCROW</span>
-            <span class="text-[9px] text-emerald-400 block mt-0.5" id="i18n-card3Sub">Collaudo 3 Foto &amp; Svincolo Consegna</span>
-          </div>
-
-          <div class="p-3 rounded-xl bg-[#141519] border border-white/[0.06] hover:border-white/15 transition-colors">
-            <span class="text-[9px] text-zinc-400 uppercase block font-cyber tracking-wider" id="i18n-card4Title">Quotazione Istantanea</span>
-            <span class="text-xs sm:text-sm font-display-title font-black text-white" id="i18n-card4Value">STANDBY (ONLINE)</span>
-            <span class="text-[9px] text-zinc-400 block mt-0.5" id="i18n-card4Sub">Volume & Densità</span>
           </div>
         </div>
       </div>
@@ -9652,14 +9573,10 @@
     function updateCloudSyncStatusBadge(connected) {
       const dot = document.getElementById('navCloudSyncDot');
       const text = document.getElementById('navCloudSyncStatus');
-      const dbSyncEl = document.getElementById('i18n-netDbSync');
       if (dot && text) {
         dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse";
         text.innerText = "SUPABASE LIVE";
         text.className = "text-emerald-400 font-bold";
-      }
-      if (dbSyncEl) {
-        dbSyncEl.innerText = "Database Cloud: Sincronizzato Universale Live";
       }
     }
 
@@ -13413,16 +13330,20 @@
         emptyPortfolioHint: '${(i18n[currentLang] || i18n.it).emptyPortfolioHint || "Compila il modulo sopra per pubblicare il tuo primo pezzo e mostrarlo a tutti i clienti di PrintForge!"}',
 
         // Home Materials & FAQ
-        materialsHeaderTitle: "TECNOLOGIE & MATERIALI INDUSTRIALI DISPONIBILI",
-        materialsHeaderSubtitle: "Dalla prototipazione rapida in filamento alle resine tecniche e lavorazioni CNC ad alta precisione.",
-        matFdmTitle: "Filamento Meccanico",
-        matFdmDesc: "Staffe, carter, dime & prototipi strutturali",
-        matSlaTitle: "Resina Alta Definizione",
-        matSlaDesc: "Dettagli micrometrici e finitura liscia superficiale",
-        matSlsTitle: "Polimeri a Polvere",
-        matSlsDesc: "Parti complesse isotrope senza supporti di stampa",
-        matCncTitle: "Metalli & Plastica CNC",
-        matCncDesc: "Componenti strutturali e tolleranze H7 ad alta precisione",
+        materialsHeaderTitle: "TECNOLOGIE & MATERIALI IN PIATTAFORMA",
+        materialsHeaderSubtitle: "I quattro processi di stampa 3D disponibili nel modulo di richiesta. Colori, finiture ed esigenze specifiche si definiscono nel preventivo e in chat con il Maker.",
+        matFdmTitle: "Filamento Termoplastico",
+        matFdmDesc: "Parti funzionali, staffe, cover e prototipi",
+        matFdmList: "PETG · PLA+ · PA12-CF · TPU 95A · ABS · ASA · PEEK",
+        matSlaTitle: "Resina Fotosensibile",
+        matSlaDesc: "Dettagli fini e superfici lisce di precisione",
+        matSlaList: "Tough · Alta Temp · Calcinabile · Flessibile · Biocompatibile",
+        matSlsTitle: "Sinterizzazione a Polvere",
+        matSlsDesc: "Polimeri resistenti stampati senza supporti",
+        matSlsList: "Nylon PA12 SLS · TPU SLS Polvere",
+        matMetalTitle: "Stampa Metallo",
+        matMetalDesc: "Sinterizzazione laser su polveri metalliche",
+        matMetalList: "Acciaio Inox 316L · Alluminio AlSi10Mg · Titanio Grado 5",
         faqSectionTitle: "DOMANDE FREQUENTI & GARANZIE OPERATIVE",
         faqSectionSubtitle: "Tutto ciò che c'è da sapere sulla sicurezza dei pagamenti escrow, il collaudo fotografico e la tutela dei tuoi file CAD.",
         faqBadge: "SUPPORTO DIRETTO",
@@ -13469,12 +13390,12 @@
         simplPillCaption: 'Il tuo intero ciclo in un unico feed — preventivo, produzione e collaudo.',
         videoImmutableBadge: '🔒 Flusso Certificato · Archivio Immutabile',
         videoReadOnlyNotice: '🔒 Contenuto protetto in sola lettura: questo flusso certifica la produzione dell\'ingranaggio. Nessuna modifica consentita ai visitatori.',
-        col1Title: 'Officine Certificate Pertinenti',
-        col1Desc: 'Matching automatico guidato da materiale tecnico, volume del lotto e tolleranza geometrica richiesta.',
-        col2Title: 'Quotazione Istantanea Algoritmica',
-        col2Desc: 'Calcolo matematico immediato in 1 secondo sul volume 3D reale. Nessun preventivo inventato o tempi morti.',
-        col3Title: 'Escrow con Collaudo & Svincolo al Ritiro',
-        col3Desc: 'Fondi custoditi su Stripe Escrow: svincolo immediato al ritiro tracciato del corriere dopo caricamento delle 3 foto con calibro centesimale.',
+        col1Title: 'Richieste Dirette ai Maker',
+        col1Desc: 'Carica file 3D o disegni tecnici e indica misure e materiale: i Maker sulla bacheca visionano la richiesta e ti contattano in chat.',
+        col2Title: 'Stima Trasparente & Budget Libero',
+        col2Desc: 'Calcolo indicativo da dimensioni, materiale, riempimento e imballo, con possibilità di proporre il tuo budget prima dell\'invio.',
+        col3Title: 'Stripe Escrow & Verifica a 3 Foto',
+        col3Desc: 'Pagamento custodito su Stripe: il Maker carica 3 foto di pezzo e pacco sigillato da approvare prima di generare l\'etichetta.',
         reqAccessNav: 'Accedi',
         chap1: '1. Configurazione Rapida',
         chap2: '2. Scan Laser',
@@ -13514,21 +13435,6 @@
         statMass: 'Massa Stimata',
         statTime: 'Tempo Stampa',
         statNozzle: 'Ugello / Layer',
-        // Network Status Cards (Azzerati)
-        netStatusTitle: 'STATO RETE FABBRICAZIONE LIVE',
-        netDbSync: 'Database Supabase Cloud Pool: Sincronizzato',
-        card1Title: 'Officine & Hub Attivi',
-        card1Value: '0 RICHIESTE ATTIVE',
-        card1Sub: 'Rete Pronta in Standby',
-        card2Title: 'Presa in Carico Maker',
-        card2Value: '< 15 MINUTI',
-        card2Sub: 'Con Notifica Email & Portale Istantanea',
-        card3Title: 'Garanzia Escrow Attiva',
-        card3Value: '\u20AC 0.00 IN ESCROW',
-        card3Sub: 'Collaudo Calibro & Svincolo Ritiro',
-        card4Title: 'Quotazione Istantanea',
-        card4Value: 'STANDBY (ONLINE)',
-        card4Sub: 'Volume CAD & Densit\u00E0 Reale',
         // 4 Pillars
         pillar1Title: '1. Instant Quoting',
         pillar1Desc: 'Nessun budget da inventare: l\'algoritmo calcola istantaneamente il peso e il prezzo reale dal volume CAD.',
@@ -14292,16 +14198,20 @@
         emptyPortfolioHint: 'Fill in the form above to publish your first manufactured component and showcase it to all PrintForge clients!',
 
         // Home Materials & FAQ
-        materialsHeaderTitle: "INDUSTRIAL TECHNOLOGIES & MATERIALS AVAILABLE",
-        materialsHeaderSubtitle: "From rapid filament prototyping to engineering resins and high-precision CNC machining.",
-        matFdmTitle: "Mechanical Filament",
-        matFdmDesc: "Brackets, enclosures, jigs & functional prototypes",
-        matSlaTitle: "High-Definition Resin",
-        matSlaDesc: "Micrometric details and smooth surface finish",
-        matSlsTitle: "Polymer Powder Sintering",
-        matSlsDesc: "Isotropic complex geometries without support structures",
-        matCncTitle: "CNC Metals & Plastics",
-        matCncDesc: "Structural components and precision H7 tolerances",
+        materialsHeaderTitle: "TECHNOLOGIES & MATERIALS ON THE PLATFORM",
+        materialsHeaderSubtitle: "The four 3D printing processes selectable in the request form. Colors, finishes, or specific needs can be defined in the request and chat with your Maker.",
+        matFdmTitle: "Thermoplastic Filament",
+        matFdmDesc: "Functional parts, brackets, enclosures & prototypes",
+        matFdmList: "PETG · PLA+ · PA12-CF · TPU 95A · ABS · ASA · PEEK",
+        matSlaTitle: "Photopolymer Resin",
+        matSlaDesc: "Fine geometric detail and smooth surface finishes",
+        matSlaList: "Tough · High Temp · Castable · Flexible · Biocompatible",
+        matSlsTitle: "Powder Bed Sintering",
+        matSlsDesc: "Durable polymer parts printed without supports",
+        matSlsList: "PA12 Nylon SLS · TPU SLS Powder",
+        matMetalTitle: "Metal 3D Printing",
+        matMetalDesc: "Laser sintering in structural metal powders",
+        matMetalList: "316L Stainless Steel · AlSi10Mg Aluminum · Titanium Gr. 5",
         faqSectionTitle: "FREQUENTLY ASKED QUESTIONS & GUARANTEES",
         faqSectionSubtitle: "Everything you need to know about escrow payment security, photo inspection, and CAD file protection.",
         faqBadge: "DIRECT SUPPORT",
@@ -14348,12 +14258,12 @@
         simplPillCaption: 'Your whole pipeline in one feed — instant quoting, production, and certified test.',
         videoImmutableBadge: '🔒 Certified Workflow · Immutable Archive',
         videoReadOnlyNotice: '🔒 Protected read-only stream: this workflow certifies planetary gear manufacturing. No modifications permitted by visitors.',
-        col1Title: 'Relevant certified hubs',
-        col1Desc: 'Intelligent matching guided by your technical material, batch volume, and required precision tolerance.',
-        col2Title: 'Algorithmic instant quoting',
-        col2Desc: 'Immediate mathematical calculation in 1 second on real 3D volume. No guessed pricing or waiting.',
-        col3Title: 'Escrow with Caliper QC & Carrier Pickup Release',
-        col3Desc: 'Funds held in Stripe Escrow: instant release upon tracked carrier pickup following 3-photo caliper verification.',
+        col1Title: 'Direct Maker Requests',
+        col1Desc: 'Upload 3D files or technical drawings with size and material specs: Makers on the board review your brief and contact you in chat.',
+        col2Title: 'Transparent Estimate & Custom Budget',
+        col2Desc: 'Indicative cost breakdown from dimensions, material, infill, and packaging, with full freedom to set your own budget before sending.',
+        col3Title: 'Stripe Escrow & 3-Photo Check',
+        col3Desc: 'Funds are held via Stripe: the Maker uploads 3 photos of the finished part and sealed parcel for your approval before shipping.',
         reqAccessNav: 'Sign In',
         chap1: '1. Quick Configuration',
         chap2: '2. Laser Scan',
@@ -14393,21 +14303,6 @@
         statMass: 'Est. Mass',
         statTime: 'Print Time',
         statNozzle: 'Nozzle / Layer',
-        // Network Status Cards (Zeroed)
-        netStatusTitle: 'LIVE MANUFACTURING NETWORK STATUS',
-        netDbSync: 'Supabase Cloud Pool Database: Synchronized',
-        card1Title: 'Active Workshops & Hubs',
-        card1Value: '0 ACTIVE JOBS',
-        card1Sub: 'Network Ready on Standby',
-        card2Title: 'Maker Pickup Time',
-        card2Value: '< 15 MINUTES',
-        card2Sub: 'With Instant Email & Portal Alert',
-        card3Title: 'Active Escrow Guarantee',
-        card3Value: '\u20AC 0.00 IN ESCROW',
-        card3Sub: 'Caliper QC & Carrier Pickup Release',
-        card4Title: 'Instant Quoting',
-        card4Value: 'STANDBY (ONLINE)',
-        card4Sub: 'CAD Volume & Real Density',
         // 4 Pillars
         pillar1Title: '1. Instant Quoting',
         pillar1Desc: 'No guessed budgets: the algorithm instantly computes real weight and price from geometry.',
@@ -15171,16 +15066,20 @@
         emptyPortfolioHint: '¡Completa el formulario para publicar tu primera pieza y mostrarla a todos los clientes de PrintForge!',
 
         // Home Materials & FAQ
-        materialsHeaderTitle: "TECNOLOGÍAS Y MATERIALES INDUSTRIALES DISPONIBLES",
-        materialsHeaderSubtitle: "Desde prototipado rápido en filamento hasta resinas técnicas y mecanizado CNC de alta precisión.",
-        matFdmTitle: "Filamento Mecánico",
-        matFdmDesc: "Soportes, carcasas, plantillas y prototipos funcionales",
-        matSlaTitle: "Resina de Alta Definición",
-        matSlaDesc: "Detalles micrométricos y acabado superficial liso",
-        matSlsTitle: "Sinterizado de Polvo",
-        matSlsDesc: "Geometrías complejas isotrópicas sin soportes",
-        matCncTitle: "Metales y Plásticos CNC",
-        matCncDesc: "Componentes estructurales y tolerancias H7 de alta precisión",
+        materialsHeaderTitle: "TECNOLOGÍAS Y MATERIALES EN LA PLATAFORMA",
+        materialsHeaderSubtitle: "Los cuatro procesos de impresión 3D seleccionables en el formulario de solicitud. Colores, acabados o requisitos concretos se definen en el pedido y chat con el Maker.",
+        matFdmTitle: "Filamento Termoplástico",
+        matFdmDesc: "Piezas funcionales, soportes, carcasas y prototipos",
+        matFdmList: "PETG · PLA+ · PA12-CF · TPU 95A · ABS · ASA · PEEK",
+        matSlaTitle: "Resina Fotosensible",
+        matSlaDesc: "Detalles finos y acabados superficiales lisos",
+        matSlaList: "Tough · Alta Temp · Calcinable · Flexible · Biocompatible",
+        matSlsTitle: "Sinterizado en Polvo",
+        matSlsDesc: "Polímeros resistentes impresos sin soportes",
+        matSlsList: "Nylon PA12 SLS · TPU SLS Polvo",
+        matMetalTitle: "Impresión en Metal",
+        matMetalDesc: "Sinterizado láser en polvos metálicos",
+        matMetalList: "Acero Inox 316L · Aluminio AlSi10Mg · Titanio Grado 5",
         faqSectionTitle: "PREGUNTAS FRECUENTES Y GARANTÍAS OPERATIVAS",
         faqSectionSubtitle: "Todo lo que necesitas saber sobre la seguridad de custodia, inspección fotográfica y protección de archivos CAD.",
         faqBadge: "SOPORTE DIRECTO",
@@ -15230,12 +15129,12 @@
         simplPillCaption: 'Todo tu ciclo en un único feed — cotización instantánea, producción y control con calibre.',
         videoImmutableBadge: '🔒 Flujo Certificado · Archivo Inmutable',
         videoReadOnlyNotice: '🔒 Contenido protegido de solo lectura: este flujo certifica la fabricación del engranaje. No se permiten modificaciones por visitantes.',
-        col1Title: 'Talleres certificados relevantes',
-        col1Desc: 'Emparejamiento inteligente guiado por su material técnico, volumen de lote y tolerancia de precisión requerida.',
-        col2Title: 'Cotización instantánea algorítmica',
-        col2Desc: 'Cálculo matemático inmediato en 1 segundo sobre volumen 3D real. Sin precios estimados ni esperas.',
-        col3Title: 'Escrow con Calibre & Liberación en Recogida',
-        col3Desc: 'Fondos retenidos en Stripe Escrow: liberación inmediata en cuanto el transportista registra la recogida tras validar las 3 fotos con calibre.',
+        col1Title: 'Solicitudes Directas a Makers',
+        col1Desc: 'Sube archivos 3D o planos con medidas y material: los Makers del panel revisan la solicitud y te contactan por chat.',
+        col2Title: 'Estimación Transparente y Presupuesto Libre',
+        col2Desc: 'Cálculo orientativo según medidas, material, relleno y embalaje, con libertad para proponer tu propio presupuesto.',
+        col3Title: 'Stripe Escrow y Revisión en 3 Fotos',
+        col3Desc: 'Pago custodiado en Stripe: el Maker sube 3 fotos de la pieza y del paquete sellado para tu aprobación antes del envío.',
         reqAccessNav: 'Acceder',
         chap1: '1. Configuración Rápida',
         chap2: '2. Escaneo Láser',
@@ -15275,20 +15174,6 @@
         statMass: 'Masa Estimada',
         statTime: 'Tiempo Impresión',
         statNozzle: 'Boquilla / Capa',
-        netStatusTitle: 'ESTADO DE LA RED DE FABRICACIÓN EN VIVO',
-        netDbSync: 'Base de Datos Supabase Cloud: Sincronizada',
-        card1Title: 'Talleres & Hubs Activos',
-        card1Value: '0 TRABAJOS ACTIVOS',
-        card1Sub: 'Red Lista en Espera',
-        card2Title: 'Tiempo de Asignación Maker',
-        card2Value: '< 15 MINUTOS',
-        card2Sub: 'Con Alerta Instantánea Email y Portal',
-        card3Title: 'Garantía Escrow Activa',
-        card3Value: '0,00 € EN ESCROW',
-        card3Sub: 'Control con Calibre & Liberación en Recogida',
-        card4Title: 'Cotización Instantánea',
-        card4Value: 'EN LÍNEA (DISPONIBLE)',
-        card4Sub: 'Volumen CAD & Densidad Real',
         pillar1Title: '1. Cotización Instantánea',
         pillar1Desc: 'Sin presupuestos inventados: el algoritmo calcula al instante el peso y precio real desde el volumen geométrico.',
         pillar2Title: '2. Persistencia en la Nube',
@@ -16686,18 +16571,6 @@ END-ISO-10303-21;`;
         'i18n-founderLabel': t.founderLabel,
         'btnFounderClient': t.founderClient,
         'btnFounderCreator': t.founderCreator,
-        // Live Manufacturing Status Cards
-        'i18n-netStatusTitle': t.netStatusTitle,
-        'i18n-netDbSync': t.netDbSync,
-        'i18n-card2Title': t.card2Title,
-        'i18n-card2Value': t.card2Value,
-        'i18n-card2Sub': t.card2Sub,
-        'i18n-card3Title': t.card3Title,
-        'i18n-card3Value': t.card3Value,
-        'i18n-card3Sub': t.card3Sub,
-        'i18n-card4Title': t.card4Title,
-        'i18n-card4Value': t.card4Value,
-        'i18n-card4Sub': t.card4Sub,
         // 4 Pillars
         'i18n-pillar1Title': t.pillar1Title,
         'i18n-pillar1Desc': t.pillar1Desc,
@@ -17161,12 +17034,16 @@ END-ISO-10303-21;`;
         'i18n-materialsHeaderSubtitle': t.materialsHeaderSubtitle,
         'i18n-matFdmTitle': t.matFdmTitle,
         'i18n-matFdmDesc': t.matFdmDesc,
+        'i18n-matFdmList': t.matFdmList,
         'i18n-matSlaTitle': t.matSlaTitle,
         'i18n-matSlaDesc': t.matSlaDesc,
+        'i18n-matSlaList': t.matSlaList,
         'i18n-matSlsTitle': t.matSlsTitle,
         'i18n-matSlsDesc': t.matSlsDesc,
-        'i18n-matCncTitle': t.matCncTitle,
-        'i18n-matCncDesc': t.matCncDesc,
+        'i18n-matSlsList': t.matSlsList,
+        'i18n-matMetalTitle': t.matMetalTitle,
+        'i18n-matMetalDesc': t.matMetalDesc,
+        'i18n-matMetalList': t.matMetalList,
         'i18n-faqSectionTitle': t.faqSectionTitle,
         'i18n-faqSectionSubtitle': t.faqSectionSubtitle,
         'i18n-faqBadge': t.faqBadge,
