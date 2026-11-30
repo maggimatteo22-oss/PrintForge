@@ -6378,7 +6378,7 @@
               </div>
               <div class="relative flex items-center">
                 <span class="absolute left-3 top-2.5 text-sm font-mono text-zinc-400 select-none">€</span>
-                <input type="number" id="reqBudget" min="1" step="0.01" value="" placeholder="0.00" autocomplete="off" autocorrect="off" autocapitalize="off" oninput="handleReqBudgetChange(); updateLiveRequestSummary(); calculateVolumetricShipping();" onchange="handleReqBudgetChange(); updateLiveRequestSummary(); calculateVolumetricShipping();" class="w-full bg-[#14151B] border border-white/10 rounded-lg sm:rounded-xl pl-8 pr-3 py-2 text-sm text-white font-mono focus:border-white transition min-h-[40px]" />
+                <input type="number" id="reqBudget" min="0" step="0.01" value="" placeholder="0.00" autocomplete="off" autocorrect="off" autocapitalize="off" oninput="handleReqBudgetChange(); updateLiveRequestSummary(); calculateVolumetricShipping();" onchange="handleReqBudgetChange(); updateLiveRequestSummary(); calculateVolumetricShipping();" class="w-full bg-[#14151B] border border-white/10 rounded-lg sm:rounded-xl pl-8 pr-3 py-2 text-sm text-white font-mono focus:border-white transition min-h-[40px]" />
                 <button type="button" id="btnApplyInstantBudget" onclick="applyRecommendedBudget()" class="hidden" style="display: none !important;" title="Stima di mercato calcolata">
                   <span>✨ Stima: <b id="budgetApplyPriceBadge">--</b></span>
                 </button>
@@ -6398,7 +6398,7 @@
                 <div>
                   <div class="flex items-center justify-between text-zinc-400">
                     <span id="i18n-breakdownMfgLabel">Manifattura 3D &amp; Materiale:</span>
-                    <span id="breakdownMfgPrice" class="text-zinc-200 font-bold">€ 28,00</span>
+                    <span id="breakdownMfgPrice" class="text-zinc-200 font-bold">€ 0,00</span>
                   </div>
                   <div id="breakdownSpecsSubtext" class="text-[9px] text-zinc-400 font-mono truncate mt-0.5">80 × 60 × 25 mm • 1 pz • 50% Infill • PETG Tecnico</div>
                 </div>
@@ -19036,22 +19036,13 @@ END-ISO-10303-21;`;
         subtextEl.innerText = `${x} × ${y} × ${z} mm • ${qty} pz • ${infillShort} • ${matClean}`;
       }
 
-      // 2. Manifattura 3D (Calcolata in base a Grandezza, Pezzi, Riempimento e Materiale)
-      const computedMfg = (typeof window.__lastComputedBaseMfg === 'number' && window.__lastComputedBaseMfg > 0)
-        ? window.__lastComputedBaseMfg
-        : 28.00;
-
+      // 2. Manifattura 3D: parte SEMPRE da € 0,00 finché il cliente non inserisce il proprio budget
       const budgetInput = document.getElementById('reqBudget');
-      const hasTypedBudget = budgetInput && budgetInput.value && !isNaN(parseFloat(budgetInput.value)) && parseFloat(budgetInput.value) > 0;
-      
-      let val = 0;
-      if (hasTypedBudget) {
-        val = parseFloat(budgetInput.value); // Il cliente ha scelto un budget personalizzato
-      } else {
-        val = computedMfg; // Budget di sintesi auto-calcolato dalle 4 variabili!
-        if (budgetInput) {
-          budgetInput.placeholder = val.toFixed(2);
-        }
+      const hasTypedBudget = budgetInput && budgetInput.value !== '' && !isNaN(parseFloat(budgetInput.value)) && parseFloat(budgetInput.value) > 0;
+
+      const val = hasTypedBudget ? parseFloat(budgetInput.value) : 0;
+      if (budgetInput) {
+        budgetInput.placeholder = '0.00';
       }
 
       // 3. Spedizione Base (in base alla scatola auto-calcolata: da 5.72, 6.05, 7.20, 8.90)
@@ -19068,26 +19059,26 @@ END-ISO-10303-21;`;
       const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
       const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
 
-      if (deadlineVal.includes('Urgente') || deadlineVal.includes('Flash') || deadlineVal.includes('24-48h') || deadlineVal.includes('Prioritaria')) {
-        speedFee = val > 0 ? Math.max(6.50, Math.round(val * 0.30 * 100) / 100) : 6.50;
+      if (val > 0 && (deadlineVal.includes('Urgente') || deadlineVal.includes('Flash') || deadlineVal.includes('24-48h') || deadlineVal.includes('Prioritaria'))) {
+        speedFee = Math.max(6.50, Math.round(val * 0.30 * 100) / 100);
         speedLabel = '+ € ' + speedFee.toFixed(2).replace('.', ',') + (isEn ? ' (Priority + 24h Delivery)' : isEs ? ' (Prioridad + Entrega 24h)' : ' (Coda Prioritaria + 24h)');
-      } else if (deadlineVal.includes('Flessibile') || deadlineVal.includes('7-10')) {
-        speedFee = val > 0 ? -Math.round(val * 0.10 * 100) / 100 : 0;
+      } else if (val > 0 && (deadlineVal.includes('Flessibile') || deadlineVal.includes('7-10'))) {
+        speedFee = -Math.round(val * 0.10 * 100) / 100;
         speedLabel = speedFee < 0 ? ('- € ' + Math.abs(speedFee).toFixed(2).replace('.', ',') + ' (-10% Flex)') : 'Flessibile (Inclusa)';
       } else {
         speedFee = 0;
         speedLabel = isEn ? 'Standard (Included)' : isEs ? 'Estándar (Incluido)' : 'Standard (Inclusa)';
       }
 
-      // 5. Subtotale Protetto (Manifattura calcolata + Spedizione + Tempistica Flash)
-      const subtotalProtected = Math.max(0, val + shipCost + speedFee);
+      // 5. Subtotale Protetto: € 0,00 se il cliente non ha ancora impostato un budget > 0
+      const subtotalProtected = val > 0 ? Math.max(0, val + shipCost + speedFee) : 0;
 
       // 6. Tassa Stripe Escrow (1,5% + € 0,25 con calcolo al centesimo)
       let stripeFee = 0;
       if (subtotalProtected > 0) {
         stripeFee = Math.round((subtotalProtected * 0.015 + 0.25) * 100) / 100;
       }
-      const totalCheckout = parseFloat((subtotalProtected + stripeFee).toFixed(2));
+      const totalCheckout = val > 0 ? parseFloat((subtotalProtected + stripeFee).toFixed(2)) : 0;
 
       // Aggiornamento DOM Riquadro di Sintesi
       const bMfg = document.getElementById('breakdownMfgPrice');
@@ -19119,7 +19110,7 @@ END-ISO-10303-21;`;
       if (noticeTotal) noticeTotal.innerText = '€ ' + totalCheckout.toFixed(2).replace('.', ',');
 
       const noticeBadge = document.getElementById('liveNoticeStripeBadge');
-      if (noticeBadge) noticeBadge.innerText = 'Stripe Escrow: + € ' + stripeFee.toFixed(2).replace('.', ',');
+      if (noticeBadge) noticeBadge.innerText = val > 0 ? ('Stripe Escrow: + € ' + stripeFee.toFixed(2).replace('.', ',')) : 'Stripe Escrow: 1,5% + € 0,25';
 
       window.__lastTotalCheckout = totalCheckout;
       window.__lastStripeFee = stripeFee;
@@ -23445,19 +23436,11 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (cWeight) cWeight.innerText = `${Math.round(effectiveVolCm3)} cm³ • ${totalGrams} g`;
       if (cHours) cHours.innerText = `~${totalHours} ${hourUnit}`;
       if (cQuote) cQuote.innerText = `€ ${computedPrice.toFixed(2).replace('.', ',')}`;
-      
-      const bMfg = document.getElementById('breakdownMfgPrice');
-      if (bMfg) bMfg.innerText = `€ ${baseManufacturingPrice.toFixed(2).replace('.', ',')}`;
-      const bStripe = document.getElementById('breakdownStripeFee');
-      if (bStripe) bStripe.innerText = `+ € ${stripeEscrowFee.toFixed(2).replace('.', ',')}`;
-      const bTotal = document.getElementById('breakdownTotalPrice');
-      if (bTotal) bTotal.innerText = `€ ${computedPrice.toFixed(2).replace('.', ',')}`;
-      const noticeBadge = document.getElementById('liveNoticeStripeBadge');
-      if (noticeBadge) noticeBadge.innerText = `+ € ${stripeEscrowFee.toFixed(2).replace('.', ',')} (1,5% + € 0,25)`;
-if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote();
+
       window.__lastComputedQuotePrice = computedPrice;
       window.__lastComputedBaseMfg = baseManufacturingPrice;
       window.__lastComputedStripeFee = stripeEscrowFee;
+      if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote();
       const minPrice = Math.max(10, Math.round(computedPrice * 0.88));
       const maxPrice = Math.round(computedPrice * 1.15);
 
@@ -23671,7 +23654,7 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       const bInput = document.getElementById('reqBudget');
       const val = parseFloat(bInput?.value) || 0;
       const recPrice = window.__lastComputedQuotePrice || 0;
-      const recMfg = window.__lastComputedBaseMfg || recPrice || 28;
+      const recMfg = window.__lastComputedBaseMfg || recPrice || 0;
       const shipCost = window.currentBaseShippingPrice || 6.05;
       const recTotalWithShip = (recMfg + shipCost).toFixed(2).replace('.', ',');
 
@@ -23745,13 +23728,13 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       });
 
       const checkoutPart = document.getElementById('checkoutPartCost');
-      if (checkoutPart) checkoutPart.innerText = (val > 0) ? ('€ ' + val.toFixed(2).replace('.', ',')) : ('€ ' + recMfg.toFixed(2).replace('.', ','));
+      if (checkoutPart) checkoutPart.innerText = (val > 0) ? ('€ ' + val.toFixed(2).replace('.', ',')) : '€ 0,00';
       
       const checkoutTotal = document.getElementById('checkoutTotalEscrow');
       if (checkoutTotal) {
-        checkoutTotal.innerText = typeof window.__lastTotalCheckout === 'number' && window.__lastTotalCheckout > 0 
-          ? ('€ ' + window.__lastTotalCheckout.toFixed(2).replace('.', ',')) 
-          : ('€ ' + (recMfg + shipCost).toFixed(2).replace('.', ','));
+        checkoutTotal.innerText = (val > 0 && typeof window.__lastTotalCheckout === 'number' && window.__lastTotalCheckout > 0)
+          ? ('€ ' + window.__lastTotalCheckout.toFixed(2).replace('.', ','))
+          : '€ 0,00';
       }
 
       if (typeof updateLiveRequestSummary === 'function') updateLiveRequestSummary();
@@ -29664,27 +29647,9 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       let recPrice = window.__lastComputedQuotePrice || 0;
       let recMfg = window.__lastComputedBaseMfg || recPrice;
 
-      // Se il cliente ha inserito il prezzo di suo pugno nell'ultima fase, quello è il prezzo ESATTO al centesimo
-      let exactOrderPrice = 0;
-      if (hasTypedBudget) {
-        exactOrderPrice = parsedBudget;
-      } else {
-        if (typeof window.__lastComputedBaseMfg === 'number' && window.__lastComputedBaseMfg > 0) {
-          exactOrderPrice = window.__lastComputedBaseMfg;
-        } else {
-          const maxDim = Math.max(dx, dy, dz);
-          if (maxDim <= 55) exactOrderPrice = 14.00;
-          else if (maxDim <= 115) exactOrderPrice = 28.00;
-          else if (maxDim <= 185) exactOrderPrice = 48.00;
-          else if (maxDim <= 260) exactOrderPrice = 78.00;
-          else exactOrderPrice = 120.00;
-        }
-        const bInput = document.getElementById('reqBudget');
-        if (bInput) bInput.value = exactOrderPrice.toFixed(2);
-      }
+      // Se il cliente ha inserito il prezzo di suo pugno nell'ultima fase, quello è il prezzo ESATTO; altrimenti parte da € 0,00 (concordabile in chat)
+      const exactOrderPrice = hasTypedBudget ? parsedBudget : 0;
 
-      recPrice = recPrice || exactOrderPrice;
-      recMfg = recMfg || exactOrderPrice;
       const minThreshold = (recPrice > 0) ? Math.max(12, Math.round(recPrice * 0.75)) : 12;
 
       // 1. Manifattura Netta & Spedizione & Tempistica
@@ -29695,21 +29660,23 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
 
       const deadline = document.getElementById('reqDeadline')?.value || 'Standard 3-5 giorni';
       let speedFee = 0;
-      if (deadline.includes('Urgente') || deadline.includes('Flash') || deadline.includes('24-48h') || deadline.includes('Prioritaria')) {
-        speedFee = mfgNetto > 0 ? Math.max(6.50, Math.round(mfgNetto * 0.30 * 100) / 100) : 6.50;
-      } else if (deadline.includes('Flessibile') || deadline.includes('7-10')) {
-        speedFee = mfgNetto > 0 ? -Math.round(mfgNetto * 0.10 * 100) / 100 : 0;
+      if (mfgNetto > 0) {
+        if (deadline.includes('Urgente') || deadline.includes('Flash') || deadline.includes('24-48h') || deadline.includes('Prioritaria')) {
+          speedFee = Math.max(6.50, Math.round(mfgNetto * 0.30 * 100) / 100);
+        } else if (deadline.includes('Flessibile') || deadline.includes('7-10')) {
+          speedFee = -Math.round(mfgNetto * 0.10 * 100) / 100;
+        }
       }
 
-      // 2. Subtotale Protetto (Manifattura Netta + Spedizione + Tempistica)
-      const subtotalProtected = Math.max(0, mfgNetto + shippingNum + speedFee);
+      // 2. Subtotale Protetto (Manifattura Netta + Spedizione + Tempistica, oppure 0 se budget non ancora fissato)
+      const subtotalProtected = mfgNetto > 0 ? Math.max(0, mfgNetto + shippingNum + speedFee) : 0;
 
       // 3. Tassa Stripe Escrow Trasparente (1,5% + € 0,25 al centesimo)
-      const stripeFee = Math.round((subtotalProtected * 0.015 + 0.25) * 100) / 100;
+      const stripeFee = subtotalProtected > 0 ? Math.round((subtotalProtected * 0.015 + 0.25) * 100) / 100 : 0;
 
-      // 4. Totale Finale da Congelare con Tutte le Tasse, Spedizione e Pacchi Inclusi
-      let totalAllInclusive = parseFloat((subtotalProtected + stripeFee).toFixed(2));
-      if (typeof window.__lastTotalCheckout === 'number' && window.__lastTotalCheckout > 0 && Math.abs(window.__lastTotalCheckout - totalAllInclusive) < 1.0) {
+      // 4. Totale Finale
+      let totalAllInclusive = mfgNetto > 0 ? parseFloat((subtotalProtected + stripeFee).toFixed(2)) : 0;
+      if (mfgNetto > 0 && typeof window.__lastTotalCheckout === 'number' && window.__lastTotalCheckout > 0 && Math.abs(window.__lastTotalCheckout - totalAllInclusive) < 1.0) {
         totalAllInclusive = window.__lastTotalCheckout;
       }
 
@@ -29719,9 +29686,9 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       const stripeFeeStr = formatEuroClean(stripeFee);
 
       const budgetNum = totalAllInclusive;
-      const budgetStr = totalCheckoutStr;
+      const budgetStr = mfgNetto > 0 ? mfgNettoStr : '€ 0,00';
       const escrowTotalStr = totalCheckoutStr;
-      const isCustomLowBudget = (recPrice > 0 && mfgNetto < minThreshold);
+      const isCustomLowBudget = (mfgNetto > 0 && recPrice > 0 && mfgNetto < minThreshold);
       const notes = document.getElementById('reqNotes')?.value || '';
       const clientFile = AppState.clientSelectedFile;
       const aiImage = (clientFile && clientFile.dataUrl) ? clientFile.dataUrl : null;
@@ -31023,6 +30990,10 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       if (r.showcaseWorkId && AppState.portfolioWorks) {
         const w = AppState.portfolioWorks.find(x => x && x.id === r.showcaseWorkId);
         if (w && w.price && w.price !== '€ 0,00' && w.price !== '€ 0') return formatEuroClean(w.price);
+      }
+
+      if (!r.escrowPaid && !r.isCompleted && (r.budget === '€ 0,00' || r.paymentStatus === 'awaiting_maker' || r.paymentStatus === 'awaiting_checkout')) {
+        return '€ 0,00';
       }
 
       // Calcolo matematico deterministico dalle specifiche dimensionali del componente 3D
