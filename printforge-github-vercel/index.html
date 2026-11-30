@@ -3984,19 +3984,6 @@
       <!-- Right Controls: Notifications, Founder Bar, Vertical Flag Switcher & CTA -->
       <div class="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
 
-        <!-- Nuvoletta Chat 1-1 Header Button con Badge Notifiche -->
-        <div class="shrink-0 relative" id="navDealChatContainer">
-          <button type="button" 
-                  id="btnNavDealChat"
-                  onclick="openActiveDealChat()" 
-                  class="btn-kowalski-secondary relative h-8 sm:h-9 px-2.5 sm:px-3 rounded-full text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer text-[11px] font-mono transition" 
-                  title="Chat 1-1 Privata Commessa">
-            <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-            <span class="hidden md:inline text-white font-medium">CHAT 1-1</span>
-            <span id="navChatCountBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white font-mono font-bold text-[10px] flex items-center justify-center border-2 border-[#0E0F14] shadow-md animate-pulse">0</span>
-          </button>
-        </div>
-
         <!-- Email Connessa & Notifiche Transazionali Mail (Al posto della campanella) -->
         <div class="hidden shrink-0" id="navEmailConnectedContainer" style="display: none !important;">
           <button type="button" 
@@ -6677,8 +6664,8 @@
               </div>
 
               <p class="text-[11px] text-zinc-300 leading-relaxed font-sans" id="i18n-stripeNoticeText">
-                Al preventivo viene applicata automaticamente la tariffa ufficiale di Stripe al centesimo (<b>1,5% + € 0,25</b>) per la <b>Protezione Totale Acquirente</b> e custodia fiduciaria. 
-                <span class="text-zinc-400 block mt-1" id="i18n-stripeNoticeSubtext">🔒 Il Maker riceve il compenso solo dopo che hai verificato e approvato le 3 foto di collaudo con calibro. In caso di difetti o ritardo hai rimborso immediato al 100%.</span>
+                Nessun addebito al momento dell'invio: la richiesta viene pubblicata subito su PrintForge. Dopo che un Maker l'ha presa in carico, potrai accordarti nella <b>Chat uno a uno</b> su dettagli, prezzo finale e spedizione ed eseguire il <b>Checkout Stripe Escrow</b> (<b>1,5% + € 0,25</b>) dalle tue Richieste attive.
+                <span class="text-zinc-400 block mt-1" id="i18n-stripeNoticeSubtext">🔒 Una volta pagato in Checkout, i fondi restano protetti in Escrow e vengono svincolati al Maker solo dopo il collaudo a 3 foto con calibro e ritiro tracciato.</span>
               </p>
             </div>
 
@@ -6686,17 +6673,17 @@
             <div class="p-2.5 sm:p-3.5 rounded-lg sm:rounded-xl bg-[#1E2120] border border-emerald-500/30 flex items-start gap-2.5 sm:gap-3">
               <input type="checkbox" id="checkLegalCompliance" required checked class="mt-0.5 rounded bg-black text-white border-white/20 shrink-0" />
               <label for="checkLegalCompliance" class="text-[10px] sm:text-[11px] text-zinc-300 font-sans leading-relaxed" id="i18n-legalText">
-                <strong class="text-white">Garanzia Tolleranza Zero &amp; Manleva Legale:</strong> Dichiaro che il modello CAD non costituisce componente di armi, oggetti illegali o protetti da copyright commerciale di terzi. Accetto che l'importo sia custodito in <strong class="text-emerald-400">Escrow Stripe</strong> fino al caricamento delle 3 foto di collaudo con calibro e svincolato al ritiro tracciato del corriere.
+                <strong class="text-white">Garanzia Tolleranza Zero &amp; Manleva Legale:</strong> Dichiaro che il modello CAD non costituisce componente di armi, oggetti illegali o protetti da copyright commerciale di terzi. Accetto che l'eventuale pagamento al Checkout venga custodito in <strong class="text-emerald-400">Escrow Stripe</strong> fino al caricamento delle 3 foto di collaudo con calibro e svincolato al ritiro tracciato del corriere.
               </label>
             </div>
 
           </div>
 
-          <!-- 5. TASTO TROVA IL MAKER (APRE IL RIQUADRO DI SINTESI ESCROW) -->
+          <!-- 5. TASTO TROVA IL MAKER (SALVA E PUBBLICA LA RICHIESTA SENZA CHECKOUT IMMEDIATO) -->
           <div class="pt-2 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div class="flex items-center gap-2 text-[11px] sm:text-xs font-mono text-zinc-400">
               <i data-lucide="shield-check" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0"></i>
-              <span id="i18n-escrowNotice">Pagamento protetto in garanzia Escrow Stripe solo all'approvazione del pezzo.</span>
+              <span id="i18n-escrowNotice">Pubblicazione gratuita: Chat 1-1 e Checkout Escrow si sbloccano alla presa in carico di un Maker.</span>
             </div>
 
             <button type="button" id="btnSubmitRfpForm" onclick="handleBroadcastSubmit(event)" class="w-full sm:w-auto btn-kowalski-primary px-5 sm:px-8 py-2.5 sm:py-3.5 rounded-xl font-cyber font-extrabold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg active:scale-95 transition cursor-pointer pointer-events-auto relative z-30">
@@ -7525,7 +7512,7 @@
 
             <!-- Pulsanti Azione: Chat 1-on-1 & Collaudo 3 Foto QC (Entrambi a Larghezza Intera) -->
             <div class="space-y-2.5 pt-1">
-              <button o<button onclick="openDealChatFromStudio()" id="btnOpenDealChatStudio" class="btn-kowalski-primary relative w-full py-3 rounded-xl font-cyber font-bold text-xs uppercase tracking-wider transition shadow-lg flex items-center justify-center gap-2">
+              <button type="button" onclick="openDealChatFromStudio()" id="btnOpenDealChatStudio" class="btn-kowalski-primary relative w-full py-3 rounded-xl font-cyber font-bold text-xs uppercase tracking-wider transition shadow-lg flex items-center justify-center gap-2">
                 <i data-lucide="message-square" class="w-4 h-4"></i>
                 <span id="i18n-cadOpenChatBtn">APRI TRATTATIVA 1-ON-1 CON IL CLIENTE</span>
                 <span id="chatBadgeStudio" class="hidden absolute -top-2 -right-2 min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white font-mono font-bold text-[11px] flex items-center justify-center border-2 border-[#0E0F14] shadow-lg animate-pulse">0</span>
@@ -7628,7 +7615,7 @@
               <span id="escrowOrderMaker" class="truncate max-w-[180px] sm:max-w-none">Maker: Rete Hub verificata (In assegnazione)</span>
             </div>
             <div class="pt-2 flex items-center gap-2 flex-wrap">
-              <button ty<button type="button" id="btnOpenDealChatEscrow" onclick="openDealChatFromEscrow()" class="btn-kowalski-secondary relative py-1.5 px-3 rounded-lg text-white font-mono text-[11px] font-bold flex items-center gap-1.5 hover:border-emerald-400 hover:text-emerald-300 transition active:scale-95 shadow-sm">
+              <button type="button" id="btnOpenDealChatEscrow" onclick="openDealChatFromEscrow()" class="btn-kowalski-secondary relative py-1.5 px-3 rounded-lg text-white font-mono text-[11px] font-bold flex items-center gap-1.5 hover:border-emerald-400 hover:text-emerald-300 transition active:scale-95 shadow-sm">
                 <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-400"></i>
                 <span id="escrowBtnOpenChat">APRI CHAT 1-1 CON...</span>
                 <span id="chatBadgeEscrow" class="hidden absolute -top-2 -right-2 min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white font-mono font-bold text-[10px] flex items-center justify-center border-2 border-[#0E0F14] shadow-lg animate-pulse">0</span>
@@ -8883,7 +8870,16 @@
       <!-- Scrollable Body Content Minimal -->
       <div class="flex-1 overflow-y-auto space-y-3 pr-1 max-h-[calc(92vh-130px)] custom-scrollbar">
 
-        <!-- 1. Scheda Tecnica di Produzione (Dati reali inseriti dall'utente) -->
+        <!-- 0. Creator / Maker Assegnato & ID Commessa -->
+        <div id="reviewAssignedMakerBanner" class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2 text-[11px] font-mono">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="user-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span class="text-zinc-300 truncate"><span id="i18n-reviewMakerPrefix">Creator Assegnato</span>: <strong id="reviewMakerName" class="text-white font-bold">—</strong></span>
+          </div>
+          <span id="reviewRfpBadge" class="px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-emerald-300 font-bold text-[10px] shrink-0">#RFP-0000</span>
+        </div>
+
+        <!-- 1. Scheda Tecnica di Produzione (Dati reali della richiesta) -->
         <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
           <div class="flex items-center justify-between">
             <span class="font-cyber font-bold text-white text-xs sm:text-sm truncate" id="reviewPartTitle">—</span>
@@ -8912,23 +8908,29 @@
           <span id="reviewBudgetLowWarningText">Attenzione: Con un budget inferiore alla stima consigliata i Maker qualificati potrebbero non accettare la commessa.</span>
         </div>
 
-        <!-- 2. Breakdown Trasparente Costi & Escrow -->
-        <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
+        <!-- 2. Breakdown Trasparente Costi & Escrow (Modificabile se concordato in Chat 1-1) -->
+        <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2.5">
           <div class="flex items-center justify-between">
             <div>
               <span class="text-[9px] font-mono text-zinc-400 uppercase tracking-wider block" id="i18n-reviewTotalLabel">TOTALE DA CONGELARE IN ESCROW</span>
-              <span class="text-[10px] text-zinc-400 font-sans block" id="i18n-reviewIncludedInfo">Spedizione tracciata 24/48h &amp; Imballo su misura inclusi</span>
+              <span class="text-[10px] text-zinc-400 font-sans block" id="i18n-reviewIncludedInfo">Puoi confermare o aggiornare prezzo e spedizione concordati in chat</span>
             </div>
             <span class="text-xl sm:text-2xl font-cyber font-extrabold text-emerald-400 tracking-tight" id="reviewTotalEscrow">€ 0,00</span>
           </div>
-          <div class="pt-2 border-t border-white/[0.06] space-y-1 text-[10px] font-mono">
-            <div class="flex items-center justify-between text-zinc-400">
-              <span id="i18n-reviewMfgLabel">Manifattura 3D Netta Maker:</span>
-              <span id="reviewMfgNetto" class="text-zinc-200 font-bold">€ 0,00</span>
+          <div class="pt-2 border-t border-white/[0.06] space-y-2 text-[10px] font-mono">
+            <div class="flex items-center justify-between gap-2 text-zinc-300">
+              <span id="i18n-reviewMfgLabel">Manifattura 3D concordata (€):</span>
+              <div class="flex items-center gap-2">
+                <input type="number" step="0.01" min="0" id="checkoutAgreedMfgInput" oninput="recalculateModalCheckoutTotals()" class="w-24 bg-[#121319] border border-white/20 rounded-lg px-2 py-1 text-right text-white font-mono text-xs focus:outline-none focus:border-emerald-400" />
+                <span id="reviewMfgNetto" class="text-zinc-200 font-bold min-w-[62px] text-right">€ 0,00</span>
+              </div>
             </div>
-            <div class="flex items-center justify-between text-zinc-400">
-              <span class="text-cyan-400 flex items-center gap-1"><span id="i18n-reviewShipLabel">📦 Pacco &amp; Spedizione Corriere:</span></span>
-              <span id="reviewShippingFee" class="text-zinc-200 font-bold">+ € 6,05</span>
+            <div class="flex items-center justify-between gap-2 text-zinc-300">
+              <span class="text-cyan-400 flex items-center gap-1"><span id="i18n-reviewShipLabel">📦 Spedizione concordata (€):</span></span>
+              <div class="flex items-center gap-2">
+                <input type="number" step="0.01" min="0" id="checkoutAgreedShipInput" oninput="recalculateModalCheckoutTotals()" class="w-24 bg-[#121319] border border-white/20 rounded-lg px-2 py-1 text-right text-white font-mono text-xs focus:outline-none focus:border-cyan-400" />
+                <span id="reviewShippingFee" class="text-zinc-200 font-bold min-w-[62px] text-right">+ € 6,05</span>
+              </div>
             </div>
             <div class="flex items-center justify-between text-zinc-400" id="reviewSpeedRow" style="display: none;">
               <span class="text-amber-400 flex items-center gap-1"><span id="i18n-reviewSpeedLabel">⚡ Tempistica Flash 24-48h:</span></span>
@@ -9004,12 +9006,12 @@
       <!-- Footer Buttons: TASTO DI CONFERMA NERO APPLE STYLE -->
       <div class="pt-3 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0">
         <button type="button" onclick="closeOrderReviewModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white font-mono text-xs transition border border-white/10 flex items-center justify-center gap-1.5 active:scale-95" id="i18n-btnReviewEdit">
-          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Modifica Specifiche
+          <i data-lucide="x" class="w-3.5 h-3.5"></i> Chiudi
         </button>
 
         <button type="button" id="btnConfirmEscrowAndDispatch" onclick="confirmEscrowAndDispatch()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-black hover:bg-zinc-900 text-white font-cyber font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-2xl border border-white/20 active:scale-95 transition cursor-pointer">
           <i data-lucide="lock" class="w-4 h-4 text-emerald-400"></i>
-          <span id="btnConfirmEscrowText">PAGA IN ESCROW & TROVA MAKER</span>
+          <span id="btnConfirmEscrowText">PAGA IN ESCROW CON STRIPE</span>
         </button>
       </div>
 
@@ -9852,7 +9854,19 @@
         qcPhotos: (AppState.cadQcFiles && AppState.cadQcFiles.length > 0) ? AppState.cadQcFiles : ((rfp && rfp.qcPhotos) || []),
         agreements: (rfp && rfp.agreements) || {},
         isAccepted: isAccepted,
+        acceptedAt: (extra.acceptedAt !== undefined ? extra.acceptedAt : (rfp && rfp.acceptedAt)) || undefined,
         makerName: makerName,
+        escrowPaid: extra.escrowPaid !== undefined ? extra.escrowPaid : Boolean(rfp && rfp.escrowPaid === true),
+        paymentStatus: extra.paymentStatus || (rfp && rfp.paymentStatus) || (isAccepted ? 'awaiting_checkout' : 'awaiting_maker'),
+        paidAt: extra.paidAt !== undefined ? extra.paidAt : ((rfp && rfp.paidAt) || undefined),
+        stripeCheckoutSessionId: extra.stripeCheckoutSessionId !== undefined ? extra.stripeCheckoutSessionId : ((rfp && rfp.stripeCheckoutSessionId) || undefined),
+        stripePaymentIntentId: extra.stripePaymentIntentId !== undefined ? extra.stripePaymentIntentId : ((rfp && rfp.stripePaymentIntentId) || undefined),
+        paymentMethod: extra.paymentMethod !== undefined ? extra.paymentMethod : ((rfp && rfp.paymentMethod) || undefined),
+        manufacturingEur: extra.manufacturingEur !== undefined ? extra.manufacturingEur : ((rfp && rfp.manufacturingEur) || undefined),
+        shippingEur: extra.shippingEur !== undefined ? extra.shippingEur : ((rfp && (rfp.shippingEur ?? rfp.shippingPrice)) !== undefined ? (rfp.shippingEur ?? rfp.shippingPrice) : undefined),
+        stripeFeeEur: extra.stripeFeeEur !== undefined ? extra.stripeFeeEur : ((rfp && rfp.stripeFeeEur) || undefined),
+        totalPaidEur: extra.totalPaidEur !== undefined ? extra.totalPaidEur : ((rfp && rfp.totalPaidEur) || undefined),
+        isCompleted: extra.isCompleted !== undefined ? extra.isCompleted : Boolean(rfp && rfp.isCompleted === true),
         clientApprovedQc: extra.clientApprovedQc !== undefined 
           ? extra.clientApprovedQc 
           : Boolean(rfp && (rfp.clientApprovedQc === true || (rfp.id && localStorage.getItem('printforge_qc_approved_' + rfp.id) === 'true'))),
@@ -10115,6 +10129,7 @@
 
         const isAccepted = Boolean(
           (r.isAccepted === true) ||
+          (r.escrowPaid === true) ||
           (r.acceptedBy && r.acceptedBy.trim().length > 0 && r.acceptedBy !== 'PrintForge Maker Pool') ||
           (r.maker && r.maker.trim().length > 0 && r.maker !== 'PrintForge Maker Pool') ||
           (r.makerEmail && r.makerEmail.trim().length > 0) ||
@@ -10122,7 +10137,9 @@
           st.includes('LAVORAZIONE') ||
           st.includes('PRODUZIONE') ||
           st.includes('PRODUCTION') ||
-          st.includes('ACCETTAT')
+          st.includes('ACCETTAT') ||
+          st.includes('ESCROW') ||
+          st.includes('PAGATA')
         );
         return isAccepted;
       }
@@ -10144,6 +10161,7 @@
 
         const isAccepted = Boolean(
           (r.isAccepted === true) ||
+          (r.escrowPaid === true) ||
           (r.acceptedBy && r.acceptedBy.trim().length > 0 && r.acceptedBy !== 'PrintForge Maker Pool') ||
           (r.maker && r.maker.trim().length > 0 && r.maker !== 'PrintForge Maker Pool') ||
           (r.makerEmail && r.makerEmail.trim().length > 0) ||
@@ -10151,7 +10169,9 @@
           st.includes('LAVORAZIONE') ||
           st.includes('PRODUZIONE') ||
           st.includes('PRODUCTION') ||
-          st.includes('ACCETTAT')
+          st.includes('ACCETTAT') ||
+          st.includes('ESCROW') ||
+          st.includes('PAGATA')
         );
 
         return isAccepted;
@@ -10395,15 +10415,14 @@
         localStorage.setItem('printforge_unread_deal_messages', JSON.stringify(unreadMap));
       } catch(e) {}
 
-      // 1. Badge Nuvoletta Chat 1-1 nell'Header
-      const navBadge = document.getElementById('navChatCountBadge');
-      if (navBadge) {
-        if (totalUnread > 0) {
-          navBadge.innerText = totalUnread > 99 ? '99+' : String(totalUnread);
-          navBadge.classList.remove('hidden');
-        } else {
-          navBadge.classList.add('hidden');
-        }
+      // 1. La Chat 1-1 per il cliente vive esclusivamente nelle schede delle Richieste Attive (aggiorna i badge contestuali)
+      if (typeof renderBroadcastTable === 'function' && AppState.user && AppState.user.role !== 'creator') {
+        try {
+          const clientView = document.getElementById('view-client-request');
+          if (clientView && !clientView.classList.contains('hidden')) {
+            renderBroadcastTable();
+          }
+        } catch(e) {}
       }
 
       // 2. Badge Studio CAD Nuvoletta Chat
@@ -10752,16 +10771,23 @@
             const hasRealMaker = Boolean((makerFromMeta && makerFromMeta.toLowerCase() !== clientNameVal) || (makerFromDb && makerFromDb.toLowerCase() !== clientNameVal) || meta.makerUserId || meta.assigned_creator_id || dbR.assigned_creator_id);
 
             const orderIdVal = dbR.id;
+            const stUpperDb = String(dbR.status || '').toUpperCase();
             const isCompletedReq = Boolean(
               dbR.status === 'COMPLETATO' ||
-              (typeof dbR.status === 'string' && (dbR.status.toUpperCase().includes('COMPLETAT') || dbR.status.toUpperCase().includes('CONSEGNAT') || dbR.status.toUpperCase().includes('SVINCOLAT'))) ||
+              (typeof dbR.status === 'string' && (stUpperDb.includes('COMPLETAT') || stUpperDb.includes('CONSEGNAT') || stUpperDb.includes('SVINCOLAT'))) ||
               meta.isCompleted === true ||
               meta.isDelivered === true ||
               meta.isClosed === true ||
               (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_completed_' + orderIdVal) === 'true')
             );
+            const isEscrowPaid = Boolean(
+              meta.escrowPaid === true ||
+              meta.paymentStatus === 'paid_in_escrow' ||
+              stUpperDb.includes('PAGATA IN ESCROW') ||
+              (dbR.stripe_payment_intent_id && String(dbR.stripe_payment_intent_id).startsWith('pi_') && stUpperDb.includes('ESCROW'))
+            );
             const isDirectOrder = Boolean(meta.isDirectShowcase || meta.isShowcaseOrder || meta.targetCreatorId || meta.targetCreatorName);
-            const isAcc = isCompletedReq ? false : (isDirectOrder ? Boolean(meta.isAccepted === true) : Boolean(meta.isAccepted === true || (dbR.status && (String(dbR.status).toLowerCase() === 'accepted' || dbR.status.includes("ACCETTAT") || dbR.status.includes("PRESA IN CARICO") || dbR.status.includes("LAVORAZION")))));
+            const isAcc = isCompletedReq ? false : (isDirectOrder ? Boolean(meta.isAccepted === true || isEscrowPaid) : Boolean(meta.isAccepted === true || isEscrowPaid || (dbR.status && (String(dbR.status).toLowerCase() === 'accepted' || stUpperDb.includes('ACCETTAT') || stUpperDb.includes('PRESA IN CARICO') || stUpperDb.includes('LAVORAZION') || stUpperDb.includes('ESCROW')))));
 
             const parsedMessages = (meta.messages && Array.isArray(meta.messages)) ? meta.messages : [];
             const parsedQcPhotos = (meta.qcPhotos && Array.isArray(meta.qcPhotos)) ? meta.qcPhotos : [];
@@ -10788,12 +10814,23 @@
               quantity: dbR.quantity || '1 pezzo',
               dimensions: dbR.dimensions || '80 × 60 × 25 mm',
               budget: (dbR.budget && dbR.budget !== '€ 0,00' && dbR.budget !== '€ 0' && dbR.budget !== '0') 
-                ? (dbR.budget.includes('€') ? dbR.budget : formatEuroClean(dbR.budget)) 
+                ? (String(dbR.budget).includes('€') ? dbR.budget : formatEuroClean(dbR.budget)) 
                 : (meta.originalBudget || meta.budget || meta.itemBudget || '€ 0,00'),
               notes: cleanNotes,
               rawUserNotes: cleanNotes,
               deadline: meta.deadline || dbR.deadline || 'Standard 3-5 giorni',
-              status: isCompletedReq ? 'COMPLETATO' : (isAcc ? (dbR.status || 'IN LAVORAZIONE (PRESA IN CARICO)') : 'APERTA (IN ATTESA CREATOR)'),
+              status: isCompletedReq ? 'COMPLETATO' : (isEscrowPaid ? 'PAGATA IN ESCROW' : (isAcc ? (dbR.status || 'IN LAVORAZIONE (PRESA IN CARICO)') : 'APERTA (IN ATTESA CREATOR)')),
+              escrowPaid: isEscrowPaid,
+              paymentStatus: meta.paymentStatus || (isEscrowPaid ? 'paid_in_escrow' : (isAcc ? 'awaiting_checkout' : 'awaiting_maker')),
+              paidAt: meta.paidAt || null,
+              stripeCheckoutSessionId: meta.stripeCheckoutSessionId || null,
+              stripePaymentIntentId: dbR.stripe_payment_intent_id || meta.stripePaymentIntentId || null,
+              paymentMethod: meta.paymentMethod || null,
+              manufacturingEur: typeof meta.manufacturingEur === 'number' ? meta.manufacturingEur : undefined,
+              shippingEur: typeof meta.shippingEur === 'number' ? meta.shippingEur : (typeof meta.shippingPrice === 'number' ? meta.shippingPrice : 6.05),
+              shippingPrice: typeof meta.shippingEur === 'number' ? meta.shippingEur : (typeof meta.shippingPrice === 'number' ? meta.shippingPrice : 6.05),
+              stripeFeeEur: typeof meta.stripeFeeEur === 'number' ? meta.stripeFeeEur : undefined,
+              totalPaidEur: typeof meta.totalPaidEur === 'number' ? meta.totalPaidEur : undefined,
               shippingStreet: meta.shippingStreet || '',
               shippingCity: meta.shippingCity || dbR.client_city || 'Milano',
               shippingCap: meta.shippingCap || '20121',
@@ -10875,25 +10912,36 @@
           if (activeOrderReq) {
             const isEn = currentLang === 'en';
             const isEs = currentLang === 'es';
-            AppState.activeEscrowOrder = {
-              id: activeOrderReq.id,
-              title: activeOrderReq.title,
-              budget: activeOrderReq.budget,
-              itemBudget: activeOrderReq.budget,
-              shippingCost: isEn ? 'Included (UPS / Poste)' : isEs ? 'Incluido (UPS / Correos)' : 'Inclusa (UPS / Poste)',
-              maker: activeOrderReq.maker || 'Maker Certificato PrintForge',
-              clientName: activeOrderReq.clientName,
-              clientEmail: activeOrderReq.clientEmail,
-              trackingNumber: activeOrderReq.trackingNumber || 'PF-UPS-892104',
-              carrier: activeOrderReq.shippingCarrier || 'UPS Standard',
-              timestamp: isEn ? 'In Production' : isEs ? 'En Producción' : 'In Lavorazione',
-              shippingStreet: activeOrderReq.shippingStreet || '',
-              shippingCity: activeOrderReq.shippingCity || 'Milano',
-              shippingCap: activeOrderReq.shippingCap || '20121',
-              shippingProv: activeOrderReq.shippingProv || 'MI',
-              shippingFull: activeOrderReq.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
-              isAccepted: true
-            };
+            if (activeOrderReq.escrowPaid === true || (AppState.user && AppState.user.role === 'creator')) {
+              AppState.activeEscrowOrder = {
+                id: activeOrderReq.id,
+                title: activeOrderReq.title,
+                budget: activeOrderReq.budget,
+                itemBudget: activeOrderReq.budget,
+                shippingPrice: activeOrderReq.shippingPrice || 6.05,
+                shippingCost: isEn ? 'Included (UPS / Poste)' : isEs ? 'Incluido (UPS / Correos)' : 'Inclusa (UPS / Poste)',
+                maker: activeOrderReq.maker || 'Maker Certificato PrintForge',
+                makerEmail: activeOrderReq.makerEmail || '',
+                makerUserId: activeOrderReq.makerUserId || '',
+                clientName: activeOrderReq.clientName,
+                clientEmail: activeOrderReq.clientEmail,
+                trackingNumber: activeOrderReq.trackingNumber || 'PF-UPS-892104',
+                carrier: activeOrderReq.shippingCarrier || 'UPS Standard',
+                timestamp: activeOrderReq.escrowPaid
+                  ? (isEn ? 'Paid in Stripe Escrow' : isEs ? 'Pagado en Stripe Escrow' : 'Pagata in Stripe Escrow')
+                  : (isEn ? 'Accepted · Awaiting Checkout' : isEs ? 'Aceptada · Esperando Checkout' : 'Presa in carico · Attesa Checkout'),
+                shippingStreet: activeOrderReq.shippingStreet || '',
+                shippingCity: activeOrderReq.shippingCity || 'Milano',
+                shippingCap: activeOrderReq.shippingCap || '20121',
+                shippingProv: activeOrderReq.shippingProv || 'MI',
+                shippingFull: activeOrderReq.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+                isAccepted: true,
+                escrowPaid: Boolean(activeOrderReq.escrowPaid),
+                paymentStatus: activeOrderReq.paymentStatus || (activeOrderReq.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout')
+              };
+            } else {
+              AppState.activeEscrowOrder = null;
+            }
             AppState.activeDealRfpId = activeOrderReq.id;
             AppState.loadedRequestInStudio = activeOrderReq;
             const startupOrderApproved = Boolean(activeOrderReq.clientApprovedQc === true || activeOrderReq.qcStatus === 'approvato_dal_cliente' || (activeOrderReq.id && localStorage.getItem('printforge_qc_approved_' + activeOrderReq.id) === 'true'));
@@ -11121,29 +11169,81 @@
           const navLiveReq = document.getElementById('navLiveRequestsCount');
           if (navLiveReq) navLiveReq.innerText = AppState.broadcastRequests.filter(r => !r.isAccepted && !r.isRejected).length;
 
-          // Se l'utente loggato è il cliente titolare dell'ordine, sblocca la Stanza Escrow
+          // Se l'utente loggato è il cliente titolare dell'ordine: aggiorna Richieste Attive sbloccando Chat 1-1 e Checkout (senza pagare Escrow automaticamente)
           const myEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
-          if (AppState.user && AppState.user.role === 'client' && rfp && (rfp.clientEmail || '').toLowerCase().trim() === myEmail) {
+          const myUid = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
+          if (rfp) {
+            rfp.escrowPaid = Boolean(rfp.escrowPaid);
+            rfp.paymentStatus = rfp.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout';
+          }
+          if (AppState.user && AppState.user.role === 'client' && rfp && ((rfp.clientEmail || '').toLowerCase().trim() === myEmail || (myUid && (rfp.userId || '').toLowerCase().trim() === myUid))) {
+            AppState.activeDealRfpId = rfp.id;
+            renderBroadcastTable();
+            updateEscrowRoom();
+            showToast(`🎉 ${payload.makerName || 'Un Maker'} ha preso in carico #${rfp.id}! Ora puoi chattare in 1-a-1 e avviare il Checkout quando siete d'accordo.`, 'success');
+          }
+        });
+
+        // 3b. Ascolto COMPLETAMENTO CHECKOUT STRIPE ESCROW (Sincronizzazione Realtime Client <-> Creator)
+        supabaseRealtimeChannel.on('broadcast', { event: 'escrow_payment_completed' }, ({ payload }) => {
+          console.log('🛡️ [Realtime Escrow Payment Completed]:', payload);
+          if (!payload || !payload.rfpId) return;
+
+          const rfp = (AppState.broadcastRequests || []).find(r => r && r.id === payload.rfpId);
+          if (rfp) {
+            rfp.isAccepted = true;
+            rfp.escrowPaid = true;
+            rfp.paymentStatus = 'paid_in_escrow';
+            rfp.status = 'PAGATA IN ESCROW';
+            rfp.paidAt = payload.paidAt || new Date().toISOString();
+            if (payload.paymentIntentId) rfp.stripePaymentIntentId = payload.paymentIntentId;
+            if (payload.manufacturingEur && Number(payload.manufacturingEur) > 0) {
+              rfp.manufacturingEur = Number(payload.manufacturingEur);
+              rfp.budget = formatEuroClean(Number(payload.manufacturingEur));
+            }
+            if (payload.shippingEur !== undefined && payload.shippingEur !== null) {
+              rfp.shippingEur = Number(payload.shippingEur);
+              rfp.shippingPrice = Number(payload.shippingEur);
+            }
+          }
+
+          if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === payload.rfpId) {
+            AppState.activeEscrowOrder.escrowPaid = true;
+            AppState.activeEscrowOrder.paymentStatus = 'paid_in_escrow';
+            AppState.activeEscrowOrder.timestamp = 'Pagata in Stripe Escrow';
+          } else if (rfp && typeof isUserChatParticipant === 'function' && isUserChatParticipant(rfp)) {
             AppState.activeEscrowOrder = {
               id: rfp.id,
               title: rfp.title,
               budget: rfp.budget,
               itemBudget: rfp.budget,
-              shippingCost: 'Inclusa (UPS / Poste)',
-              maker: payload.makerName || 'Maker Certificato PrintForge',
-              makerEmail: payload.makerEmail || '',
-              makerUserId: payload.makerUserId || '',
+              maker: rfp.maker || payload.makerName || 'Maker Certificato PrintForge',
+              makerEmail: rfp.makerEmail || payload.makerEmail || '',
+              makerUserId: rfp.makerUserId || '',
               clientName: rfp.clientName,
               clientEmail: rfp.clientEmail,
-              userId: rfp.userId || '',
-              trackingNumber: 'PF-UPS-892104',
-              carrier: 'UPS Standard',
-              timestamp: 'In Lavorazione',
-              isAccepted: true
+              shippingStreet: rfp.shippingStreet || '',
+              shippingCity: rfp.shippingCity || 'Milano',
+              shippingCap: rfp.shippingCap || '20121',
+              shippingProv: rfp.shippingProv || 'MI',
+              shippingFull: rfp.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+              isAccepted: true,
+              escrowPaid: true,
+              paymentStatus: 'paid_in_escrow',
+              timestamp: 'Pagata in Stripe Escrow'
             };
-            AppState.activeDealRfpId = rfp.id;
-            updateEscrowRoom();
-            showToast('🎉 Un Creator ha preso in carico la tua richiesta! Stanza Escrow sbloccata.', 'success');
+          }
+
+          renderBroadcastTable();
+          renderCreatorRequestsFeed();
+          updateNavigationTabs();
+          updateEscrowRoom();
+
+          if (rfp && typeof isUserChatParticipant === 'function' && isUserChatParticipant(rfp)) {
+            showToast(`✅ Fondi custoditi in Stripe Escrow per #${payload.rfpId}!`, 'success');
+          }
+          if (typeof loadRequestsFromSupabase === 'function') {
+            loadRequestsFromSupabase();
           }
         });
 
@@ -22137,12 +22237,12 @@ END-ISO-10303-21;`;
       let summary = '';
 
       if (isEn) {
-        subject = `✓ Request #${req.id} Confirmation — PrintForge`;
-        summary = `Your request for "${partTitle}" has been received. Funds (${budgetStr}) are secured in Stripe Escrow.`;
+        subject = `✓ Request #${req.id} Published — PrintForge`;
+        summary = `Your request for "${partTitle}" (${budgetStr}) has been published and is awaiting a Maker. No charge was made yet.`;
         body = [
           `Dear ${clientName},`,
           '',
-          `Thank you for submitting your manufacturing request on PrintForge!`,
+          `Thank you for publishing your manufacturing request on PrintForge!`,
           '',
           `📋 YOUR REQUEST SPECIFICATIONS:`,
           `• Component: ${partTitle}`,
@@ -22150,25 +22250,22 @@ END-ISO-10303-21;`;
           `• Dimensions & Material: ${req.dimensions || '~85×85×42 mm'} • ${req.material || 'PETG'} (${req.color || 'Standard'})`,
           `• Precision Tolerance: ${req.tolerance || '±0.05 mm'}`,
           `• Infill & Quantity: ${req.infill || '50%'} • ${req.quantity || '1 pcs'}`,
-          `• Total Budget in Escrow: ${budgetStr} (Manufacturing + Size S Packaging)`,
+          `• Indicative Budget: ${budgetStr}`,
           '',
-          `🛡️ STRIPE ESCROW FIDUCIARY GUARANTEE:`,
-          `Your funds are safely frozen in Stripe Escrow custody. No money is released to any Maker until 3-photo caliper verification is uploaded and the tracked courier picks up the package.`,
-          '',
-          `📡 NEXT STEPS:`,
-          `Verified network Creators are currently reviewing your project. As soon as a Maker accepts and takes charge of production, you will receive an instant confirmation email with workshop details.`,
+          `🛡️ STRIPE ESCROW PAYMENT ONLY AFTER MAKER ACCEPTANCE:`,
+          `No payment has been charged yet. As soon as a verified Maker takes charge of your request, 1-on-1 Chat and the Escrow Checkout button will unlock inside your Active Requests so you can agree on details, final price, and shipping before paying.`,
           '',
           `Best regards,`,
           `PrintForge Network Protocol`,
           `dispatch@printforge.dev`
         ].join('\n');
       } else if (isEs) {
-        subject = `✓ Confirmación de Solicitud #${req.id} — PrintForge`;
-        summary = `Tu solicitud para "${partTitle}" ha sido recibida. Fondos (${budgetStr}) retenidos en Stripe Escrow.`;
+        subject = `✓ Solicitud #${req.id} Publicada — PrintForge`;
+        summary = `Tu solicitud para "${partTitle}" (${budgetStr}) ha sido publicada y espera a un Maker. No se ha realizado ningún cobro.`;
         body = [
           `Estimado/a ${clientName},`,
           '',
-          `¡Gracias por enviar tu solicitud de fabricación en PrintForge!`,
+          `¡Gracias por publicar tu solicitud de fabricación en PrintForge!`,
           '',
           `📋 ESPECIFICACIONES DE TU SOLICITUD:`,
           `• Componente: ${partTitle}`,
@@ -22176,25 +22273,22 @@ END-ISO-10303-21;`;
           `• Dimensiones & Material: ${req.dimensions || '~85×85×42 mm'} • ${req.material || 'PETG'} (${req.color || 'Estándar'})`,
           `• Tolerancia de Precisión: ${req.tolerance || '±0.05 mm'}`,
           `• Relleno & Cantidad: ${req.infill || '50%'} • ${req.quantity || '1 ud.'}`,
-          `• Presupuesto Retenido en Escrow: ${budgetStr} (Fabricación + Embalaje Talla S)`,
+          `• Presupuesto Indicativo: ${budgetStr}`,
           '',
-          `🛡️ GARANTÍA FIDUCIARIA STRIPE ESCROW:`,
-          `Tus fondos permanecen congelados con total seguridad en Stripe Escrow. Ningún importe se transfiere al Maker hasta que suba las 3 fotos de control con calibre y el mensajero retire el paquete con seguimiento.`,
-          '',
-          `📡 PRÓXIMOS PASOS:`,
-          `Los Creadores de la red verificada están revisando tu pedido. En cuanto un Maker acepte y asuma la producción, recibirás una notificación inmediata por correo con los datos del taller.`,
+          `🛡️ PAGO EN STRIPE ESCROW SOLO TRAS LA ACEPTACIÓN DEL MAKER:`,
+          `No se ha realizado ningún cargo todavía. En cuanto un Creador acepte tu solicitud, se desbloquearán el Chat 1 a 1 y el botón de Checkout en tus Solicitudes Activas para que podáis acordar los detalles, el precio final y el envío antes de pagar.`,
           '',
           `Atentamente,`,
           `Protocolo PrintForge P2P`,
           `dispatch@printforge.dev`
         ].join('\n');
       } else {
-        subject = `✓ Conferma Ricezione Richiesta #${req.id} — PrintForge`;
-        summary = `La tua richiesta per "${partTitle}" è stata ricevuta. Fondi (${budgetStr}) custoditi in garanzia Stripe Escrow.`;
+        subject = `✓ Conferma Pubblicazione Richiesta #${req.id} — PrintForge`;
+        summary = `La tua richiesta per "${partTitle}" (${budgetStr}) è stata pubblicata ed è in attesa di un Maker. Nessun addebito effettuato.`;
         body = [
           `Gentile ${clientName},`,
           '',
-          `Grazie per aver inviato la tua richiesta di produzione su PrintForge!`,
+          `Grazie per aver pubblicato la tua richiesta di produzione su PrintForge!`,
           '',
           `📋 SPECIFICHE DELLA TUA RICHIESTA:`,
           `• Componente: ${partTitle}`,
@@ -22202,13 +22296,10 @@ END-ISO-10303-21;`;
           `• Dimensioni & Materiale: ${req.dimensions || '~85×85×42 mm'} • ${req.material || 'PETG Tecnico'} (${req.color || 'Standard'})`,
           `• Tolleranza di Precisione: ${req.tolerance || '±0.05 mm'}`,
           `• Infill & Quantità: ${req.infill || '50% Meccanico'} • ${req.quantity || '1 pezzo'}`,
-          `• Totale Congelato in Escrow: ${budgetStr} (Manifattura + Scatola Formato S)`,
+          `• Budget Indicativo: ${budgetStr}`,
           '',
-          `🛡️ GARANZIA FIDUCIARIA STRIPE ESCROW:`,
-          `I tuoi fondi sono custoditi al sicuro nel conto di garanzia Stripe Escrow. Nessun compenso viene rilasciato al Maker fino a quando non caricherà le 3 foto di collaudo con calibro centesimale e il corriere non ritirerà il pacco tracciato.`,
-          '',
-          `📡 PROSSIMI PASSI:`,
-          `La richiesta è ora visibile a tutti i Maker verificati del network. Non appena un Creator accetterà e prenderà in carico il progetto, riceverai un'ulteriore email di conferma con i dettagli dell'officina assegnata.`,
+          `🛡️ CHECKOUT STRIPE ESCROW SOLO DOPO LA PRESA IN CARICO:`,
+          `Nessun pagamento è stato ancora addebitato. Appena un Maker verificato prenderà in carico la richiesta, nelle tue Richieste Attive si sbloccheranno la Chat uno a uno (per concordare dettagli, prezzo finale e spedizione) e il tasto Checkout per versare i fondi in garanzia Stripe Escrow.`,
           '',
           `Cordiali saluti,`,
           `Il Team PrintForge P2P`,
@@ -22905,9 +22996,11 @@ END-ISO-10303-21;`;
         return;
       }
 
-      // 1. Mark request as accepted with Lock di Assegnazione
+      // 1. Mark request as accepted with Lock di Assegnazione (Escrow resta in attesa Checkout cliente)
       req.isAccepted = true;
       req.status = 'accepted';
+      req.escrowPaid = Boolean(req.escrowPaid === true);
+      req.paymentStatus = req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout';
       req.maker = AppState.user.name || (isEn ? 'PrintForge Certified Maker' : 'Maker Certificato PrintForge');
       req.maker_name = req.maker;
       req.acceptedBy = req.maker;
@@ -22972,13 +23065,16 @@ END-ISO-10303-21;`;
         maker_name: req.maker,
         notes: (typeof buildNotesPayload === 'function') ? buildNotesPayload(req, {
           isAccepted: true,
+          acceptedAt: req.acceptedAt,
           status: 'accepted',
+          escrowPaid: Boolean(req.escrowPaid === true),
+          paymentStatus: req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout',
           assigned_creator_id: req.assigned_creator_id,
           maker_id: req.makerUserId,
           makerName: req.maker,
           makerEmail: req.makerEmail,
           makerUserId: req.makerUserId
-        }) : JSON.stringify({ isAccepted: true, status: 'accepted', makerName: req.maker, makerEmail: req.makerEmail })
+        }) : JSON.stringify({ isAccepted: true, status: 'accepted', escrowPaid: Boolean(req.escrowPaid === true), paymentStatus: req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout', makerName: req.maker, makerEmail: req.makerEmail })
       });
 
       broadcastRealtimeEvent('request_accepted', {
@@ -22989,7 +23085,7 @@ END-ISO-10303-21;`;
         status: req.status
       });
 
-      // 3. Set as Active Escrow Order & load in Studio CAD
+      // 3. Set as Active Order & load in Studio CAD (flagging whether client has completed Checkout yet)
       AppState.loadedRequestInStudio = req;
       AppState.activeDealRfpId = req.id;
       AppState.activeEscrowOrder = {
@@ -22998,6 +23094,7 @@ END-ISO-10303-21;`;
         title: req.title,
         budget: req.budget,
         itemBudget: req.itemBudget || req.budget,
+        shippingPrice: req.shippingPrice || 6.05,
         shippingCost: req.shippingCost || (isEn ? 'Included (UPS / Poste)' : 'Inclusa (UPS / Poste)'),
         maker: req.acceptedBy,
         makerEmail: req.makerEmail,
@@ -23007,13 +23104,15 @@ END-ISO-10303-21;`;
         userId: req.userId || '',
         trackingNumber: req.trackingNumber || 'PF-UPS-892104',
         carrier: req.shippingCarrier || 'UPS Standard',
-        timestamp: isEn ? 'Just now' : 'Adesso',
+        timestamp: req.escrowPaid ? 'Pagata in Stripe Escrow' : (isEn ? 'Accepted · Awaiting Client Checkout' : 'Presa in carico · Attesa Checkout Cliente'),
         shippingStreet: req.shippingStreet || '',
         shippingCity: req.shippingCity || 'Milano',
         shippingCap: req.shippingCap || '20121',
         shippingProv: req.shippingProv || 'MI',
         shippingFull: req.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
-        isAccepted: true
+        isAccepted: true,
+        escrowPaid: Boolean(req.escrowPaid === true),
+        paymentStatus: req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout'
       };
       updateEscrowRoom();
 
@@ -23528,7 +23627,7 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
 
       // ── 5. Bottone di invio preventivo ──
       const btnRfp = document.getElementById('i18n-btnSubmitRfp');
-      if (btnRfp) btnRfp.innerText = isEn ? '🔍 Find Maker & Start Escrow' : isEs ? '🔍 Encontrar Maker e Iniciar Escrow' : '🔍 Trova il Maker & Avvia Escrow';
+      if (btnRfp) btnRfp.innerText = isEn ? 'FIND THE MAKER FOR THIS JOB' : isEs ? 'BUSCAR MAKER PARA ESTE PEDIDO' : 'TROVA IL MAKER PER QUESTA SCOMMESSA';
 
       if (typeof lucide !== 'undefined' && lucide.createIcons) {
         try { lucide.createIcons(); } catch(e) {}
@@ -24250,6 +24349,11 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
           dealChatStudioBtn.classList.remove('hidden');
           dealChatStudioBtn.style.setProperty('display', 'inline-flex', 'important');
         }
+        const btnEscrowChatRoomCreator = document.getElementById('btnOpenDealChatEscrow');
+        if (btnEscrowChatRoomCreator) {
+          btnEscrowChatRoomCreator.classList.remove('hidden');
+          btnEscrowChatRoomCreator.style.removeProperty('display');
+        }
         if (heroCta) {
           heroCta.classList.add('hidden');
           heroCta.style.setProperty('display', 'none', 'important');
@@ -24357,6 +24461,16 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
           dealChatStudioBtn.classList.add('hidden');
           dealChatStudioBtn.style.setProperty('display', 'none', 'important');
         }
+        const btnEscrowChatRoom = document.getElementById('btnOpenDealChatEscrow');
+        if (btnEscrowChatRoom) {
+          if (isCreator) {
+            btnEscrowChatRoom.classList.remove('hidden');
+            btnEscrowChatRoom.style.removeProperty('display');
+          } else {
+            btnEscrowChatRoom.classList.add('hidden');
+            btnEscrowChatRoom.style.setProperty('display', 'none', 'important');
+          }
+        }
         if (isClient) {
           if (heroCta) {
             heroCta.classList.remove('hidden');
@@ -24391,10 +24505,10 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         }
         if (emptyDesc && !AppState.activeEscrowOrder) {
           emptyDesc.innerText = isEn
-            ? 'The escrow trust room activates automatically as soon as you submit a manufacturing request: payment is held safely by Stripe and released upon carrier tracked pickup after 3 QC photos.'
+            ? 'The escrow trust room activates after a Maker accepts your request and you complete Checkout inside Active Requests: payment is held safely by Stripe and released upon carrier tracked pickup after 3 QC photos.'
             : isEs
-            ? 'La sala de custodia fiduciaria se activa automáticamente al enviar un pedido: el pago se congela en Stripe y se libera al recoger el paquete tras validar las 3 fotos con calibre.'
-            : 'La stanza di garanzia fiduciaria si attiva automaticamente non appena invii una richiesta di manifattura: il pagamento viene congelato su Stripe e rilasciato al ritiro tracciato del corriere dopo caricamento delle 3 foto collaudo.';
+            ? 'La sala de custodia fiduciaria se activa cuando un Creador acepta tu pedido y completas el Checkout desde Solicitudes Activas: el pago queda protegido en Stripe hasta la recogida con las 3 fotos de calibración.'
+            : 'La stanza di garanzia fiduciaria si attiva dopo che un Maker ha preso in carico la richiesta e hai completato il Checkout dalle Richieste Attive: il pagamento viene custodito su Stripe e rilasciato al ritiro tracciato del corriere dopo il collaudo delle 3 foto.';
         }
 
         if (clientDecisionCard) clientDecisionCard.classList.remove('hidden');
@@ -24546,6 +24660,21 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
 
       const order = AppState.activeEscrowOrder || AppState.loadedRequestInStudio || {};
       const orderId = order.id || 'RFP-3891';
+      const matchingReqForLabel = (AppState.broadcastRequests || []).find(r => r && r.id === orderId);
+      const isEscrowFunded = Boolean((order && order.escrowPaid === true) || (matchingReqForLabel && matchingReqForLabel.escrowPaid === true));
+      if (!isEscrowFunded) {
+        const isEn = currentLang === 'en';
+        const isEs = currentLang === 'es';
+        showToast(
+          isEn
+            ? '⏳ Awaiting client Checkout in Stripe Escrow before generating the shipping label!'
+            : isEs
+            ? '⏳ Esperando el Checkout del cliente en Stripe Escrow antes de generar la etiqueta!'
+            : '⏳ In attesa del Checkout Stripe Escrow da parte del cliente prima di scaricare l\'etichetta PDF!',
+          'warning'
+        );
+        return;
+      }
       const cAddr = (typeof getCreatorSavedAddress === 'function') ? getCreatorSavedAddress() : null;
 
       const btnLabel = document.getElementById('btnDownloadPacklinkPdf');
@@ -24959,10 +25088,18 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       }
 
       // Sincronizzazione Bottoni Azione Venditore (sellerShippingActionCard)
-      // Sincronizzazione Tasto Etichetta PDF per il Creator (Bloccato finché il cliente non conferma)
+      // Sincronizzazione Tasto Etichetta PDF per il Creator (Bloccato finché Escrow non è pagato e finché il cliente non conferma)
+      const activePipelineReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r && r.id === AppState.activeDealRfpId)) || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r && r.isAccepted));
+      const isEscrowFundedPipeline = Boolean(
+        (AppState.activeEscrowOrder && AppState.activeEscrowOrder.escrowPaid === true) ||
+        (activePipelineReq && activePipelineReq.escrowPaid === true)
+      );
       const btnLabel = document.getElementById('btnDownloadPacklinkPdf');
       if (btnLabel) {
-        if (!AppState.clientApprovedQc) {
+        if (!isEscrowFundedPipeline) {
+          btnLabel.className = 'w-full py-3 px-4 rounded-xl bg-white/5 border border-white/10 text-zinc-400 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer hover:border-amber-400/40 transition';
+          btnLabel.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-amber-400"></i> <span id="labelDownloadPacklinkPdf">' + (isEn ? '🔒 LABEL LOCKED (AWAITING CLIENT CHECKOUT)' : isEs ? '🔒 ETIQUETA BLOQUEADA (ESPERANDO CHECKOUT CLIENTE)' : '🔒 ETICHETTA BLOCCATA (IN ATTESA CHECKOUT CLIENTE)') + '</span>';
+        } else if (!AppState.clientApprovedQc) {
           btnLabel.className = 'w-full py-3 px-4 rounded-xl bg-white/5 border border-white/10 text-zinc-400 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer hover:border-amber-400/40 transition';
           btnLabel.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-amber-400"></i> <span id="labelDownloadPacklinkPdf">' + (isEn ? '🔒 LABEL LOCKED (AWAITING CLIENT CONFIRMATION)' : isEs ? '🔒 ETIQUETA BLOQUEADA (ESPERANDO CONFIRMACIÓN DEL CLIENTE)' : '🔒 ETICHETTA BLOCCATA (IN ATTESA CONFERMA CLIENTE)') + '</span>';
         } else {
@@ -25016,6 +25153,17 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       }
 
       const activeReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted)) || AppState.activeEscrowOrder;
+      if (activeReq && activeReq.escrowPaid !== true && !(AppState.activeEscrowOrder && AppState.activeEscrowOrder.escrowPaid === true)) {
+        showToast(
+          isEn
+            ? '⏳ Awaiting Client Checkout in Stripe Escrow before shipping this parcel.'
+            : isEs
+            ? '⏳ Esperando Checkout en Stripe Escrow del cliente antes de enviar.'
+            : '⏳ Attendi il Checkout Stripe Escrow da parte del cliente prima di confermare la spedizione!',
+          'warning'
+        );
+        return;
+      }
       const trackingCode = (activeReq && activeReq.trackingNumber) || `PF-UPS-${Math.floor(100000 + Math.random() * 900000)}`;
 
       if (activeReq) {
@@ -29291,67 +29439,70 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
 
     const ORDER_REVIEW_I18N = {
       it: {
-        modalTitle: 'RIEPILOGO SCOMMESSA',
+        modalTitle: 'CHECKOUT STRIPE ESCROW',
+        makerPrefix: 'Creator Assegnato',
         matLabel: 'MATERIALE',
         dimsLabel: 'DIMENSIONI XYZ',
         qtyLabel: 'QUANTITÀ & TOLL.',
         totalLabel: 'TOTALE DA CONGELARE IN ESCROW',
-        includedInfo: 'Spedizione tracciata 24/48h & Imballo su misura inclusi',
+        includedInfo: 'Conferma o aggiorna prezzo e spedizione concordati in Chat 1-1',
         paymentMethodTitle: 'METODO DI PAGAMENTO',
         pillCardLabel: 'Carta',
-        applePayMini: 'Pronto con Face ID o Touch ID sul tuo dispositivo.',
-        googlePayMini: 'Pronto con Google Pay in un solo tocco.',
-        klarnaMini: '3 rate mensili a tasso zero (zero interessi)',
-        escrowDisclaimer: 'I fondi restano congelati e protetti fino alla tua approvazione del collaudo a 3 foto con calibro.',
-        btnEdit: 'Modifica Specifiche',
-        ctaApple: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'Paga in Escrow con Apple Pay' : `Paga ${tot} in Escrow con Apple Pay`,
+        applePayMini: 'Disponibile in Stripe Checkout sul tuo dispositivo.',
+        googlePayMini: 'Disponibile in Stripe Checkout.',
+        klarnaMini: '3 rate mensili a tasso zero se abilitato sul tuo account Stripe',
+        escrowDisclaimer: 'I fondi restano congelati e protetti in Escrow fino alla tua approvazione del collaudo a 3 foto con calibro.',
+        btnEdit: 'Chiudi',
+        ctaApple: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'Paga in Escrow con Stripe' : `Paga ${tot} in Escrow con Stripe`,
         ctaGoogle: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'GPay | Paga in Escrow' : `GPay | Paga ${tot} in Escrow`,
-        ctaKlarna: (tot) => 'Klarna | Paga in 3 rate & Trova Maker',
-        ctaCard: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? '🔒 Paga in Escrow & Trova Maker' : `🔒 Paga ${tot} in Escrow & Trova Maker`,
-        authorizing: 'Autorizzazione Stripe Escrow in corso...',
-        authorized: 'Fondi Trattenuti in Escrow con Successo!'
+        ctaKlarna: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'Klarna | Paga in Escrow' : `Klarna | Paga ${tot} in Escrow`,
+        ctaCard: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? '🔒 Paga in Escrow con Stripe' : `🔒 Paga ${tot} in Escrow con Stripe`,
+        authorizing: 'Apertura sessione sicura Stripe Checkout...',
+        authorized: 'Reindirizzamento a Stripe Escrow...'
       },
       en: {
-        modalTitle: 'REQUEST / DEAL SUMMARY',
+        modalTitle: 'STRIPE ESCROW CHECKOUT',
+        makerPrefix: 'Assigned Creator',
         matLabel: 'MATERIAL',
         dimsLabel: 'XYZ DIMENSIONS',
         qtyLabel: 'QTY & TOLERANCE',
         totalLabel: 'TOTAL TO HOLD IN ESCROW',
-        includedInfo: 'Tracked 24/48h shipping & custom packaging included',
+        includedInfo: 'Confirm or update final price & shipping agreed in 1-on-1 Chat',
         paymentMethodTitle: 'PAYMENT METHOD',
         pillCardLabel: 'Card',
-        applePayMini: 'Ready with Face ID or Touch ID on your device.',
-        googlePayMini: 'Ready with Google Pay in one touch.',
-        klarnaMini: '3 interest-free monthly installments',
-        escrowDisclaimer: 'Funds remain frozen and protected until your approval of the 3-photo caliper inspection.',
-        btnEdit: 'Edit Specifications',
-        ctaApple: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'Apple Pay | Pay in Escrow' : `Apple Pay | Pay ${tot} in Escrow`,
+        applePayMini: 'Available inside Stripe Checkout on your device.',
+        googlePayMini: 'Available inside Stripe Checkout.',
+        klarnaMini: '3 interest-free monthly installments where supported',
+        escrowDisclaimer: 'Funds remain frozen and protected in Escrow until your approval of the 3-photo caliper inspection.',
+        btnEdit: 'Close',
+        ctaApple: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'Pay in Escrow via Stripe' : `Pay ${tot} in Escrow via Stripe`,
         ctaGoogle: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'GPay | Pay in Escrow' : `GPay | Pay ${tot} in Escrow`,
-        ctaKlarna: (tot) => 'Klarna | Pay in 3 installments & Find Maker',
-        ctaCard: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? '🔒 Pay in Escrow & Find Maker' : `🔒 Pay ${tot} in Escrow & Find Maker`,
-        authorizing: 'Authorizing Stripe Escrow Hold...',
-        authorized: 'Funds Secured in Escrow!'
+        ctaKlarna: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'Klarna | Pay in Escrow' : `Klarna | Pay ${tot} in Escrow`,
+        ctaCard: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? '🔒 Pay in Escrow via Stripe' : `🔒 Pay ${tot} in Escrow via Stripe`,
+        authorizing: 'Creating secure Stripe Checkout session...',
+        authorized: 'Redirecting to Stripe Escrow...'
       },
       es: {
-        modalTitle: 'RESUMEN DE LA APUESTA',
+        modalTitle: 'CHECKOUT STRIPE ESCROW',
+        makerPrefix: 'Creador Asignado',
         matLabel: 'MATERIAL',
         dimsLabel: 'DIMENSIONES XYZ',
         qtyLabel: 'CANTIDAD & TOL.',
         totalLabel: 'TOTAL A RETENER EN ESCROW',
-        includedInfo: 'Envío asegurado 24/48h y embalaje a medida incluidos',
+        includedInfo: 'Confirma o actualiza el precio final y envío acordados en el Chat 1 a 1',
         paymentMethodTitle: 'MÉTODO DE PAGO',
         pillCardLabel: 'Tarjeta',
-        applePayMini: 'Listo con Face ID o Touch ID en tu dispositivo.',
-        googlePayMini: 'Listo con Google Pay en un solo toque.',
-        klarnaMini: '3 plazos mensuales sin intereses',
-        escrowDisclaimer: 'Los fondos quedan retenidos y protegidos hasta tu aprobación del control de 3 fotos con calibre.',
-        btnEdit: 'Modificar Especificaciones',
-        ctaApple: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'Pagar en Escrow con Apple Pay' : `Pagar ${tot} en Escrow con Apple Pay`,
+        applePayMini: 'Disponible dentro de Stripe Checkout en tu dispositivo.',
+        googlePayMini: 'Disponible dentro de Stripe Checkout.',
+        klarnaMini: '3 plazos mensuales sin intereses según disponibilidad',
+        escrowDisclaimer: 'Los fondos quedan retenidos y protegidos en Escrow hasta tu aprobación del control de 3 fotos con calibre.',
+        btnEdit: 'Cerrar',
+        ctaApple: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'Pagar en Escrow con Stripe' : `Pagar ${tot} en Escrow con Stripe`,
         ctaGoogle: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'GPay | Pagar en Escrow' : `GPay | Pagar ${tot} en Escrow`,
-        ctaKlarna: (tot) => 'Klarna | Pagar en 3 plazos y Buscar Maker',
-        ctaCard: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? '🔒 Pagar en Escrow y Buscar Maker' : `🔒 Pagar ${tot} en Escrow y Buscar Maker`,
-        authorizing: 'Autorizando retención Stripe Escrow...',
-        authorized: '¡Fondos retenidos en Escrow con éxito!'
+        ctaKlarna: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? 'Klarna | Pagar en Escrow' : `Klarna | Pagar ${tot} en Escrow`,
+        ctaCard: (tot) => (!tot || tot === '€ 0,00' || tot === '€ 0') ? '🔒 Pagar en Escrow con Stripe' : `🔒 Pagar ${tot} en Escrow con Stripe`,
+        authorizing: 'Creando sesión segura en Stripe Checkout...',
+        authorized: 'Redirigiendo a Stripe Escrow...'
       }
     };
 
@@ -29641,11 +29792,196 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         clientEmail: clientEmail
       };
 
-      AppState.pendingOrderDraft = orderDraft;
-      openOrderReviewModal(orderDraft);
-      // REQUISITO UTENTE: NON tornare al passo 1 qui! Il ritorno al passo 1 e il reset del prezzo a 0,00
-      // avvengono SOLO E SOLTANTO dopo aver confermato il pagamento in executeFinalBroadcastSubmit().
+      // Nessun checkout immediato alla creazione: pubblica subito su Supabase in attesa che un Maker la prenda in carico
+      AppState.pendingOrderDraft = null;
+      executeFinalBroadcastSubmit(orderDraft);
     }
+
+    function parseEuroNumber(val) {
+      if (typeof val === 'number') return Number.isFinite(val) && val >= 0 ? val : 0;
+      let s = String(val || '').trim().replace(/[^0-9.,-]/g, '');
+      if (!s) return 0;
+      if (s.includes(',') && s.includes('.')) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+          s = s.replace(/,/g, '');
+        }
+      } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+      }
+      const n = parseFloat(s);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    }
+
+    function recalculateModalCheckoutTotals() {
+      const draft = AppState.pendingOrderDraft;
+      if (!draft) return;
+
+      const mfgInput = document.getElementById('checkoutAgreedMfgInput');
+      const shipInput = document.getElementById('checkoutAgreedShipInput');
+
+      const rawMfg = mfgInput ? parseFloat(String(mfgInput.value).replace(',', '.')) : (Number(draft.mfgNetto) || 0);
+      const rawShip = shipInput ? parseFloat(String(shipInput.value).replace(',', '.')) : (Number(draft.shippingNum) || 0);
+
+      const mfgVal = (Number.isFinite(rawMfg) && rawMfg >= 0) ? Math.round(rawMfg * 100) / 100 : 0;
+      const shipVal = (Number.isFinite(rawShip) && rawShip >= 0) ? Math.round(rawShip * 100) / 100 : 0;
+      const speedVal = typeof draft.speedFee === 'number' ? draft.speedFee : 0;
+      const subProtected = Math.max(0, mfgVal + shipVal + speedVal);
+      const stripeVal = subProtected > 0 ? Math.round((subProtected * 0.015 + 0.25) * 100) / 100 : 0;
+      const totalVal = Math.round((subProtected + stripeVal) * 100) / 100;
+
+      const mfgStr = formatEuroClean(mfgVal);
+      const shipStr = formatEuroClean(shipVal);
+      const stripeStr = formatEuroClean(stripeVal);
+      const totalStr = formatEuroClean(totalVal);
+
+      const mfgEl = document.getElementById('reviewMfgNetto');
+      const shipEl = document.getElementById('reviewShippingFee');
+      const stripeEl = document.getElementById('reviewStripeFee');
+      const totalEl = document.getElementById('reviewTotalEscrow');
+      const klarnaEl = document.getElementById('reviewKlarnaRate');
+
+      if (mfgEl) mfgEl.innerText = mfgStr;
+      if (shipEl) shipEl.innerText = '+ ' + shipStr;
+      if (stripeEl) stripeEl.innerText = '+ ' + stripeStr + ' (1,5% + € 0,25)';
+      if (totalEl) totalEl.innerText = totalStr;
+      if (klarnaEl) {
+        const inst = totalVal > 0 ? (totalVal / 3).toFixed(2).replace('.', ',') : '0,00';
+        klarnaEl.innerText = `3 rate da € ${inst}`;
+      }
+
+      draft.mfgNetto = mfgVal;
+      draft.mfgNettoStr = mfgStr;
+      draft.shippingNum = shipVal;
+      draft.shippingStr = shipStr;
+      draft.stripeFee = stripeVal;
+      draft.stripeFeeStr = stripeStr;
+      draft.totalCheckout = totalVal;
+      draft.totalCheckoutStr = totalStr;
+      draft.escrowTotalStr = totalStr;
+      draft.budgetNum = totalVal;
+      draft.budgetStr = totalStr;
+
+      updateReviewModalCtaText();
+    }
+    window.recalculateModalCheckoutTotals = recalculateModalCheckoutTotals;
+
+    function openCheckoutForRequest(rfpId) {
+      if (!AppState.user || !AppState.user.isLoggedIn) {
+        showToast(currentLang === 'en' ? 'Please log in to complete Stripe Escrow Checkout.' : 'Effettua il login per avviare il Checkout Stripe Escrow.', 'warning');
+        navigateTo('login-gate');
+        return;
+      }
+
+      const req = (AppState.broadcastRequests || []).find(r => r && r.id === rfpId);
+      if (!req) {
+        showToast('Richiesta non trovata.', 'warning');
+        return;
+      }
+
+      const isEn = currentLang === 'en';
+      const isEs = currentLang === 'es';
+
+      if (!req.isAccepted) {
+        showToast(
+          isEn
+            ? '⏳ A Maker must accept this request before Escrow Checkout unlocks.'
+            : isEs
+            ? '⏳ Un Creador debe aceptar primero la solicitud para habilitar el Checkout.'
+            : '⏳ Il Checkout si sblocca solo dopo che un Maker ha preso in carico questa richiesta.',
+          'warning'
+        );
+        return;
+      }
+
+      if (req.escrowPaid === true || req.paymentStatus === 'paid_in_escrow' || String(req.status || '').toUpperCase().includes('PAGATA IN ESCROW')) {
+        showToast(
+          isEn ? 'This request is already paid in Stripe Escrow.' : 'Questa richiesta risulta già pagata in Stripe Escrow.',
+          'info'
+        );
+        openEscrowForRequest(req.id);
+        return;
+      }
+
+      const parsedMfg = (typeof req.manufacturingEur === 'number' && req.manufacturingEur > 0)
+        ? req.manufacturingEur
+        : (parseEuroNumber(req.budget) || parseEuroNumber(req.originalBudget) || 0);
+      const parsedShip = (typeof req.shippingEur === 'number' && req.shippingEur >= 0)
+        ? req.shippingEur
+        : (typeof req.shippingPrice === 'number' && req.shippingPrice >= 0 ? req.shippingPrice : 6.05);
+
+      const subProtected = Math.max(0, parsedMfg + parsedShip);
+      const stripeFee = subProtected > 0 ? Math.round((subProtected * 0.015 + 0.25) * 100) / 100 : 0;
+      const totalAllInclusive = Math.round((subProtected + stripeFee) * 100) / 100;
+
+      const checkoutDraft = {
+        rfpId: req.id,
+        isCheckoutExistingRequest: true,
+        userId: req.userId || (AppState.user.userId || AppState.user.id || ''),
+        clientEmail: req.clientEmail || AppState.user.email || '',
+        makerName: req.maker || req.acceptedBy || 'Maker Certificato PrintForge',
+        makerEmail: req.makerEmail || '',
+        makerUserId: req.makerUserId || '',
+        title: req.title || 'Componente 3D',
+        customFileName: req.fileName || 'Modello CAD (.stl)',
+        material: req.material || 'PETG',
+        color: req.color || 'Nero Opaco',
+        dimensionsStr: req.dimensions || '80 × 60 × 25 mm',
+        quantity: req.quantity || '1 pezzo',
+        tolerance: req.tolerance || 'Alta Precisione ±0.05 mm',
+        mfgNetto: parsedMfg,
+        shippingNum: parsedShip,
+        speedFee: 0,
+        stripeFee: stripeFee,
+        totalCheckout: totalAllInclusive,
+        totalCheckoutStr: formatEuroClean(totalAllInclusive),
+        escrowTotalStr: formatEuroClean(totalAllInclusive),
+        budgetNum: totalAllInclusive,
+        budgetStr: formatEuroClean(totalAllInclusive),
+        isCustomLowBudget: false,
+        isDirectShowcase: Boolean(req.isDirectShowcase || req.isShowcaseOrder),
+        isShowcaseOrder: Boolean(req.isShowcaseOrder || req.isDirectShowcase)
+      };
+
+      AppState.pendingOrderDraft = checkoutDraft;
+      openOrderReviewModal(checkoutDraft);
+    }
+    window.openCheckoutForRequest = openCheckoutForRequest;
+
+    function openEscrowForRequest(rfpId) {
+      const req = (AppState.broadcastRequests || []).find(r => r && r.id === rfpId);
+      if (req) {
+        AppState.activeDealRfpId = req.id;
+        AppState.loadedRequestInStudio = req;
+        AppState.activeEscrowOrder = {
+          id: req.id,
+          title: req.title,
+          budget: req.budget,
+          itemBudget: req.budget,
+          shippingPrice: req.shippingPrice || 6.05,
+          shippingCost: 'Inclusa (UPS / Poste)',
+          maker: req.maker || 'Maker Certificato PrintForge',
+          makerEmail: req.makerEmail || '',
+          makerUserId: req.makerUserId || '',
+          clientName: req.clientName,
+          clientEmail: req.clientEmail,
+          trackingNumber: req.trackingNumber || 'PF-UPS-892104',
+          carrier: req.shippingCarrier || 'UPS Standard',
+          timestamp: req.escrowPaid ? 'Pagata in Stripe Escrow' : 'Presa in carico · Attesa Checkout',
+          shippingStreet: req.shippingStreet || '',
+          shippingCity: req.shippingCity || 'Milano',
+          shippingCap: req.shippingCap || '20121',
+          shippingProv: req.shippingProv || 'MI',
+          shippingFull: req.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+          isAccepted: Boolean(req.isAccepted),
+          escrowPaid: Boolean(req.escrowPaid),
+          paymentStatus: req.paymentStatus || (req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout')
+        };
+      }
+      navigateTo('order-room');
+    }
+    window.openEscrowForRequest = openEscrowForRequest;
 
     function openOrderReviewModal(draft) {
       if (!draft) return;
@@ -29690,7 +30026,14 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       if (escrowDisclaimer) escrowDisclaimer.innerText = t.escrowDisclaimer;
 
       const btnEdit = document.getElementById('i18n-btnReviewEdit');
-      if (btnEdit) btnEdit.innerHTML = `<i data-lucide="edit-3" class="w-3.5 h-3.5"></i> ${t.btnEdit}`;
+      if (btnEdit) btnEdit.innerHTML = `<i data-lucide="x" class="w-3.5 h-3.5"></i> ${t.btnEdit}`;
+
+      const makerPrefixEl = document.getElementById('i18n-reviewMakerPrefix');
+      if (makerPrefixEl && t.makerPrefix) makerPrefixEl.innerText = t.makerPrefix;
+      const makerNameEl = document.getElementById('reviewMakerName');
+      if (makerNameEl) makerNameEl.innerText = draft.makerName || 'Maker Certificato PrintForge';
+      const rfpBadgeEl = document.getElementById('reviewRfpBadge');
+      if (rfpBadgeEl) rfpBadgeEl.innerText = draft.rfpId ? ('#' + draft.rfpId) : '#RFP';
 
       // Popola dati reali commessa localizzati
       const isEn = lang === 'en';
@@ -29744,26 +30087,29 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       const speedRow = document.getElementById('reviewSpeedRow');
       const speedFeeEl = document.getElementById('reviewSpeedFee');
 
-      let reviewMfgVal = (typeof draft.mfgNetto === 'number' && draft.mfgNetto > 0)
+      let reviewMfgVal = (typeof draft.mfgNetto === 'number' && draft.mfgNetto >= 0)
         ? draft.mfgNetto
-        : (parseFloat(draft.mfgNetto) || (window.__lastBaseMfg || 28.00));
+        : (parseFloat(draft.mfgNetto) || 0);
 
-      let shipVal = typeof draft.shippingNum === 'number' && draft.shippingNum > 0
+      let shipVal = typeof draft.shippingNum === 'number' && draft.shippingNum >= 0
         ? draft.shippingNum
-        : (typeof window.currentBaseShippingPrice === 'number' && window.currentBaseShippingPrice > 0 ? window.currentBaseShippingPrice : 6.05);
+        : (typeof window.currentBaseShippingPrice === 'number' && window.currentBaseShippingPrice >= 0 ? window.currentBaseShippingPrice : 6.05);
+
+      const mfgInput = document.getElementById('checkoutAgreedMfgInput');
+      const shipInput = document.getElementById('checkoutAgreedShipInput');
+      if (mfgInput) mfgInput.value = reviewMfgVal > 0 ? reviewMfgVal.toFixed(2) : '';
+      if (shipInput) shipInput.value = shipVal.toFixed(2);
 
       let speedVal = typeof draft.speedFee === 'number' ? draft.speedFee : 0;
       const subProtected = Math.max(0, reviewMfgVal + shipVal + speedVal);
-      const reviewStripeVal = typeof draft.stripeFee === 'number' && draft.stripeFee > 0
+      const reviewStripeVal = typeof draft.stripeFee === 'number' && draft.stripeFee >= 0 && subProtected > 0
         ? draft.stripeFee
-        : (Math.round((subProtected * 0.015 + 0.25) * 100) / 100);
+        : (subProtected > 0 ? Math.round((subProtected * 0.015 + 0.25) * 100) / 100 : 0);
 
-      // TOTALE ESATTO CHE COMBACIA AL CENTESIMO CON TUTTE LE TASSE E SPEDIZIONE E PACCHI INCLUSI
+      // TOTALE ESATTO CHE COMBACIA AL CENTESIMO CON MANIFATTURA CONCORDATA + SPEDIZIONE + ESCROW
       let totalAllInclusive = (typeof draft.totalCheckout === 'number' && draft.totalCheckout > 0)
         ? draft.totalCheckout
-        : ((typeof window.__lastTotalCheckout === 'number' && window.__lastTotalCheckout > 0)
-          ? window.__lastTotalCheckout
-          : parseFloat((subProtected + reviewStripeVal).toFixed(2)));
+        : parseFloat((subProtected + reviewStripeVal).toFixed(2));
 
       const totalStr = formatEuroClean(totalAllInclusive);
       const mfgStr = formatEuroClean(reviewMfgVal);
@@ -29920,10 +30266,28 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
     }
 
-    function confirmEscrowAndDispatch() {
+    async function confirmEscrowAndDispatch() {
       const btn = document.getElementById('btnConfirmEscrowAndDispatch');
       const draft = AppState.pendingOrderDraft;
-      if (!btn || !draft) return;
+      if (!btn || !draft || !draft.rfpId) {
+        showToast('Seleziona una richiesta presa in carico prima di procedere al Checkout.', 'warning');
+        return;
+      }
+
+      recalculateModalCheckoutTotals();
+
+      const totalCents = Math.round((Number(draft.totalCheckout) || 0) * 100);
+      if (totalCents < 50) {
+        showToast(
+          currentLang === 'en'
+            ? 'Please enter an agreed total of at least € 0.50 before proceeding to Stripe Checkout.'
+            : 'Inserisci l\'importo finale concordato (minimo € 0,50) prima di procedere al Checkout Stripe.',
+          'warning'
+        );
+        const mfgInput = document.getElementById('checkoutAgreedMfgInput');
+        if (mfgInput) mfgInput.focus();
+        return;
+      }
 
       btn.disabled = true;
       btn.classList.add('opacity-70', 'pointer-events-none');
@@ -29932,14 +30296,43 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
 
       btn.innerHTML = `<span class="animate-spin inline-block mr-2 font-mono">⟳</span> <span>${t.authorizing}</span>`;
 
-      setTimeout(() => {
-        btn.innerHTML = `<span class="text-emerald-400 mr-1.5 font-bold">✓</span> <span>${t.authorized}</span>`;
+      try {
+        const res = await fetch('/api/stripe/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: draft.rfpId,
+            clientId: draft.userId || (AppState.user && (AppState.user.userId || AppState.user.id)) || '',
+            clientEmail: draft.clientEmail || (AppState.user && AppState.user.email) || '',
+            makerName: draft.makerName || '',
+            makerEmail: draft.makerEmail || '',
+            makerUserId: draft.makerUserId || '',
+            title: draft.title || '',
+            material: draft.material || '',
+            dimensions: draft.dimensionsStr || '',
+            manufacturingEur: Number(draft.mfgNetto) || 0,
+            shippingEur: Number(draft.shippingNum) || 0,
+            stripeFeeEur: Number(draft.stripeFee) || 0,
+            totalAmountCents: totalCents,
+            paymentMethod: currentSelectedPaymentMethod || 'card',
+            returnOrigin: window.location.origin
+          })
+        });
 
-        setTimeout(() => {
-          closeOrderReviewModal();
-          executeFinalBroadcastSubmit(draft);
-        }, 600);
-      }, 750);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data || !data.checkoutUrl) {
+          throw new Error((data && data.error) || ('Errore Checkout Stripe (HTTP ' + res.status + ')'));
+        }
+
+        btn.innerHTML = `<span class="text-emerald-400 mr-1.5 font-bold">✓</span> <span>${t.authorized}</span>`;
+        window.location.href = data.checkoutUrl;
+      } catch (err) {
+        console.error('❌ [Stripe Checkout Error]:', err);
+        btn.disabled = false;
+        btn.classList.remove('opacity-70', 'pointer-events-none');
+        updateReviewModalCtaText();
+        showToast('❌ ' + ((err && err.message) || 'Impossibile avviare Stripe Checkout.'), 'error');
+      }
     }
 
     async function executeFinalBroadcastSubmit(draft) {
@@ -29949,19 +30342,18 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
 
       const rfpId = `RFP-${Math.floor(1000 + Math.random()*9000)}`;
       const timeNow = isEn ? 'Just now' : isEs ? 'Ahora' : 'Adesso';
-      const statusOpen = isEn ? 'WAITING FOR CREATOR' : isEs ? 'EN ESPERA DEL CREADOR' : 'IN ATTESA DEL CREATOR';
 
       const initMsgText = draft.notes
-        ? (isEn 
-            ? `Request ${rfpId} posted online. Payment protected via ${currentSelectedPaymentMethod.toUpperCase()} Escrow. Notes: "${draft.notes}".` 
+        ? (isEn
+            ? `Request ${rfpId} published online, awaiting a Maker. Notes: "${draft.notes}". 1-on-1 Chat & Escrow Checkout will unlock after Maker acceptance.`
             : isEs
-            ? `Solicitud ${rfpId} publicada. Pago retenido en Escrow (${currentSelectedPaymentMethod.toUpperCase()}). Notas: "${draft.notes}".`
-            : `Richiesta ${rfpId} pubblicata. Pagamento protetto in Escrow (${currentSelectedPaymentMethod.toUpperCase()}). Note: "${draft.notes}".`)
-        : (isEn 
-            ? `Request ${rfpId} posted with funds in Escrow (${currentSelectedPaymentMethod.toUpperCase()}). Ready for 1-on-1 chat regarding tolerances.` 
+            ? `Solicitud ${rfpId} publicada en espera de un Creador. Notas: "${draft.notes}". El Chat 1 a 1 y el Checkout Escrow se desbloquearán tras la aceptación.`
+            : `Richiesta ${rfpId} pubblicata online ed in attesa di un Maker. Note: "${draft.notes}". Chat uno a uno e Checkout Escrow si sbloccheranno alla presa in carico.`)
+        : (isEn
+            ? `Request ${rfpId} published online, awaiting a Maker. Once accepted, 1-on-1 Chat and Escrow Checkout will unlock in Active Requests.`
             : isEs
-            ? `Solicitud ${rfpId} publicada con fondos en Escrow (${currentSelectedPaymentMethod.toUpperCase()}).`
-            : `Richiesta ${rfpId} pubblicata con fondi in Escrow Stripe (${currentSelectedPaymentMethod.toUpperCase()}).`);
+            ? `Solicitud ${rfpId} publicada en espera de un Creador. Al ser aceptada, se desbloquearán el Chat 1 a 1 y el Checkout Escrow.`
+            : `Richiesta ${rfpId} pubblicata online ed in attesa di un Maker. Alla presa in carico si sbloccheranno Chat uno a uno e Checkout Escrow.`);
 
       const isFlashOrder = Boolean(
         (draft.deadline && (draft.deadline.includes('Flash') || draft.deadline.includes('24-48h') || draft.deadline.toLowerCase().includes('urgente'))) ||
@@ -30004,9 +30396,13 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         originalBudget: (draft.budgetStr && draft.budgetStr !== '€ 0,00' && draft.budgetStr !== '€ 0') ? draft.budgetStr : ((draft.budgetNum && draft.budgetNum > 0) ? formatEuroClean(draft.budgetNum) : (directWork && directWork.price ? directWork.price : '€ 0,00')),
         orderCost: (draft.budgetStr && draft.budgetStr !== '€ 0,00' && draft.budgetStr !== '€ 0') ? draft.budgetStr : ((draft.budgetNum && draft.budgetNum > 0) ? formatEuroClean(draft.budgetNum) : (directWork && directWork.price ? directWork.price : '€ 0,00')),
         itemBudget: (draft.budgetStr && draft.budgetStr !== '€ 0,00' && draft.budgetStr !== '€ 0') ? draft.budgetStr : ((draft.budgetNum && draft.budgetNum > 0) ? formatEuroClean(draft.budgetNum) : (directWork && directWork.price ? directWork.price : '€ 0,00')),
+        manufacturingEur: (typeof draft.mfgNetto === 'number' && draft.mfgNetto > 0) ? draft.mfgNetto : undefined,
         shippingPrice: draft.shippingNum,
+        shippingEur: draft.shippingNum,
         escrowTotal: (draft.escrowTotalStr && draft.escrowTotalStr !== '€ 0,00' && draft.escrowTotalStr !== '€ 0') ? draft.escrowTotalStr : ((draft.budgetNum && draft.budgetNum > 0) ? formatEuroClean(draft.budgetNum) : (directWork && directWork.price ? directWork.price : '€ 0,00')),
-        paymentMethod: currentSelectedPaymentMethod,
+        escrowPaid: false,
+        paymentStatus: 'awaiting_maker',
+        paymentMethod: null,
         shippingCarrier: selectedShippingCarrierId.includes('ups') ? 'UPS Standard' : selectedShippingCarrierId.includes('dhl') ? 'DHL Express' : selectedShippingCarrierId.includes('gls') ? 'GLS Parcel' : 'Poste Italiane',
         trackingNumber: `PF-UPS-${Math.floor(100000 + Math.random() * 900000)}`,
         deadline: draft.deadline, isFlash: isFlashOrder,
@@ -30015,15 +30411,15 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         aiImage: isDirectShowcase ? (directWork.photoUrl || draft.aiImage) : draft.aiImage,
         workPhotoUrl: isDirectShowcase ? directWork.photoUrl : null,
         timestamp: timeNow,
-        status: isDirectShowcase ? 'accepted' : 'open',
-        isAccepted: isDirectShowcase,
-        creatorAssigned: isDirectShowcase ? directCreator.name : '',
-        maker: isDirectShowcase ? directCreator.name : null,
-        maker_name: isDirectShowcase ? directCreator.name : null,
-        acceptedBy: isDirectShowcase ? directCreator.name : '',
+        status: 'open',
+        isAccepted: false,
+        creatorAssigned: '',
+        maker: null,
+        maker_name: null,
+        acceptedBy: '',
         assigned_creator_id: isDirectShowcase ? directCreator.id : null,
-        makerUserId: isDirectShowcase ? directCreator.id : '',
-        makerEmail: isDirectShowcase ? directCreator.email : '',
+        makerUserId: '',
+        makerEmail: '',
         targetCreatorId: isDirectShowcase ? directCreator.id : null,
         targetCreatorName: isDirectShowcase ? directCreator.name : null,
         agreements: {
@@ -30070,7 +30466,9 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         newRequest.makerUserId = targetCr.id || '';
         newRequest.assigned_creator_id = targetCr.id || '';
         newRequest.isAccepted = false; // Deve essere accettata dal creator nella bacheca richieste
-        newRequest.status = 'IN LAVORAZIONE';
+        newRequest.status = 'open';
+        newRequest.escrowPaid = false;
+        newRequest.paymentStatus = 'awaiting_maker';
         newRequest.isCompleted = false;
         newRequest.isDelivered = false;
         newRequest.clientApprovedQc = false;
@@ -30171,20 +30569,19 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         goToClientWizardStep(1);
       }
 
-      const methodLabel = currentSelectedPaymentMethod === 'apple_pay' ? 'Apple Pay' : currentSelectedPaymentMethod === 'google_pay' ? 'Google Pay' : currentSelectedPaymentMethod === 'klarna' ? 'Klarna' : 'Carta di Credito';
-      const toastSuccess = isEn 
-        ? `Request ${rfpId} authorized via ${methodLabel}! Funds held in Escrow and search started.` 
-        : isEs 
-        ? `¡Solicitud ${rfpId} autorizada con ${methodLabel}! Fondos retenidos en Escrow y búsqueda iniciada.` 
-        : `Richiesta ${rfpId} autorizzata con ${methodLabel}! Fondi bloccati in Escrow e ricerca avviata!`;
-      showToast(toastSuccess);
+      const toastSuccess = isEn
+        ? `Request ${rfpId} published! Waiting for a Maker — 1-on-1 Chat and Escrow Checkout will unlock in Active Requests.`
+        : isEs
+        ? `¡Solicitud ${rfpId} publicada! Esperando a un Maker para desbloquear Chat 1 a 1 y Checkout Escrow.`
+        : `Richiesta ${rfpId} pubblicata! Appena un Maker la prende in carico si sbloccheranno Chat uno a uno e Checkout Escrow qui sotto.`;
+      showToast(toastSuccess, 'success');
 
-      // Navigazione immediata alla vista Richieste Attive del Cliente
+      // Navigazione immediata alla vista Richieste Attive del Cliente (senza aprire Checkout)
       navigateTo('client-request');
       renderBroadcastTable();
       renderCreatorRequestsFeed();
       setTimeout(() => {
-        const bTable = document.getElementById('broadcastTableContainer');
+        const bTable = document.getElementById('clientRequestsSectionWrapper') || document.getElementById('broadcastTableContainer');
         if (bTable) {
           bTable.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
@@ -30813,17 +31210,21 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         );
 
         let statusBadge = '';
+        const isEscrowPaid = Boolean(
+          r.escrowPaid === true ||
+          r.paymentStatus === 'paid_in_escrow' ||
+          (typeof r.status === 'string' && r.status.toUpperCase().includes('PAGATA IN ESCROW'))
+        );
         const isPendingTakingCharge = !isCompleted && (!isAcc || r.isAccepted === false);
-        const pendingBadgeText = isEn ? 'WAITING FOR CREATOR' : isEs ? 'EN ESPERA DEL CREADOR' : 'IN ATTESA DEL CREATOR';
 
-        // REQUISITO UTENTE: Badges conformi al ciclo di vita
-        // "con scritto in lavorazione se il creator ha accettato o in attesa del creator se ancora non lo ha fatto o ancora se lo ha completato scrivi completato con la possibilità di mettere recensioni all'aposito creator"
         if (isCompleted) {
           statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold flex items-center gap-1.5 border border-emerald-500/30 shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ' + (isEn ? 'COMPLETED' : isEs ? 'COMPLETADO' : 'COMPLETATO') + '</span>';
         } else if (isPendingTakingCharge) {
           statusBadge = '<span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-mono font-bold animate-pulse flex items-center gap-1.5 border border-amber-500/30 shadow-sm">' + (isEn ? 'WAITING FOR CREATOR' : isEs ? 'EN ESPERA DEL CREADOR' : 'IN ATTESA DEL CREATOR') + '</span>';
+        } else if (isEscrowPaid) {
+          statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold flex items-center gap-1.5 border border-emerald-500/30 shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ' + (isEn ? 'PAID IN ESCROW' : isEs ? 'PAGADA EN ESCROW' : 'PAGATA IN ESCROW') + '</span>';
         } else {
-          statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold flex items-center gap-1.5 border border-emerald-500/30 shadow-sm">' + (isEn ? 'IN PRODUCTION' : isEs ? 'EN PRODUCCIÓN' : 'IN LAVORAZIONE') + '</span>';
+          statusBadge = '<span class="px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-[10px] font-mono font-bold flex items-center gap-1.5 border border-cyan-400/35 shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span> ' + (isEn ? 'ACCEPTED · AWAITING CHECKOUT' : isEs ? 'ACEPTADA · ESPERANDO CHECKOUT' : 'PRESA IN CARICO · ATTESA CHECKOUT') + '</span>';
         }
 
         // Risoluzione prezzo reale garantito (mai mostrare € 0,00 anche se completato)
@@ -30924,8 +31325,12 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
                 `}
               </div>
 
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 ${isCompleted ? `
+                  <button type="button" onclick="openDealChat('${safeId}')" class="relative px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-zinc-300 font-mono text-xs flex items-center gap-1.5 transition active:scale-95">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5 text-zinc-400"></i>
+                    <span>${isEn ? '1-on-1 Chat' : isEs ? 'Chat 1 a 1' : 'Chat uno a uno'}</span>
+                  </button>
                   <button type="button" onclick="event.stopPropagation(); openCreatorReviewsModal('${realMakerUid}', '${realMakerName}');" class="px-3.5 py-2 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/35 text-amber-300 font-mono text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow-md cursor-pointer relative z-20" title="Visualizza tutte le recensioni del Creator">
                     <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0"></i>
                     <span>${isEn ? 'Creator Reviews' : isEs ? 'Reseñas Creador' : 'Recensioni Creator'}</span>
@@ -30934,20 +31339,27 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
                     <span>★ ${isEn ? 'Leave Review' : isEs ? 'Dejar Reseña' : 'Lascia Recensione'}</span>
                   </button>
                 ` : isAcc ? `
-                  <button type="button" onclick="openDealChat('${safeId}')" class="relative px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 font-mono text-xs flex items-center gap-1.5 transition active:scale-95">
+                  <button type="button" onclick="openDealChat('${safeId}')" class="relative px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/35 text-emerald-300 font-mono text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
                     <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
-                    <span>${isEn ? '1-on-1 Chat & Photos' : isEs ? 'Chat 1-1 & Fotos' : 'Chat 1-1 & Foto'}</span>
+                    <span>${isEn ? '1-on-1 Chat' : isEs ? 'Chat 1 a 1' : 'Chat uno a uno'}</span>
                     ${(AppState.unreadDealMessages && AppState.unreadDealMessages[safeId]) ? `<span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white font-mono font-bold text-[10px] flex items-center justify-center border-2 border-[#0E0F14] shadow animate-pulse">${AppState.unreadDealMessages[safeId]}</span>` : ''}
                   </button>
-                  <button type="button" onclick="navigateTo('order-room')" class="px-3 py-1.5 rounded-xl bg-white text-black font-cyber font-bold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition active:scale-95">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                    <span>${isEn ? 'Escrow Room' : isEs ? 'Sala Escrow' : 'Stanza Escrow'}</span>
-                  </button>
+                  ${!isEscrowPaid ? `
+                    <button type="button" onclick="openCheckoutForRequest('${safeId}')" class="px-4 py-1.5 rounded-xl bg-white hover:bg-emerald-300 text-black font-cyber font-extrabold text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95 cursor-pointer" title="${isEn ? 'Proceed to Stripe Escrow Checkout for this request' : isEs ? 'Ir al Checkout Stripe Escrow para este pedido' : 'Avvia il pagamento in Escrow Stripe per questa richiesta'}">
+                      <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+                      <span>Checkout</span>
+                    </button>
+                  ` : `
+                    <button type="button" onclick="openEscrowForRequest('${safeId}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-cyber font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+                      <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                      <span>${isEn ? 'Escrow Room' : isEs ? 'Sala Escrow' : 'Stanza Escrow'}</span>
+                    </button>
+                  `}
                 ` : `
-                  <span class="text-[10px] font-mono text-zinc-500 px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/5 flex items-center gap-1">
-                    <i data-lucide="clock" class="w-3 h-3 text-zinc-500"></i>
-                    <span>${isEn ? 'Waiting for Maker (Protected Chat)' : isEs ? 'Esperando al Creador (Chat protegido)' : 'In attesa del Maker (Chat protetta)'}</span>
-                  </span>
+                  <button type="button" onclick="openDealChat('${safeId}')" class="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-zinc-400 font-mono text-xs flex items-center gap-1.5 transition cursor-pointer" title="${isEn ? 'Unlocks once a Maker takes charge' : isEs ? 'Se desbloquea cuando un Maker acepta' : 'Si attiva appena un Maker prende in carico la richiesta'}">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-zinc-500"></i>
+                    <span>${isEn ? '1-on-1 Chat' : isEs ? 'Chat 1 a 1' : 'Chat uno a uno'}</span>
+                  </button>
                 `}
                 <button type="button" onclick="deleteSingleBroadcastRequest('${safeId}')" class="p-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-xs transition active:scale-95" title="Elimina richiesta definitivamente">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -31073,13 +31485,14 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       }
       let activeJobBannerHtml = '';
       if (activeCreatorJob) {
+        const isJobEscrowPaid = Boolean(activeCreatorJob.escrowPaid === true || activeCreatorJob.paymentStatus === 'paid_in_escrow');
         activeJobBannerHtml = `
           <div class="col-span-full p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#12131F] to-[#0B0C10] border border-emerald-500/40 shadow-xl space-y-3 mb-4">
-            <div class="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
+            <div class="flex items-center justify-between border-b border-white/[0.08] pb-2.5 flex-wrap gap-2">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-emerald-400 uppercase">Commessa presa in carico · #${escapeHtml(activeCreatorJob.id)}</span>
               </div>
-              <span class="cyber-lime-badge px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold">● IN LAVORAZIONE</span>
+              <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${isJobEscrowPaid ? 'cyber-lime-badge' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">${isJobEscrowPaid ? '● PAGATA IN STRIPE ESCROW' : '● ATTESA CHECKOUT CLIENTE'}</span>
             </div>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <div class="min-w-0 flex-1 space-y-1 text-center sm:text-left">
@@ -31089,8 +31502,8 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
                   <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(activeCreatorJob.material || 'PETG')}</span>
                   <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(activeCreatorJob.color || 'Nero')}</span>
                   <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(activeCreatorJob.quantity || '1 pezzo')}</span>
-                  <span class="text-emerald-400 font-bold">${escapeHtml(activeCreatorJob.budget || '€ 35,00')}</span>
-                  <span class="cyber-lime-badge px-2 py-0.5 rounded-full text-[8.5px] font-mono font-bold flex items-center gap-1 shrink-0">STRIPE ESCROW (1,5% + €0,25)</span>
+                  <span class="text-emerald-400 font-bold">${escapeHtml(activeCreatorJob.budget || '€ 0,00')}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[8.5px] font-mono font-bold flex items-center gap-1 shrink-0 ${isJobEscrowPaid ? 'cyber-lime-badge' : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'}">${isJobEscrowPaid ? 'FONDI PROTETTI IN ESCROW' : 'ACCORDATEVI IN CHAT PRIMA DEL CHECKOUT'}</span>
                 </div>
               </div>
               <div class="flex sm:flex-col items-center justify-center gap-2 pt-2 sm:pt-0 sm:border-l sm:border-white/10 sm:pl-4 shrink-0">
@@ -31264,6 +31677,18 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
 
       let targetRfp = rfpId ? (AppState.broadcastRequests || []).find(x => x && x.id === rfpId) : null;
       const isRfpCompleted = targetRfp && (targetRfp.isCompleted || targetRfp.isDelivered || targetRfp.isClosed || String(targetRfp.status || '').toUpperCase().includes('COMPLETAT'));
+
+      if (targetRfp && !isRfpCompleted && !targetRfp.isAccepted) {
+        showToast(
+          currentLang === 'it'
+            ? `⏳ Chat uno a uno in attesa per #${targetRfp.id}: si sbloccherà appena un Maker prenderà in carico la richiesta.`
+            : currentLang === 'es'
+            ? `⏳ Chat 1 a 1 en espera para #${targetRfp.id}: se desbloqueará en cuanto un Maker acepte la solicitud.`
+            : `⏳ 1-on-1 Chat pending for #${targetRfp.id}: unlocks as soon as a Maker takes charge.`,
+          'info'
+        );
+        return;
+      }
 
       // REQUISITO: Se non c'è un contratto attivo con un Creator per questa commessa o se è completata, la chat è bloccata
       if (isRfpCompleted || (typeof hasActiveCreatorContract === 'function' && !hasActiveCreatorContract(rfpId))) {
@@ -32237,7 +32662,10 @@ function renderDealChat(rfpId) {
         const trackingDisp = document.getElementById('liveTrackingNumDisplay');
         const carrierBadge = document.getElementById('liveCarrierBadge');
 
-        const prefix = isEn ? `JOB #${order.id} · In custodia Escrow` : isEs ? `PEDIDO #${order.id} · En custodia Escrow` : `RICHIESTA #${order.id} · In custodia Escrow`;
+        const isOrderPaidEscrow = Boolean(order.escrowPaid === true || order.paymentStatus === 'paid_in_escrow');
+        const prefix = isOrderPaidEscrow
+          ? (isEn ? `JOB #${order.id} · Paid in Stripe Escrow` : isEs ? `PEDIDO #${order.id} · Pagado en Stripe Escrow` : `RICHIESTA #${order.id} · Pagata in Stripe Escrow`)
+          : (isEn ? `JOB #${order.id} · Accepted (Awaiting Checkout)` : isEs ? `PEDIDO #${order.id} · Aceptada (Esperando Checkout)` : `RICHIESTA #${order.id} · Presa in carico (Attesa Checkout)`);
         if (rfpEl) rfpEl.innerText = prefix;
         if (titleEl) titleEl.innerText = order.title || (isEn ? 'Custom Component' : isEs ? 'Pieza Personalizada' : 'Componente Personalizzato');
         if (makerEl) makerEl.innerText = `Maker: ${order.maker || (isEn ? 'Rete Hub verificata (In assegnazione)' : isEs ? 'Red Hub verificada (En asignación)' : 'Rete Hub verificata (In assegnazione)')}`;
@@ -35416,13 +35844,8 @@ function renderDealChat(rfpId) {
         showcaseWorkId: work.id
       };
 
-      AppState.pendingOrderDraft = orderDraft;
-
-      if (typeof openOrderReviewModal === 'function') {
-        openOrderReviewModal(orderDraft);
-      } else {
-        executeFinalBroadcastSubmit(orderDraft);
-      }
+      AppState.pendingOrderDraft = null;
+      executeFinalBroadcastSubmit(orderDraft);
     }
     window.submitShowcaseOrder = submitShowcaseOrder;
 
@@ -36427,8 +36850,11 @@ function renderDealChat(rfpId) {
       const explicitPathView = (window.location.pathname === '/esplora') ? 'explore' : null;
       const explicitHashView = (!isOAuthHashBoot && rawHashBoot !== 'client' && rawHashBoot !== 'home') ? normalizeViewId(rawHashBoot) : null;
       const savedLastView = savedViewState ? normalizeViewId(savedViewState.view) : null;
+      const stripePaymentResult = urlParams.get('stripe_payment');
+      const stripeReturnSessionId = urlParams.get('session_id');
+      const stripeReturnRfpId = urlParams.get('rfp_id');
 
-      let targetView = explicitQueryView || explicitPathView || explicitHashView || savedLastView || 'client-home';
+      let targetView = stripePaymentResult ? 'client-request' : (explicitQueryView || explicitPathView || explicitHashView || savedLastView || 'client-home');
 
       if (urlParams.get('deal') === 'true') {
         adminGoogleLogin('creator');
@@ -36526,6 +36952,100 @@ function renderDealChat(rfpId) {
           document.title = 'Stampa 3D Online & Prototipazione Rapida P2P | PrintForge';
         }
       }
+
+      // Verifica ritorno da Stripe Checkout (?stripe_payment=success | cancelled)
+      if (stripePaymentResult === 'success' && stripeReturnSessionId) {
+        (async () => {
+          try {
+            const cleanUrl = window.location.pathname + '#client-request';
+            window.history.replaceState({}, document.title, cleanUrl);
+          } catch (e) {}
+
+          try {
+            const q = '/api/stripe/checkout?session_id=' + encodeURIComponent(stripeReturnSessionId) +
+              (stripeReturnRfpId ? ('&rfp_id=' + encodeURIComponent(stripeReturnRfpId)) : '');
+            const verifyRes = await fetch(q, { cache: 'no-store' });
+            const verifyData = await verifyRes.json().catch(() => ({}));
+
+            if (verifyRes.ok && verifyData && verifyData.paid) {
+              const paidId = verifyData.orderId || stripeReturnRfpId;
+              if (typeof loadRequestsFromSupabase === 'function') {
+                await loadRequestsFromSupabase();
+              }
+              const paidReq = (AppState.broadcastRequests || []).find(r => r && r.id === paidId);
+              if (paidReq) {
+                paidReq.isAccepted = true;
+                paidReq.escrowPaid = true;
+                paidReq.paymentStatus = 'paid_in_escrow';
+                paidReq.status = 'PAGATA IN ESCROW';
+                if (verifyData.paymentIntentId) paidReq.stripePaymentIntentId = verifyData.paymentIntentId;
+                AppState.activeDealRfpId = paidReq.id;
+                AppState.loadedRequestInStudio = paidReq;
+                AppState.activeEscrowOrder = {
+                  id: paidReq.id,
+                  title: paidReq.title,
+                  budget: paidReq.budget,
+                  itemBudget: paidReq.budget,
+                  shippingPrice: paidReq.shippingPrice || 6.05,
+                  maker: paidReq.maker || 'Maker Certificato PrintForge',
+                  makerEmail: paidReq.makerEmail || '',
+                  makerUserId: paidReq.makerUserId || '',
+                  clientName: paidReq.clientName,
+                  clientEmail: paidReq.clientEmail,
+                  trackingNumber: paidReq.trackingNumber || 'PF-UPS-892104',
+                  carrier: paidReq.shippingCarrier || 'UPS Standard',
+                  timestamp: 'Pagata in Stripe Escrow',
+                  shippingStreet: paidReq.shippingStreet || '',
+                  shippingCity: paidReq.shippingCity || 'Milano',
+                  shippingCap: paidReq.shippingCap || '20121',
+                  shippingProv: paidReq.shippingProv || 'MI',
+                  shippingFull: paidReq.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+                  isAccepted: true,
+                  escrowPaid: true,
+                  paymentStatus: 'paid_in_escrow'
+                };
+              }
+
+              if (typeof broadcastRealtimeEvent === 'function' && paidId) {
+                broadcastRealtimeEvent('escrow_payment_completed', {
+                  rfpId: paidId,
+                  paymentIntentId: verifyData.paymentIntentId || null,
+                  amountTotalCents: verifyData.amountTotalCents || null,
+                  makerName: paidReq ? paidReq.maker : '',
+                  makerEmail: paidReq ? paidReq.makerEmail : '',
+                  manufacturingEur: paidReq ? paidReq.manufacturingEur : undefined,
+                  shippingEur: paidReq ? paidReq.shippingEur : undefined
+                });
+              }
+
+              if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+              if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
+              if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+              if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+
+              showToast('✅ Pagamento Stripe Escrow completato! Fondi bloccati in garanzia per #' + (paidId || ''), 'success');
+              setTimeout(() => {
+                const bTable = document.getElementById('clientRequestsSectionWrapper') || document.getElementById('broadcastTableContainer');
+                if (bTable) bTable.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 200);
+            } else {
+              showToast('⏳ Verifica pagamento Stripe in corso: aggiorneremo automaticamente lo stato tramite webhook.', 'info');
+            }
+          } catch (err) {
+            console.warn('Errore verifica ritorno Stripe:', err);
+          }
+        })();
+      } else if (stripePaymentResult === 'cancelled') {
+        try {
+          window.history.replaceState({}, document.title, window.location.pathname + '#client-request');
+        } catch (e) {}
+        showToast('Checkout Stripe annullato: puoi continuare in Chat uno a uno e riprendere il pagamento quando vuoi.', 'info');
+        setTimeout(() => {
+          const bTable = document.getElementById('clientRequestsSectionWrapper') || document.getElementById('broadcastTableContainer');
+          if (bTable) bTable.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 200);
+      }
+
       lucide.createIcons();
     });
   </script>

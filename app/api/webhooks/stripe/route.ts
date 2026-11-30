@@ -1,88 +1,149 @@
 import { NextRequest, NextResponse } from 'next/server';
+import type Stripe from 'stripe';
 import { stripe } from '@/lib/stripe/stripeClient';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import {
+  isUuid,
+  markBroadcastRequestPaidInEscrow,
+  markBroadcastRequestRefunded,
+  parseMoney,
+  serializeMergedBroadcastNotes,
+} from '@/lib/stripe/escrowState';
+
+async function handleCheckoutPaidEvent(session: Stripe.Checkout.Session) {
+  const orderId = session.metadata?.orderId || session.metadata?.rfpId || '';
+  if (!orderId) return;
+
+  const paymentIntentId =
+    typeof session.payment_intent === 'string'
+      ? session.payment_intent
+      : session.payment_intent?.id || null;
+
+  const tableSource = session.metadata?.tableSource;
+
+  // 1. Update public.broadcast_requests (Canonical SPA table with Realtime sync)
+  if (tableSource === 'broadcast_requests' || !isUuid(orderId)) {
+    const mfgEur = parseMoney(session.metadata?.manufacturingEur);
+    const shipEur = parseMoney(session.metadata?.shippingEur);
+    const feeEur = parseMoney(session.metadata?.stripeFeeEur);
+
+    await markBroadcastRequestPaidInEscrow({
+      orderId,
+      sessionId: session.id,
+      paymentIntentId,
+      amountTotalCents: session.amount_total,
+      paymentMethod: Array.isArray(session.payment_method_types)
+        ? session.payment_method_types[0]
+        : 'stripe',
+      manufacturingEur: mfgEur > 0 ? mfgEur : null,
+      shippingEur: session.metadata?.shippingEur !== undefined ? shipEur : null,
+      stripeFeeEur: session.metadata?.stripeFeeEur !== undefined ? feeEur : null,
+      clientEmail:
+        session.metadata?.clientEmail || session.customer_details?.email || null,
+      makerName: session.metadata?.makerName || null,
+      makerEmail: session.metadata?.makerEmail || null,
+      makerUserId: session.metadata?.makerUserId || null,
+    });
+    return;
+  }
+
+  // 2. Fallback for UUID IDs (try broadcast_requests first, then legacy public.orders)
+  const { data: broadcastFallback } = await supabaseAdmin
+    .from('broadcast_requests')
+    .select('id')
+    .eq('id', orderId)
+    .maybeSingle();
+
+  if (broadcastFallback) {
+    await markBroadcastRequestPaidInEscrow({
+      orderId,
+      sessionId: session.id,
+      paymentIntentId,
+      amountTotalCents: session.amount_total,
+    });
+    return;
+  }
+
+  await supabaseAdmin
+    .from('orders')
+    .update({
+      status: 'queued',
+      stripe_payment_intent_id: paymentIntentId,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', orderId);
+}
 
 export async function POST(req: NextRequest) {
-  const body = await req.text();
-  const signature = req.headers.get('stripe-signature') || '';
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const signature = req.headers.get('stripe-signature');
 
-  let event: any;
+  if (!webhookSecret || !signature) {
+    return NextResponse.json(
+      { error: 'Configurazione webhook Stripe mancante o firma assente' },
+      { status: 400 }
+    );
+  }
 
+  let event: Stripe.Event;
   try {
-    if (webhookSecret) {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
-    } else {
-      event = JSON.parse(body); // For local simulator testing
-    }
+    const rawBody = await req.text();
+    event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
   } catch (err: any) {
-    console.error(`Webhook signature verification failed: ${err.message}`);
-    return NextResponse.json({ error: 'Firma webhook non valida' }, { status: 400 });
+    console.error('[Stripe Webhook] Firma non valida:', err?.message);
+    return NextResponse.json(
+      { error: `Webhook Signature Error: ${err?.message || 'Invalid'}` },
+      { status: 400 }
+    );
   }
 
   try {
     switch (event.type) {
-      // 1. Checkout session completed -> Hold funds in Escrow, move order to 'queued'
-      case 'checkout.session.completed': {
-        const session = event.data.object;
-        const orderId = session.metadata?.orderId;
-
-        if (orderId) {
-          await supabaseAdmin
-            .from('orders')
-            .update({
-              status: 'queued',
-              stripe_payment_intent_id: session.payment_intent,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', orderId);
-
-          console.log(`[Stripe Webhook] Fondi trattenuti in Escrow per Ordine #${orderId}`);
+      case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded': {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (
+          event.type === 'checkout.session.async_payment_succeeded' ||
+          session.payment_status === 'paid'
+        ) {
+          await handleCheckoutPaidEvent(session);
         }
         break;
       }
 
-      // 2. Custom action / webhook: Client confirms order received & compliant -> Release Escrow
-      case 'order.release_escrow': {
-        const { orderId } = event.data.object;
+      case 'payment_intent.succeeded': {
+        const pi = event.data.object as Stripe.PaymentIntent;
+        const orderId = pi.metadata?.orderId || pi.metadata?.rfpId || '';
+        if (orderId && (pi.metadata?.tableSource === 'broadcast_requests' || !isUuid(orderId))) {
+          const mfgEur = parseMoney(pi.metadata?.manufacturingEur);
+          const shipEur = parseMoney(pi.metadata?.shippingEur);
+          const feeEur = parseMoney(pi.metadata?.stripeFeeEur);
 
-        const { data: order } = await supabaseAdmin
-          .from('orders')
-          .select('*, profiles!maker_id(stripe_account_id, is_business)')
-          .eq('id', orderId)
-          .single();
-
-        if (order && order.profiles?.stripe_account_id) {
-          const payoutAmountCents = order.price_maker_cents;
-
-          // Execute transfer to connected Express account if not already destination charged
-          const transfer = await stripe.transfers.create({
-            amount: payoutAmountCents,
-            currency: 'eur',
-            destination: order.profiles.stripe_account_id,
-            description: `Rilascio Escrow per Ordine #${order.id}`,
-            metadata: { orderId: order.id },
+          await markBroadcastRequestPaidInEscrow({
+            orderId,
+            paymentIntentId: pi.id,
+            amountTotalCents: pi.amount_received || pi.amount,
+            manufacturingEur: mfgEur > 0 ? mfgEur : null,
+            shippingEur: pi.metadata?.shippingEur !== undefined ? shipEur : null,
+            stripeFeeEur: pi.metadata?.stripeFeeEur !== undefined ? feeEur : null,
+            clientEmail: pi.metadata?.clientEmail || pi.receipt_email || null,
+            makerName: pi.metadata?.makerName || null,
+            makerEmail: pi.metadata?.makerEmail || null,
+            makerUserId: pi.metadata?.makerUserId || null,
           });
-
-          // Mark order as completed
-          await supabaseAdmin
-            .from('orders')
-            .update({
-              status: 'completed',
-              stripe_transfer_id: transfer.id,
-              escrow_released_at: new Date().toISOString(),
-            })
-            .eq('id', orderId);
-
-          console.log(`[Stripe Escrow] Rilasciati €${(payoutAmountCents / 100).toFixed(2)} al Maker ${order.profiles.stripe_account_id}`);
         }
         break;
       }
 
-      // 3. Refund management
       case 'charge.refunded': {
-        const charge = event.data.object;
-        const paymentIntentId = charge.payment_intent;
+        const charge = event.data.object as Stripe.Charge;
+        const paymentIntentId =
+          typeof charge.payment_intent === 'string'
+            ? charge.payment_intent
+            : charge.payment_intent?.id || null;
+        const orderId = charge.metadata?.orderId || charge.metadata?.rfpId || null;
+
+        await markBroadcastRequestRefunded({ orderId, paymentIntentId });
 
         if (paymentIntentId) {
           await supabaseAdmin
@@ -92,19 +153,55 @@ export async function POST(req: NextRequest) {
               updated_at: new Date().toISOString(),
             })
             .eq('stripe_payment_intent_id', paymentIntentId);
-
-          console.log(`[Stripe Refund] Ordine rimborsato con successo: ${paymentIntentId}`);
         }
         break;
       }
 
-      default:
-        console.log(`[Stripe Webhook] Unhandled event: ${event.type}`);
+      default: {
+        // Legacy/custom escrow release event if emitted
+        if ((event as any).type === 'order.release_escrow') {
+          const obj = (event as any).data?.object || {};
+          const orderId = obj.orderId || obj.rfpId || obj.id;
+          if (orderId && isUuid(orderId)) {
+            await supabaseAdmin
+              .from('orders')
+              .update({
+                status: 'completed',
+                escrow_released_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', orderId);
+          } else if (orderId) {
+            const { data: row } = await supabaseAdmin
+              .from('broadcast_requests')
+              .select('notes')
+              .eq('id', orderId)
+              .maybeSingle();
+            if (row) {
+              await supabaseAdmin
+                .from('broadcast_requests')
+                .update({
+                  status: 'COMPLETATA E FONDI SVINCOLATI',
+                  notes: serializeMergedBroadcastNotes(row.notes, {
+                    isCompleted: true,
+                    escrowReleased: true,
+                    escrowReleasedAt: new Date().toISOString(),
+                  }),
+                })
+                .eq('id', orderId);
+            }
+          }
+        }
+        break;
+      }
     }
 
     return NextResponse.json({ received: true });
-  } catch (error: any) {
-    console.error('Error processing Stripe webhook:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (err: any) {
+    console.error('[Stripe Webhook] Errore elaborazione evento:', err);
+    return NextResponse.json(
+      { error: err?.message || 'Errore interno webhook Stripe' },
+      { status: 500 }
+    );
   }
 }
