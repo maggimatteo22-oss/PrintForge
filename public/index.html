@@ -9501,19 +9501,48 @@
             isSupabaseConnected = true;
             updateCloudSyncStatusBadge(true);
             setupSupabaseRealtime();
-            loadRequestsFromSupabase();
+            const initLoadPromise = loadRequestsFromSupabase();
+            if (initLoadPromise && typeof initLoadPromise.then === 'function') {
+              window.__pfInitialRequestsPromise = initLoadPromise;
+            }
 
             if (supabaseClient.auth) {
               supabaseClient.auth.onAuthStateChange(async (event, session) => {
                 console.log('⚡ [Supabase Auth Event]:', event, session?.user?.email);
-                if (session && session.user && session.user.email) {
-                  await handleSupabaseAuthUser(session.user);
+                if (!session || !session.user || !session.user.email) return;
+                const hashStr = window.location.hash || '';
+                const hasOAuthHash = hashStr.includes('access_token') || hashStr.includes('refresh_token');
+                const alreadySameUser = Boolean(
+                  AppState.user &&
+                  AppState.user.isLoggedIn &&
+                  AppState.user.email &&
+                  AppState.user.email.toLowerCase().trim() === session.user.email.toLowerCase().trim()
+                );
+                // Sul ritorno scheda / sblocco schermo / token refresh NON riavviare login e NON riportare alla Home
+                if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED' || (alreadySameUser && !hasOAuthHash)) {
+                  return;
                 }
+                await handleSupabaseAuthUser(session.user, {
+                  isSilentRestore: event === 'INITIAL_SESSION' || (!hasOAuthHash && alreadySameUser),
+                  forceRedirect: hasOAuthHash
+                });
               });
 
               supabaseClient.auth.getSession().then(async ({ data, error }) => {
                 if (!error && data && data.session && data.session.user && data.session.user.email) {
-                  await handleSupabaseAuthUser(data.session.user);
+                  const hashStr = window.location.hash || '';
+                  const hasOAuthHash = hashStr.includes('access_token') || hashStr.includes('refresh_token');
+                  const alreadySameUser = Boolean(
+                    AppState.user &&
+                    AppState.user.isLoggedIn &&
+                    AppState.user.email &&
+                    AppState.user.email.toLowerCase().trim() === data.session.user.email.toLowerCase().trim()
+                  );
+                  if (alreadySameUser && !hasOAuthHash) return;
+                  await handleSupabaseAuthUser(data.session.user, {
+                    isSilentRestore: !hasOAuthHash,
+                    forceRedirect: hasOAuthHash
+                  });
                 }
               }).catch(e => console.warn('getSession error:', e));
             }
@@ -9529,7 +9558,10 @@
         // Se lo script CDN sta ancora caricando, avvia subito il sync REST nativo
         isSupabaseConnected = true;
         updateCloudSyncStatusBadge(true);
-        loadRequestsFromSupabase();
+        const fallbackLoadPromise = loadRequestsFromSupabase();
+        if (fallbackLoadPromise && typeof fallbackLoadPromise.then === 'function') {
+          window.__pfInitialRequestsPromise = fallbackLoadPromise;
+        }
 
         // Riprova connessione SDK appena la libreria jsdelivr è pronta
         const retryTimer = setInterval(() => {
@@ -10131,6 +10163,7 @@
 
     function renderDealChatLockedState() {
       const container = document.getElementById('dealChatMessagesContainer');
+      if (container && container.dataset) delete container.dataset.lastRenderSig;
       const input = document.getElementById('dealChatInput');
       const sendBtn = document.getElementById('dealChatSendBtn');
       const photoBtn = document.querySelector('button[onclick="triggerDealPhotoUpload()"]');
@@ -10875,9 +10908,16 @@
           } else {
             AppState.activeEscrowOrder = null;
             AppState.loadedRequestInStudio = null;
-            AppState.activeDealRfpId = null;
+            const preserveOpenChat = Boolean(
+              AppState.activeDealRfpId &&
+              AppState.broadcastRequests.some(r => r && r.id === AppState.activeDealRfpId && !r.isDeleted && !r.isCompleted && !r.isDelivered)
+            );
+            if (!preserveOpenChat) {
+              AppState.activeDealRfpId = null;
+            }
             AppState.cadQcFiles = [];
           }
+          window.__pfInitialRequestsLoaded = true;
 
           renderBroadcastTable();
           if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
@@ -27337,9 +27377,21 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
     }
     window.closeGoogleLoginModal = closeGoogleLoginModal;
 
-    async function handleSupabaseAuthUser(authUser) {
+    async function handleSupabaseAuthUser(authUser, options = {}) {
       if (!authUser || !authUser.email) return;
       const email = authUser.email.toLowerCase().trim();
+      const hashNow = (typeof window !== 'undefined' && window.location && window.location.hash) ? window.location.hash : '';
+      const hasOAuthTokens = hashNow.includes('access_token') || hashNow.includes('refresh_token');
+      const alreadySameLogged = Boolean(
+        AppState.user &&
+        AppState.user.isLoggedIn &&
+        AppState.user.email &&
+        AppState.user.email.toLowerCase().trim() === email
+      );
+      if ((options.isSilentRestore || alreadySameLogged) && !hasOAuthTokens && !options.forceRedirect) {
+        return;
+      }
+
       const meta = authUser.user_metadata || {};
       const name = meta.full_name || meta.name || email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
       const avatar = meta.avatar_url || name.charAt(0).toUpperCase();
@@ -27387,8 +27439,10 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         localStorage.removeItem('printforge_demo_name');
         localStorage.removeItem('printforge_creator_lab');
       } catch(e) {}
-      // Invia email di benvenuto e conferma al vero indirizzo Gmail collegato
-      sendRegistrationWelcomeEmail(AppState.user);
+      if (!options.isSilentRestore && !alreadySameLogged) {
+        // Invia email di benvenuto e conferma al vero indirizzo Gmail collegato
+        sendRegistrationWelcomeEmail(AppState.user);
+      }
 
       try {
         localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user));
@@ -27410,19 +27464,28 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       }
 
       // Pulisci l'hash o i parametri di callback di Supabase dall'URL senza ricaricare la pagina
-      if (window.location.hash && (window.location.hash.includes('access_token') || window.location.hash.includes('refresh_token'))) {
-        window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      if (hasOAuthTokens) {
+        const cleanViewHash = (AppState.currentView && AppState.currentView !== 'client-home' && AppState.currentView !== 'login-gate')
+          ? '#' + AppState.currentView
+          : '';
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.search + cleanViewHash);
       }
 
-      const welcomeMsg = currentLang === 'en'
-        ? `✓ Google Sign In successful! Welcome, ${name}`
-        : currentLang === 'es'
-        ? `✓ ¡Acceso con Google exitoso! Bienvenido, ${name}`
-        : `✓ Accesso con Google eseguito! Benvenuto, ${name}`;
-      showToast(welcomeMsg, 'success');
-      // Reindirizza istantaneamente via da login-gate
-      const postAuthDest = (AppState.user.role === 'creator') ? 'creator-portfolio' : 'client-home';
-      navigateTo(postAuthDest);
+      if (!options.isSilentRestore && !alreadySameLogged) {
+        const welcomeMsg = currentLang === 'en'
+          ? `✓ Google Sign In successful! Welcome, ${name}`
+          : currentLang === 'es'
+          ? `✓ ¡Acceso con Google exitoso! Bienvenido, ${name}`
+          : `✓ Accesso con Google eseguito! Benvenuto, ${name}`;
+        showToast(welcomeMsg, 'success');
+      }
+
+      // Reindirizza via da login-gate solo se l'utente era su login-gate o arriva da callback OAuth esplicito
+      const curViewNow = AppState.currentView || 'client-home';
+      if (curViewNow === 'login-gate' || hasOAuthTokens || options.forceRedirect) {
+        const postAuthDest = (AppState.user.role === 'creator') ? 'creator-portfolio' : 'client-home';
+        navigateTo(postAuthDest);
+      }
     }
     window.handleSupabaseAuthUser = handleSupabaseAuthUser;
 
@@ -28488,6 +28551,8 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         localStorage.removeItem('printforge_saved_pass');
         localStorage.removeItem('printforge_pending_google_username');
         localStorage.removeItem('printforge_pending_auth_role');
+        clearLastViewState();
+        clearClientRequestDraft();
       } catch (e) {}
 
       if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.signOut === 'function') {
@@ -28499,8 +28564,8 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       }
 
       try {
-        if (window.location.hash) {
-          window.history.replaceState(null, '', window.location.pathname);
+        if (window.location.hash || window.location.pathname === '/esplora') {
+          window.history.replaceState(null, '', '/');
         }
       } catch(e) {}
 
@@ -28533,9 +28598,185 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       navigateTo('client-home');
     }
 
+    const PF_LAST_VIEW_STORAGE_KEY = 'printforge_last_view_state';
+    const PF_REQUEST_DRAFT_STORAGE_KEY = 'printforge_request_form_draft';
+    const PF_VALID_VIEWS = [
+      'login-gate', 'client-home', 'client-request', 'creator-requests',
+      'deal-chat', 'studio', 'activity', 'order-room', 'explore',
+      'creator-portfolio', 'showcase-order'
+    ];
+
+    function normalizeViewId(rawView) {
+      if (!rawView) return 'client-home';
+      const v = String(rawView).trim().replace(/^#/, '');
+      if (!v || v === 'home') return 'client-home';
+      if (v === 'esplora') return 'explore';
+      if (v === 'escrow') return 'order-room';
+      if (v === 'my-requests' || v === 'instant-quote' || v === 'richieste-cliente' || v === 'richieste') return 'client-request';
+      return PF_VALID_VIEWS.includes(v) ? v : null;
+    }
+
+    function readLastViewState() {
+      const stores = [];
+      try { if (typeof sessionStorage !== 'undefined') stores.push(sessionStorage); } catch (e) {}
+      try { if (typeof localStorage !== 'undefined') stores.push(localStorage); } catch (e) {}
+      for (const store of stores) {
+        try {
+          const raw = store.getItem(PF_LAST_VIEW_STORAGE_KEY);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && normalizeViewId(parsed.view)) {
+            parsed.view = normalizeViewId(parsed.view);
+            return parsed;
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function saveLastViewState(viewOverride, extra = {}) {
+      try {
+        const view = normalizeViewId(viewOverride || AppState.currentView || 'client-home');
+        if (!view) return;
+        const prev = readLastViewState() || {};
+        const curScroll = Math.round(window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0);
+        const state = {
+          view,
+          scrollY: (typeof extra.scrollY === 'number')
+            ? Math.max(0, Math.round(extra.scrollY))
+            : (window.__pfRestoringView && typeof prev.scrollY === 'number' ? prev.scrollY : curScroll),
+          activeDealRfpId: ('activeDealRfpId' in extra) ? extra.activeDealRfpId : (AppState.activeDealRfpId || prev.activeDealRfpId || null),
+          showcaseWorkId: ('showcaseWorkId' in extra) ? extra.showcaseWorkId : ((window._currentShowcaseWorkOrder && window._currentShowcaseWorkOrder.id) || prev.showcaseWorkId || null),
+          wizardStep: window.__pfCurrentWizardStep || prev.wizardStep || 1,
+          creatorMobileTab: window._creatorMobileActiveTab || prev.creatorMobileTab || null,
+          userRole: (AppState.user && AppState.user.role) || 'client',
+          updatedAt: Date.now()
+        };
+        const serialized = JSON.stringify(state);
+        try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(PF_LAST_VIEW_STORAGE_KEY, serialized); } catch (e) {}
+        try { if (typeof localStorage !== 'undefined') localStorage.setItem(PF_LAST_VIEW_STORAGE_KEY, serialized); } catch (e) {}
+      } catch (e) {}
+    }
+
+    function clearLastViewState() {
+      try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(PF_LAST_VIEW_STORAGE_KEY); } catch (e) {}
+      try { if (typeof localStorage !== 'undefined') localStorage.removeItem(PF_LAST_VIEW_STORAGE_KEY); } catch (e) {}
+    }
+
+    const PF_DRAFT_INPUT_IDS = [
+      'reqTitle', 'reqUsage', 'reqMaterial', 'dimX', 'dimY', 'dimZ',
+      'reqColor', 'customColorTextInput', 'nativeColorPicker',
+      'reqCustomQtyInput', 'reqQuantity', 'reqInfill', 'reqBudget', 'reqDeadline',
+      'reqShippingStreet', 'reqShippingCity', 'reqShippingCap', 'reqShippingProv',
+      'aiPromptInput'
+    ];
+
+    function saveClientRequestDraft() {
+      if (window.__pfRestoringDraft) return;
+      try {
+        const draft = {
+          wizardStep: window.__pfCurrentWizardStep || 1,
+          fields: {},
+          updatedAt: Date.now()
+        };
+        let hasMeaningfulData = draft.wizardStep > 1;
+        PF_DRAFT_INPUT_IDS.forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const val = el.value;
+          if (val !== undefined && val !== null && String(val).trim() !== '') {
+            draft.fields[id] = String(val);
+            if (!['nativeColorPicker', 'reqCustomQtyInput', 'reqInfill', 'reqDeadline'].includes(id) ||
+                (id === 'reqCustomQtyInput' && String(val) !== '1') ||
+                (id === 'reqInfill' && !String(val).includes('50%'))) {
+              hasMeaningfulData = true;
+            }
+          }
+        });
+        if (!hasMeaningfulData) return;
+        const serialized = JSON.stringify(draft);
+        try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(PF_REQUEST_DRAFT_STORAGE_KEY, serialized); } catch (e) {}
+        try { if (typeof localStorage !== 'undefined') localStorage.setItem(PF_REQUEST_DRAFT_STORAGE_KEY, serialized); } catch (e) {}
+      } catch (e) {}
+    }
+
+    function readClientRequestDraft() {
+      const stores = [];
+      try { if (typeof sessionStorage !== 'undefined') stores.push(sessionStorage); } catch (e) {}
+      try { if (typeof localStorage !== 'undefined') stores.push(localStorage); } catch (e) {}
+      for (const store of stores) {
+        try {
+          const raw = store.getItem(PF_REQUEST_DRAFT_STORAGE_KEY);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function restoreClientRequestDraft() {
+      const draft = readClientRequestDraft();
+      if (!draft || !draft.fields) return null;
+      window.__pfRestoringDraft = true;
+      try {
+        Object.entries(draft.fields).forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el && val !== undefined && val !== null) {
+            el.value = val;
+          }
+        });
+        if (draft.fields.customColorTextInput || draft.fields.nativeColorPicker) {
+          const hex = draft.fields.nativeColorPicker || '#F97316';
+          const colName = draft.fields.customColorTextInput || draft.fields.reqColor || '';
+          if (colName && typeof applyPresetColor === 'function') {
+            applyPresetColor(hex, colName);
+          }
+        }
+        if (draft.fields.reqCustomQtyInput && typeof onCustomQuantityChange === 'function') {
+          onCustomQuantityChange(draft.fields.reqCustomQtyInput);
+        }
+        if (draft.fields.reqInfill && typeof selectQuickInfill === 'function') {
+          selectQuickInfill(draft.fields.reqInfill);
+        }
+        if (draft.wizardStep && draft.wizardStep > 1 && typeof goToClientWizardStep === 'function') {
+          goToClientWizardStep(draft.wizardStep, { skipScroll: true });
+        }
+      } catch (e) {
+        console.warn('Errore restore draft richiesta:', e);
+      } finally {
+        window.__pfRestoringDraft = false;
+      }
+      return draft;
+    }
+
+    function clearClientRequestDraft() {
+      window.__pfCurrentWizardStep = 1;
+      try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(PF_REQUEST_DRAFT_STORAGE_KEY); } catch (e) {}
+      try { if (typeof localStorage !== 'undefined') localStorage.removeItem(PF_REQUEST_DRAFT_STORAGE_KEY); } catch (e) {}
+    }
+
+    function syncBrowserUrlForView(viewId) {
+      try {
+        const hashNow = window.location.hash || '';
+        if (hashNow.includes('access_token') || hashNow.includes('refresh_token')) return;
+        const targetPath = (viewId === 'explore')
+          ? '/esplora'
+          : (viewId === 'client-home' ? '/' : `/#${viewId}`);
+        const currentFull = `${window.location.pathname}${window.location.hash}`;
+        if (currentFull !== targetPath) {
+          window.history.replaceState(null, '', targetPath);
+        }
+      } catch (e) {}
+    }
+
     /* 4. Navigation & Strict Gating for Studio CAD */
-    function navigateTo(viewId) {
+    function navigateTo(viewId, navOptions = {}) {
       if (typeof closeUserProfileDropdown === 'function') closeUserProfileDropdown();
+
+      const prevView = AppState.currentView;
+      const isRestoring = Boolean(navOptions && navOptions.isRestoring);
+      const hasExplicitRestoreScroll = Boolean(navOptions && typeof navOptions.restoreScrollY === 'number');
 
       // REQUISITO: Una volta effettuato l'accesso, non mostrare MAI più login-gate!
       if (viewId === 'login-gate') {
@@ -28551,7 +28792,7 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
             ? ((typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()) ? 'activity' : 'creator-requests') 
             : 'client-home';
           if (AppState.currentView !== safeView) {
-            navigateTo(safeView);
+            navigateTo(safeView, navOptions);
           }
           return;
         }
@@ -28559,7 +28800,7 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
     // SEPARAZIONE RUOLI: Se un cliente tenta di accedere alle sezioni creator, reindirizza a client-home
     if (AppState.user && AppState.user.role === 'client') {
       if (viewId === 'creator-requests' || viewId === 'creator-portfolio' || viewId === 'activity' || viewId === 'studio') {
-        navigateTo('client-home');
+        navigateTo('client-home', navOptions);
         return;
       }
     }
@@ -28570,22 +28811,28 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
           const isEn = currentLang === 'en';
           const isEs = currentLang === 'es';
           if (!AppState.user || !AppState.user.isLoggedIn) {
-            showToast(isEn ? 'Please log in as a Client to submit requests.' : isEs ? 'Inicia sesión como Cliente para enviar solicitudes.' : 'Accedi come Cliente per configurare e inviare richieste.', 'info');
+            if (!isRestoring) {
+              showToast(isEn ? 'Please log in as a Client to submit requests.' : isEs ? 'Inicia sesión como Cliente para enviar solicitudes.' : 'Accedi come Cliente per configurare e inviare richieste.', 'info');
+            }
             setGateRole('client');
             navigateTo('login-gate');
           } else {
-            showToast(isEn ? 'The request page is reserved for Clients. Switch to Client mode to create an order.' : isEs ? 'La página de solicitudes está reservada a los Clientes. Cambia a Cliente para crear un pedido.' : 'La pagina per inviare richieste è riservata esclusivamente ai Clienti. Passa a Cliente per creare un ordine.', 'warning');
+            if (!isRestoring) {
+              showToast(isEn ? 'The request page is reserved for Clients. Switch to Client mode to create an order.' : isEs ? 'La página de solicitudes está reservada a los Clientes. Cambia a Cliente para crear un pedido.' : 'La pagina per inviare richieste è riservata esclusivamente ai Clienti. Passa a Cliente per creare un ordine.', 'warning');
+            }
             navigateTo('creator-requests');
           }
           return;
         }
       }
 
-      if (viewId === 'my-requests' || viewId === 'instant-quote' || viewId === 'richieste-cliente') {
-        viewId = 'client-request'; if (typeof goToClientWizardStep === 'function') goToClientWizardStep(1);
+      if (viewId === 'my-requests' || viewId === 'instant-quote' || viewId === 'richieste-cliente' || viewId === 'richieste') {
+        viewId = 'client-request';
+        if (!isRestoring && typeof goToClientWizardStep === 'function') goToClientWizardStep(1);
       }
       if (viewId === 'home') viewId = 'client-home';
       if (viewId === 'esplora') viewId = 'explore';
+      if (viewId === 'escrow') viewId = 'order-room';
       // Permetti al creator di navigare liberamente sia sulla bacheca che sulla pagina attività
       if (viewId === 'creator-requests') {
         if (!AppState.user || !AppState.user.isLoggedIn || AppState.user.role !== 'creator') {
@@ -28598,17 +28845,12 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
           navigateTo('client-home');
           return;
         }
-        if (typeof hasAcceptedRequest === 'function' && !hasAcceptedRequest()) {
+        if (window.__pfInitialRequestsLoaded && typeof hasAcceptedRequest === 'function' && !hasAcceptedRequest()) {
           navigateTo('creator-requests');
           return;
         }
       }
       if (viewId === 'explore') {
-        try {
-          if (window.location.pathname !== '/esplora') {
-            window.history.pushState(null, '', '/esplora');
-          }
-        } catch(e) {}
         setTimeout(() => { if (typeof renderExploreShowcase === 'function') renderExploreShowcase(); }, 20);
       }
       if (viewId === 'creator-portfolio') {
@@ -28640,16 +28882,18 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
 
       // Se l'utente non è autenticato, può visualizzare liberamente la Home / Showcase prototipo
       if (!AppState.user.isLoggedIn && viewId !== 'login-gate' && viewId !== 'client-home' && viewId !== 'explore') {
-        const promptMsg = currentLang === 'it' 
-          ? 'Per configurare richieste o accedere all\'area Creator è necessario autenticarsi.' 
-          : currentLang === 'es'
-          ? 'Para configurar solicitudes o acceder al área de Creadores es necesario iniciar sesión.'
-          : 'To configure requests or access the Creator area, please sign in.';
-        showToast(promptMsg);
+        if (!isRestoring) {
+          const promptMsg = currentLang === 'it' 
+            ? 'Per configurare richieste o accedere all\'area Creator è necessario autenticarsi.' 
+            : currentLang === 'es'
+            ? 'Para configurar solicitudes o acceder al área de Creadores es necesario iniciar sesión.'
+            : 'To configure requests or access the Creator area, please sign in.';
+          showToast(promptMsg);
+        }
         viewId = 'login-gate';
       }
 
-      if (viewId === 'order-room') {
+      if (viewId === 'order-room' && (window.__pfInitialRequestsLoaded || !isRestoring)) {
         const isEn = currentLang === 'en';
         const isEs = currentLang === 'es';
         const isCreator = AppState.user && AppState.user.role === 'creator';
@@ -28666,12 +28910,14 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
             ))
           );
           if (!has3QcPhotos) {
-            const blockQcMsg = isEn 
-              ? 'Escrow Room unlocks only after attaching the 3 caliper inspection photos in CAD Studio.' 
-              : isEs 
-              ? 'La sala Escrow se activa únicamente después del collaudo de las 3 fotos con calibre en el Estudio CAD.' 
-              : 'La pagina Escrow Room si attiva solamente dopo il collaudo delle 3 foto con calibro nello Studio CAD.';
-            showToast(blockQcMsg, 'warning');
+            if (!isRestoring) {
+              const blockQcMsg = isEn 
+                ? 'Escrow Room unlocks only after attaching the 3 caliper inspection photos in CAD Studio.' 
+                : isEs 
+                ? 'La sala Escrow se activa únicamente después del collaudo de las 3 fotos con calibre en el Estudio CAD.' 
+                : 'La pagina Escrow Room si attiva solamente dopo il collaudo delle 3 foto con calibro nello Studio CAD.';
+              showToast(blockQcMsg, 'warning');
+            }
             navigateTo('activity');
             return;
           }
@@ -28689,18 +28935,20 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
 
         // La pagina escrow room si sblocca dopo l'accettazione o dopo il collaudo fotografico delle 3 foto
         if (!hasActiveEscrowOrder() && !AppState.stage2Completed) {
-          const blockMsg = isCreator
-            ? (isEn 
-                ? 'The Escrow Room opens only after accepting a specific request.' 
-                : isEs 
-                ? 'La sala Escrow se abre únicamente tras aceptar una solicitud determinada.' 
-                : 'La pagina Escrow Room si apre solamente dopo l\'accettazione di una determinata richiesta.')
-            : (isEn 
-                ? 'The Escrow Room unlocks once a Creator takes charge of your request.' 
-                : isEs 
-                ? 'La sala Escrow se desbloquea tras la toma a cargo de la solicitud por parte de un Creador.' 
-                : 'La pagina Escrow Room si sblocca dopo la presa in carico della richiesta da parte di un Creator.');
-          showToast(blockMsg, 'warning');
+          if (!isRestoring) {
+            const blockMsg = isCreator
+              ? (isEn 
+                  ? 'The Escrow Room opens only after accepting a specific request.' 
+                  : isEs 
+                  ? 'La sala Escrow se abre únicamente tras aceptar una solicitud determinada.' 
+                  : 'La pagina Escrow Room si apre solamente dopo l\'accettazione di una determinata richiesta.')
+              : (isEn 
+                  ? 'The Escrow Room unlocks once a Creator takes charge of your request.' 
+                  : isEs 
+                  ? 'La sala Escrow se desbloquea tras la toma a cargo de la solicitud por parte de un Creador.' 
+                  : 'La pagina Escrow Room si sblocca dopo la presa in carico della richiesta da parte di un Creator.');
+            showToast(blockMsg, 'warning');
+          }
           const redirectView = isCreator ? 'creator-requests' : (AppState.user && AppState.user.isLoggedIn ? 'client-request' : 'client-home');
           if (AppState.currentView !== redirectView) {
             navigateTo(redirectView);
@@ -28711,9 +28959,11 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
 
       if (viewId === 'studio' || viewId === 'activity') {
         if (!AppState.user || !AppState.user.isLoggedIn || AppState.user.role !== 'creator') {
-          const isEn = currentLang === 'en';
-          const isEs = currentLang === 'es';
-          showToast(isEn ? 'Please sign in as Creator to access this area.' : isEs ? 'Inicia sesión como Creador para acceder a esta área.' : 'Accedi come Creator per accedere all\'area di lavorazione.', 'warning');
+          if (!isRestoring) {
+            const isEn = currentLang === 'en';
+            const isEs = currentLang === 'es';
+            showToast(isEn ? 'Please sign in as Creator to access this area.' : isEs ? 'Inicia sesión como Creador para acceder a esta área.' : 'Accedi come Creator per accedere all\'area di lavorazione.', 'warning');
+          }
           navigateTo('login-gate');
           return;
         }
@@ -28757,7 +29007,7 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       updateNavigationTabs();
 
       if (viewId === 'creator-requests') {
-        if (typeof loadRequestsFromSupabase === 'function') loadRequestsFromSupabase();
+        if (!isRestoring && typeof loadRequestsFromSupabase === 'function') loadRequestsFromSupabase();
         renderCreatorRequestsFeed();
       } else if (viewId === 'order-room') {
         updateEscrowRoom();
@@ -28797,8 +29047,88 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         }, 60);
       }
 
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!navOptions.skipHistory) {
+        syncBrowserUrlForView(viewId);
+      }
+
+      if (hasExplicitRestoreScroll) {
+        const targetY = Math.max(0, Math.round(navOptions.restoreScrollY));
+        window.__pfRestoringView = true;
+        window.scrollTo({ top: targetY, behavior: 'auto' });
+        setTimeout(() => {
+          if (window.__pfRestoringView) window.scrollTo({ top: targetY, behavior: 'auto' });
+        }, 120);
+        setTimeout(() => {
+          if (window.__pfRestoringView) {
+            window.scrollTo({ top: targetY, behavior: 'auto' });
+            window.__pfRestoringView = false;
+            if (!navOptions.skipSave) saveLastViewState(viewId, { scrollY: targetY });
+          }
+        }, 320);
+      } else if (!isRestoring && !navOptions.preserveScroll && prevView !== viewId) {
+        window.__pfRestoringView = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (!navOptions.skipSave) saveLastViewState(viewId, { scrollY: 0 });
+      } else if (!navOptions.skipSave) {
+        saveLastViewState(viewId);
+      }
     }
+
+    (function initViewStatePersistenceListeners() {
+      if (window.__pfViewPersistenceAttached) return;
+      window.__pfViewPersistenceAttached = true;
+
+      const cancelRestoringScroll = () => {
+        if (window.__pfRestoringView) window.__pfRestoringView = false;
+      };
+      window.addEventListener('wheel', cancelRestoringScroll, { passive: true });
+      window.addEventListener('touchstart', cancelRestoringScroll, { passive: true });
+
+      let scrollSaveTimer = null;
+      window.addEventListener('scroll', () => {
+        if (window.__pfRestoringView) return;
+        if (scrollSaveTimer) clearTimeout(scrollSaveTimer);
+        scrollSaveTimer = setTimeout(() => {
+          saveLastViewState();
+        }, 140);
+      }, { passive: true });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          saveLastViewState();
+          saveClientRequestDraft();
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        saveLastViewState();
+        saveClientRequestDraft();
+      });
+
+      window.addEventListener('beforeunload', () => {
+        saveLastViewState();
+        saveClientRequestDraft();
+      });
+
+      // BFCache restore (iOS Safari / mobile Chrome): resta esattamente dov'eri senza resettare nulla
+      window.addEventListener('pageshow', (e) => {
+        if (e && e.persisted) {
+          const cur = AppState.currentView || 'client-home';
+          if ((cur === 'client-home' || cur === 'home') && typeof RemotionVideoEngine !== 'undefined' && typeof RemotionVideoEngine.play === 'function') {
+            RemotionVideoEngine.play();
+          }
+        }
+      });
+
+      window.addEventListener('popstate', () => {
+        const pathView = window.location.pathname === '/esplora' ? 'explore' : null;
+        const hashView = window.location.hash ? normalizeViewId(window.location.hash) : null;
+        const nextView = pathView || hashView;
+        if (nextView && nextView !== AppState.currentView) {
+          navigateTo(nextView, { skipHistory: true, preserveScroll: true });
+        }
+      });
+    })();
     window.navigateTo = navigateTo;
 
     /* 5. Customer AI Image Generation Feature */
@@ -29026,7 +29356,7 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
     };
 
     
-    function goToClientWizardStep(step) {
+    function goToClientWizardStep(step, opts = {}) {
       const s1 = document.getElementById('clientWizardStep1');
       const s2 = document.getElementById('clientWizardStep2');
       const s3 = document.getElementById('clientWizardStep3');
@@ -29035,8 +29365,10 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         return;
       }
 
+      window.__pfCurrentWizardStep = step;
+
       // Se il titolo non è ancora stato compilato, assegna un default per non bloccare l'utente
-      if (step === 2) {
+      if (step === 2 && !window.__pfRestoringDraft) {
         const titleInput = document.getElementById('reqTitle');
         if (titleInput && !titleInput.value.trim()) {
           const matVal = document.getElementById('reqMaterial')?.value || '3D';
@@ -29087,9 +29419,15 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
         if (typeof updateLiveRequestSummary === 'function') updateLiveRequestSummary();
       }
 
-      const formEl = document.getElementById('formBroadcastRequest');
-      if (formEl) {
-        formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!(opts && opts.skipScroll)) {
+        const formEl = document.getElementById('formBroadcastRequest');
+        if (formEl) {
+          formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+      if (!window.__pfRestoringDraft) {
+        if (typeof saveClientRequestDraft === 'function') saveClientRequestDraft();
+        if (typeof saveLastViewState === 'function') saveLastViewState();
       }
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
@@ -29825,6 +30163,7 @@ if (typeof updateOrderBreakdownQuote === "function") updateOrderBreakdownQuote()
       sendRequestSubmittedEmailToClient(newRequest);
 
       // Reset automatico completo di tutte le specifiche dopo l'invio dell'ordine e ritorno a Passo 1
+      if (typeof clearClientRequestDraft === 'function') clearClientRequestDraft();
       if (typeof resetRequestSpecifications === 'function') {
         resetRequestSpecifications(true);
       }
@@ -31456,6 +31795,14 @@ function renderDealChat(rfpId) {
     function renderDealChatMessages(rfp) {
       const container = document.getElementById('dealChatMessagesContainer');
       if (!container) return;
+
+      const msgs = Array.isArray(rfp && rfp.messages) ? rfp.messages : [];
+      const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+      const renderSig = `${rfp ? rfp.id : ''}|${msgs.length}|${lastMsg ? (lastMsg.time || '') + ':' + (lastMsg.text || '') : ''}|${(AppState.user && AppState.user.role) || ''}|${typeof currentLang !== 'undefined' ? currentLang : 'it'}`;
+      if (container.dataset.lastRenderSig === renderSig) {
+        return;
+      }
+      container.dataset.lastRenderSig = renderSig;
 
       if (!rfp.messages || rfp.messages.length === 0) {
         const emptyLead = currentLang === 'it' 
@@ -34702,6 +35049,9 @@ function renderDealChat(rfpId) {
     window.renderCreatorPortfolioView = renderCreatorPortfolioView;
     function setCreatorMobileTab(tab) {
       window._creatorMobileActiveTab = tab;
+      if (!window.__pfRestoringView && typeof saveLastViewState === 'function') {
+        saveLastViewState();
+      }
       const worksSec = document.getElementById('creatorPublishedWorksSection');
       const uploadSec = document.getElementById('creatorUploadFormContainer');
       const btnWorks = document.getElementById('tabBtnCreatorWorks');
@@ -35772,6 +36122,14 @@ function renderDealChat(rfpId) {
 
 
     window.addEventListener('DOMContentLoaded', () => {
+      const savedViewState = (typeof readLastViewState === 'function') ? readLastViewState() : null;
+      if (savedViewState && savedViewState.view) {
+        window.__pfRestoringView = true;
+      }
+      if (savedViewState && savedViewState.creatorMobileTab) {
+        window._creatorMobileActiveTab = savedViewState.creatorMobileTab;
+      }
+
       try { initTheme(); } catch (e) { console.warn('Theme init:', e); }
       try { initSupabase(); } catch (e) { console.warn('Supabase init:', e); }
       initInteractiveBackground();
@@ -35801,10 +36159,6 @@ function renderDealChat(rfpId) {
         recordDeletedRequestIds(blacklist);
         blacklist.forEach(id => { localStorage.setItem("printforge_client_hidden_req_" + id, "true"); localStorage.removeItem("printforge_completed_" + id); localStorage.removeItem("printforge_qc_photos_" + id); localStorage.removeItem("printforge_cad_qc_files_" + id); });
 
-
-
-
-
         localStorage.removeItem("printforge_active_escrow_order");
         localStorage.removeItem("printforge_cad_qc_files");
         localStorage.removeItem("printforge_stage4_completed");
@@ -35816,7 +36170,7 @@ function renderDealChat(rfpId) {
           AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(r => r && !blacklist.includes(r.id));
           }
           AppState.loadedRequestInStudio = null;
-          AppState.activeDealRfpId = null;
+          AppState.activeDealRfpId = (savedViewState && savedViewState.activeDealRfpId) || null;
           AppState.activeEscrowOrder = null;
           AppState.cadQcFiles = [];
         }
@@ -36024,24 +36378,37 @@ function renderDealChat(rfpId) {
         console.warn('Hero 3D logo:', e);
       }
 
-      // Assicura che all'avvio il campo budget sia rigorosamente vuoto (libero arbitrio cliente)
+      // Assicura che all'avvio il campo budget sia vuoto SOLO se non vi è una bozza salvata in corso
+      const restoredDraft = (typeof restoreClientRequestDraft === 'function') ? restoreClientRequestDraft() : null;
       const initBudgetEl = document.getElementById('reqBudget');
       if (initBudgetEl) {
-        initBudgetEl.value = '';
+        if (!restoredDraft || !restoredDraft.fields || !restoredDraft.fields.reqBudget) {
+          initBudgetEl.value = '';
+        }
         initBudgetEl.placeholder = '0.00';
       }
+      if (restoredDraft) {
+        try {
+          if (typeof CustomSelectEngine !== 'undefined' && CustomSelectEngine.refreshAll) CustomSelectEngine.refreshAll();
+          if (typeof recalculateInstantQuote === 'function') recalculateInstantQuote();
+          if (typeof calculateVolumetricShipping === 'function') calculateVolumetricShipping();
+          if (typeof updateLiveRequestSummary === 'function') updateLiveRequestSummary();
+        } catch (e) {}
+      }
 
-      // Live reactive updates for request form text/number inputs
-      ['reqTitle', 'aiPromptInput', 'reqBudget', 'reqNotes'].forEach(id => {
+      // Live reactive updates & salvataggio bozza automatico per tutti i campi del modulo richiesta
+      PF_DRAFT_INPUT_IDS.forEach(id => {
         const el = document.getElementById(id);
         if (el) {
           el.addEventListener('input', () => {
             updateLiveRequestSummary();
             if (id === 'reqBudget') calculateVolumetricShipping();
+            if (typeof saveClientRequestDraft === 'function') saveClientRequestDraft();
           });
           el.addEventListener('change', () => {
             updateLiveRequestSummary();
             if (id === 'reqBudget') calculateVolumetricShipping();
+            if (typeof saveClientRequestDraft === 'function') saveClientRequestDraft();
           });
         }
       });
@@ -36054,8 +36421,14 @@ function renderDealChat(rfpId) {
           }
         } catch (e) { console.warn('VideoDemoPlayer init:', e); }
       
-      let targetView = urlParams.get('view') || (window.location.hash ? window.location.hash.replace('#', '') : '');
-      if (!targetView || targetView === 'home') targetView = 'client-home';
+      const rawHashBoot = (window.location.hash || '').replace(/^#/, '');
+      const isOAuthHashBoot = rawHashBoot.includes('access_token') || rawHashBoot.includes('refresh_token');
+      const explicitQueryView = normalizeViewId(urlParams.get('view'));
+      const explicitPathView = (window.location.pathname === '/esplora') ? 'explore' : null;
+      const explicitHashView = (!isOAuthHashBoot && rawHashBoot !== 'client' && rawHashBoot !== 'home') ? normalizeViewId(rawHashBoot) : null;
+      const savedLastView = savedViewState ? normalizeViewId(savedViewState.view) : null;
+
+      let targetView = explicitQueryView || explicitPathView || explicitHashView || savedLastView || 'client-home';
 
       if (urlParams.get('deal') === 'true') {
         adminGoogleLogin('creator');
@@ -36067,12 +36440,23 @@ function renderDealChat(rfpId) {
         adminGoogleLogin(urlParams.get('role') || 'client');
       }
 
+      const shouldRestoreScroll = Boolean(
+        savedViewState &&
+        targetView === savedLastView &&
+        !urlParams.get('deal') &&
+        !urlParams.get('deal-client') &&
+        !urlParams.get('view') &&
+        typeof savedViewState.scrollY === 'number'
+      );
+      const restoreScrollY = shouldRestoreScroll ? savedViewState.scrollY : undefined;
+
+      const cloudGatedViews = ['order-room', 'studio', 'activity', 'deal-chat', 'showcase-order'];
+
       if (!AppState.user.isLoggedIn) {
-        if (targetView && targetView !== 'client-home' && targetView !== 'home' && targetView !== '' && targetView !== 'login-gate') {
-          navigateTo(targetView);
+        if (targetView && targetView !== 'client-home' && targetView !== 'home' && targetView !== '') {
+          navigateTo(targetView, { isRestoring: true, restoreScrollY });
         } else {
-          // Accesso fluido, stabile e istantaneo per tutti i visitatori
-          navigateTo('client-home');
+          navigateTo('client-home', { isRestoring: true, restoreScrollY });
         }
       } else {
         // Se autenticato: NON MOSTRARE MAI la schermata di login-gate
@@ -36081,22 +36465,42 @@ function renderDealChat(rfpId) {
             ? ((typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()) ? 'activity' : 'creator-requests') 
             : 'client-home';
         }
-        // Se autenticato (sia cliente che creator), apri la vista richiesta o la Home page
-        if (targetView && ['client-home', 'order-room', 'client-request', 'creator-requests', 'creator-portfolio', 'explore', 'esplora', 'deal-chat', 'studio', 'activity'].includes(targetView)) {
-          if ((targetView === 'studio' || targetView === 'activity') && !hasAcceptedRequest()) {
-            targetView = AppState.user.role === 'creator' ? 'creator-portfolio' : 'client-home';
-          }
-          if (targetView === 'order-room' && !hasActiveEscrowOrder()) {
-            targetView = AppState.user.role === 'creator' ? 'creator-portfolio' : 'client-home';
-          }
-          if (targetView === 'creator-requests' && AppState.user && AppState.user.role === 'creator') {
-            if (typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()) {
-              targetView = 'activity';
+
+        if (cloudGatedViews.includes(targetView)) {
+          // Mostra subito la vista salvata (senza flash della Home) e finalizza dopo il primo sync Supabase
+          navigateTo(targetView, { isRestoring: true, restoreScrollY, skipSave: true });
+          const syncWait = window.__pfInitialRequestsPromise
+            ? Promise.race([window.__pfInitialRequestsPromise, new Promise(r => setTimeout(r, 2500))])
+            : Promise.resolve();
+          syncWait.then(() => {
+            window.__pfInitialRequestsLoaded = true;
+            if (targetView === 'showcase-order') {
+              const wId = savedViewState && savedViewState.showcaseWorkId;
+              const work = wId ? (AppState.portfolioWorks || []).find(w => w && w.id === wId) : null;
+              if (work) {
+                window._currentShowcaseWorkOrder = work;
+                window._directAssignedCreator = {
+                  id: work.creatorId || '',
+                  name: work.creatorName || 'Maker Certificato',
+                  email: work.creatorEmail || ''
+                };
+                if (typeof populateShowcaseOrderView === 'function') populateShowcaseOrderView(work);
+                navigateTo('showcase-order', { isRestoring: true, restoreScrollY });
+              } else {
+                navigateTo('explore', { isRestoring: true });
+              }
+            } else {
+              if (targetView === 'deal-chat' && savedViewState && savedViewState.activeDealRfpId) {
+                AppState.activeDealRfpId = savedViewState.activeDealRfpId;
+              }
+              navigateTo(targetView, { isRestoring: true, restoreScrollY });
             }
-          }
-          navigateTo(targetView);
+          }).catch(() => {
+            window.__pfInitialRequestsLoaded = true;
+            navigateTo(targetView, { isRestoring: true, restoreScrollY });
+          });
         } else {
-          navigateTo('client-home');
+          navigateTo(targetView, { isRestoring: true, restoreScrollY });
         }
       }
 
