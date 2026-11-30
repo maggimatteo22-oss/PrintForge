@@ -9683,11 +9683,22 @@
           'Pragma': 'no-cache',
           ...extraHeaders
         };
-        const opts = { method, headers };
+        const opts = { method, headers, cache: 'no-store' };
         if (body) {
           opts.body = (typeof body === 'string') ? body : JSON.stringify(body);
         }
-        const res = await fetch(`${base}/rest/v1/${path}`, opts);
+        // Rimuove eventuali parametri cache-buster (_ts) non supportati da PostgREST (PGRST100)
+        let cleanPath = String(path || '').replace(/^\/+/, '');
+        const qIdx = cleanPath.indexOf('?');
+        if (qIdx !== -1) {
+          const basePath = cleanPath.slice(0, qIdx);
+          const filteredParams = cleanPath
+            .slice(qIdx + 1)
+            .split('&')
+            .filter(param => param && !/^_ts(=|$)/i.test(param));
+          cleanPath = filteredParams.length ? `${basePath}?${filteredParams.join('&')}` : basePath;
+        }
+        const res = await fetch(`${base}/rest/v1/${cleanPath}`, opts);
         if (!res.ok) {
           const errText = await res.text().catch(() => '');
           return { data: null, error: new Error(`HTTP ${res.status}: ${errText}`), status: res.status };
@@ -10765,9 +10776,9 @@
         let data = null;
         let error = null;
 
-        // 1. Primary: Direct high-speed native REST fetch to Supabase Cloud (Zero Cache)
+        // 1. Primary: Direct high-speed native REST fetch to Supabase Cloud (Zero Cache via Headers)
         try {
-          const restRes = await rawSupabaseRest(`broadcast_requests?select=*&order=created_at.desc&_ts=${Date.now()}`);
+          const restRes = await rawSupabaseRest('broadcast_requests?select=*&order=created_at.desc');
           if (!restRes.error && Array.isArray(restRes.data)) {
             data = restRes.data;
           }
