@@ -728,8 +728,7 @@
     html.light .cyber-card,
     html.light #homeMaterialsTechSection,
     html.light #liveNetworkStatusSection,
-    html.light #homeFaqSection,
-    html.light #heroSoftwareWindow {
+    html.light #homeFaqSection {
       background: rgba(255, 255, 255, 0.88) !important;
       -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
       backdrop-filter: blur(24px) saturate(180%) !important;
@@ -2324,71 +2323,271 @@
       color: #0F172A !important;
     }
 
-    /* 4. VIDEO DEMO VIEWPORT MONOCHROME ACCENTS */
-    #videoViewportContainer .text-cyan-400,
-    #videoViewportContainer .text-cyan-300,
-    #videoViewportContainer .text-emerald-400,
-    #videoViewportContainer .text-emerald-300,
-    #videoViewportContainer .text-amber-400,
-    #videoViewportContainer .text-purple-400 {
-      color: #FFFFFF !important;
-    }
-    #videoViewportContainer .bg-cyan-400,
-    #videoViewportContainer .bg-cyan-500,
-    #videoViewportContainer .bg-emerald-400,
-    #videoViewportContainer .bg-emerald-500 {
-      background-color: #FFFFFF !important;
-    }
-    #videoViewportContainer [class*="bg-cyan-500/"],
-    #videoViewportContainer [class*="bg-cyan-400/"],
-    #videoViewportContainer [class*="bg-emerald-500/"],
-    #videoViewportContainer [class*="bg-emerald-400/"] {
-      background-color: rgba(255, 255, 255, 0.12) !important;
-    }
-    #videoViewportContainer [class*="border-cyan-"],
-    #videoViewportContainer [class*="border-emerald-"] {
-      border-color: rgba(255, 255, 255, 0.25) !important;
-    }
-    #videoViewportContainer #remotionPromptCursor {
-      background-color: #FFFFFF !important;
-      box-shadow: 0 0 8px rgba(255, 255, 255, 0.8) !important;
-    }
-    #videoViewportContainer #remotionStage1ProgressBar {
-      background: #FFFFFF !important;
-      box-shadow: 0 0 10px rgba(255, 255, 255, 0.6) !important;
-    }
-    #videoViewportContainer .from-\[\#132219\] {
-      --tw-gradient-from: #14151B !important;
-      --tw-gradient-to: #0A0A0E !important;
-    }
-    #videoViewportContainer #remotionPayoutBadge {
-      background: rgba(255, 255, 255, 0.06) !important;
-      border-color: rgba(255, 255, 255, 0.22) !important;
-      box-shadow: 0 0 20px rgba(255, 255, 255, 0.08) !important;
-    }
-    .pipeline-live-pill {
-      background-color: rgba(255, 255, 255, 0.08) !important;
-      border-color: rgba(255, 255, 255, 0.22) !important;
-      color: #FFFFFF !important;
-      box-shadow: 0 0 10px rgba(255, 255, 255, 0.15) !important;
-    }
-    .pipeline-live-pill span.bg-cyan-400,
-    .pipeline-live-pill span.bg-cyan-500 {
-      background-color: #FFFFFF !important;
+    /* 4. PRINTFORGE PROCESS ILLUSTRATIONS SHOWCASE (4-STEP MINIMALIST PIPELINE) */
+    .pf-illus-shell {
+      --pf-illus-bg: #09090b;
+      --pf-illus-panel: #111114;
+      --pf-illus-panel-active: #18181b;
+      --pf-illus-line: #27272a;
+      --pf-illus-line-2: #3f3f46;
+      --pf-illus-fg: #fafafa;
+      --pf-illus-mute: #a1a1aa;
+      --pf-illus-dim: #71717a;
+      --pf-illus-art-bg: rgba(9, 9, 11, 0.85);
+      --pf-illus-art-active: #e4e4e7;
+      --pf-illus-node-active-bg: #ffffff;
+      --pf-illus-node-active-fg: #09090b;
+      --pf-illus-fill: #e4e4e7;
+      --pf-illus-grid-line: rgba(255, 255, 255, 0.035);
+      --pf-illus-shadow: 0 24px 60px -24px rgba(255, 255, 255, 0.14);
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      max-width: 1024px;
+      margin: 12px auto 8px auto;
+      padding: 24px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--pf-illus-line);
+      background: var(--pf-illus-bg);
+      color: var(--pf-illus-fg);
+      overflow: hidden;
+      box-sizing: border-box;
+      text-align: left;
     }
 
-    /* RESPONSIVE VIDEO PRESENTATION VIEWPORT (FITS ENTIRE SCREEN EVEN ON ZOOM) */
-    #videoViewportContainer {
-      height: clamp(260px, calc(100vh - 360px), 415px);
-      max-height: 415px;
-      contain: paint layout;
+    html.light .pf-illus-shell {
+      --pf-illus-bg: #ffffff;
+      --pf-illus-panel: #f8fafc;
+      --pf-illus-panel-active: #ffffff;
+      --pf-illus-line: rgba(0, 0, 0, 0.14);
+      --pf-illus-line-2: rgba(0, 0, 0, 0.34);
+      --pf-illus-fg: #09090b;
+      --pf-illus-mute: #475569;
+      --pf-illus-dim: #64748b;
+      --pf-illus-art-bg: #ffffff;
+      --pf-illus-art-active: #09090b;
+      --pf-illus-node-active-bg: #09090b;
+      --pf-illus-node-active-fg: #ffffff;
+      --pf-illus-fill: #09090b;
+      --pf-illus-grid-line: rgba(0, 0, 0, 0.045);
+      --pf-illus-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.16);
+      border: 2px solid #000000 !important;
+      box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
     }
-    .video-stage {
-      box-sizing: border-box !important;
-      padding: clamp(8px, 1.8vh, 16px) clamp(10px, 2vw, 20px) !important;
-      max-height: 100% !important;
-      overflow: hidden !important;
+
+    .pf-illus-grid {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, var(--pf-illus-grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--pf-illus-grid-line) 1px, transparent 1px);
+      background-size: 32px 32px;
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 40%, transparent 100%);
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 40%, transparent 100%);
     }
+
+    .pf-illus-head {
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto 22px auto;
+    }
+
+    .pf-illus-title {
+      margin: 0;
+      font-size: clamp(20px, 2.8vw, 28px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--pf-illus-fg);
+      line-height: 1.2;
+    }
+
+    .pf-illus-sub {
+      margin: 8px 0 0 0;
+      font-size: clamp(13px, 1.4vw, 15px);
+      color: var(--pf-illus-mute);
+      line-height: 1.45;
+    }
+
+    .pf-illus-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 14px;
+    }
+
+    .pf-illus-steps > li {
+      position: relative;
+      padding-left: 42px;
+    }
+
+    .pf-step-node {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--pf-illus-line-2);
+      background: var(--pf-illus-bg);
+      color: var(--pf-illus-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .pf-illus-steps > li[data-s="active"] .pf-step-node {
+      background: var(--pf-illus-node-active-bg);
+      border-color: var(--pf-illus-node-active-bg);
+      color: var(--pf-illus-node-active-fg);
+      font-weight: 600;
+    }
+
+    .pf-illus-steps > li[data-s="done"] .pf-step-node {
+      border-color: var(--pf-illus-dim);
+      color: var(--pf-illus-fg);
+    }
+
+    .pf-step-conn {
+      position: absolute;
+      left: 14.5px;
+      top: 30px;
+      width: 1px;
+      height: calc(100% - 16px);
+      background: var(--pf-illus-line);
+      overflow: hidden;
+    }
+
+    .pf-step-fill {
+      position: absolute;
+      inset: 0;
+      background: var(--pf-illus-fill);
+      transform-origin: top left;
+      transform: scaleY(0);
+    }
+
+    .pf-step-card {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      background: var(--pf-illus-panel);
+      border: 1px solid var(--pf-illus-line);
+      border-radius: 16px;
+      padding: 14px;
+      cursor: pointer;
+      transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .pf-step-card:hover {
+      border-color: var(--pf-illus-line-2);
+    }
+
+    .pf-step-card:focus-visible {
+      outline: 2px solid var(--pf-illus-fg);
+      outline-offset: 2px;
+    }
+
+    .pf-illus-steps > li[data-s="active"] .pf-step-card {
+      background: var(--pf-illus-panel-active);
+      border-color: #52525b;
+      box-shadow: var(--pf-illus-shadow);
+    }
+
+    html.light .pf-illus-steps > li[data-s="active"] .pf-step-card {
+      border-color: #09090b;
+    }
+
+    .pf-step-art {
+      display: block;
+      aspect-ratio: 3 / 2;
+      width: 100%;
+      margin-bottom: 14px;
+      border: 1px solid var(--pf-illus-line);
+      border-radius: 12px;
+      background: var(--pf-illus-art-bg);
+      padding: 6px;
+      overflow: hidden;
+      color: var(--pf-illus-dim);
+      opacity: 0.78;
+      transition: color 0.3s ease, opacity 0.3s ease, border-color 0.3s ease;
+    }
+
+    .pf-illus-steps > li[data-s="active"] .pf-step-art {
+      color: var(--pf-illus-art-active);
+      opacity: 1;
+    }
+
+    .pf-step-card:hover .pf-step-art {
+      opacity: 1;
+    }
+
+    .pf-step-art svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .pf-step-ttl {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--pf-illus-mute);
+      transition: color 0.3s ease;
+    }
+
+    .pf-illus-steps > li[data-s="active"] .pf-step-ttl {
+      color: var(--pf-illus-fg);
+    }
+
+    .pf-step-dsc {
+      display: block;
+      margin-top: 6px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--pf-illus-mute);
+    }
+
+    @media (min-width: 768px) {
+      .pf-illus-shell {
+        padding: 32px 24px;
+      }
+      .pf-illus-head {
+        margin-bottom: 28px;
+      }
+      .pf-illus-steps {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        align-items: stretch;
+      }
+      .pf-illus-steps > li {
+        padding-left: 0;
+        padding-top: 44px;
+      }
+      .pf-step-node {
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .pf-step-conn {
+        left: calc(50% + 16px);
+        top: 14.5px;
+        height: 1px;
+        width: calc(100% - 16px);
+      }
+      .pf-step-fill {
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+    }
+
     @media (max-height: 900px) {
       #view-client-home {
         gap: 0.5rem !important;
@@ -2396,122 +2595,18 @@
       #view-client-home .hero-title {
         font-size: clamp(1.3rem, 3.8vh, 2rem) !important;
       }
-      #view-client-home #heroSoftwareWindow {
+      #view-client-home #heroProcessIllustrations {
         margin-top: 0.35rem !important;
         margin-bottom: 0.35rem !important;
-      }
-      #videoViewportContainer {
-        height: clamp(230px, calc(100vh - 320px), 380px) !important;
       }
     }
     @media (max-height: 720px) {
       #view-client-home p#i18n-simplSubtitle {
         display: none !important;
       }
-      #videoViewportContainer {
-        height: clamp(200px, calc(100vh - 250px), 320px) !important;
-      }
     }
     html.light #packlinkBox3dMount {
       background-color: #F4F5F7 !important;
-    }
-
-    /* LIGHT MODE VIDEO INVERSION (BLACK ON WHITE/PLATINUM) */
-    html.light #videoViewportContainer {
-      background-color: #FFFFFF !important;
-    }
-    html.light #videoStage2 > div:first-child {
-      background-color: #FFFFFF !important;
-    }
-    html.light #videoStage2 > div:first-child > div:first-child {
-      background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.03) 0%, rgba(244,245,247,0.85) 55%, #F4F5F7 100%) !important;
-    }
-    html.light #videoViewportContainer .text-cyan-400,
-    html.light #videoViewportContainer .text-cyan-300,
-    html.light #videoViewportContainer .text-emerald-400,
-    html.light #videoViewportContainer .text-emerald-300,
-    html.light #videoViewportContainer .text-amber-400,
-    html.light #videoViewportContainer .text-purple-400 {
-      color: #000000 !important;
-    }
-    html.light #videoViewportContainer .bg-cyan-400,
-    html.light #videoViewportContainer .bg-cyan-500,
-    html.light #videoViewportContainer .bg-emerald-400,
-    html.light #videoViewportContainer .bg-emerald-500 {
-      background-color: #000000 !important;
-    }
-    html.light #videoViewportContainer [class*="bg-cyan-500/"],
-    html.light #videoViewportContainer [class*="bg-cyan-400/"],
-    html.light #videoViewportContainer [class*="bg-emerald-500/"],
-    html.light #videoViewportContainer [class*="bg-emerald-400/"] {
-      background-color: rgba(0, 0, 0, 0.06) !important;
-    }
-    html.light #videoViewportContainer [class*="border-cyan-"],
-    html.light #videoViewportContainer [class*="border-emerald-"] {
-      border-color: rgba(0, 0, 0, 0.25) !important;
-    }
-    html.light #videoViewportContainer #remotionPromptCursor {
-      background-color: #000000 !important;
-      box-shadow: 0 0 4px rgba(0, 0, 0, 0.4) !important;
-    }
-    html.light #videoViewportContainer #remotionStage1ProgressBar {
-      background: #000000 !important;
-      box-shadow: 0 0 4px rgba(0, 0, 0, 0.3) !important;
-    }
-    html.light #videoViewportContainer #remotionPayoutBadge {
-      background: #EBEDF0 !important;
-      border-color: rgba(15, 23, 42, 0.15) !important;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
-    }
-    html.light #videoViewportContainer .p-3.rounded-xl.bg-\[\#09090D\],
-    html.light #videoViewportContainer .md\:col-span-5.p-3.rounded-xl.bg-\[\#09090D\],
-    html.light #videoViewportContainer #remotionSpecBadge1,
-    html.light #videoViewportContainer #remotionSpecBadge2,
-    html.light #videoViewportContainer #remotionSpecBadge3,
-    html.light #videoViewportContainer #remotionSpecBadge4,
-    html.light #videoViewportContainer #remotionChatMessage1,
-    html.light #videoViewportContainer #remotionChatMessage2,
-    html.light #videoViewportContainer #remotionQcCard1,
-    html.light #videoViewportContainer #remotionQcCard2,
-    html.light #videoViewportContainer #remotionQcCard3,
-    html.light #videoViewportContainer .p-2\.5.rounded-xl.bg-\[\#08080B\],
-    html.light #videoViewportContainer .p-3.sm\:p-3\.5.rounded-xl.bg-\[\#0A0A0E\],
-    html.light #videoViewportContainer .p-2\.5.rounded-xl.bg-\[\#08080C\],
-    html.light #videoViewportContainer .p-2\.5.sm\:p-3.rounded-xl.bg-\[\#09090D\],
-    html.light #videoViewportContainer .p-2.rounded-xl.bg-\[\#060608\],
-    html.light #videoViewportContainer .h-24.rounded-lg,
-    html.light #videoViewportContainer .h-20.rounded-lg {
-      background: #EBEDF0 !important;
-      background-color: #EBEDF0 !important;
-      border-color: rgba(15, 23, 42, 0.15) !important;
-      color: #0F172A !important;
-    }
-    html.light #videoViewportContainer .text-white {
-      color: #000000 !important;
-    }
-    html.light #videoViewportContainer .text-zinc-100,
-    html.light #videoViewportContainer .text-zinc-200,
-    html.light #videoViewportContainer .text-zinc-300 {
-      color: #1E293B !important;
-    }
-    html.light #videoViewportContainer .text-zinc-400,
-    html.light #videoViewportContainer .text-zinc-500 {
-      color: #475569 !important;
-    }
-    html.light #videoViewportContainer .border-white\/\[0\.08\],
-    html.light #videoViewportContainer .border-white\/\[0\.12\],
-    html.light #videoViewportContainer .border-white\/\[0\.1\],
-    html.light #videoViewportContainer .border-white\/\[0\.06\] {
-      border-color: rgba(15, 23, 42, 0.15) !important;
-    }
-    html.light #recordlyVirtualCursor path {
-      fill: #000000 !important;
-      stroke: #FFFFFF !important;
-    }
-    html.light #recordlyCursorLayer .bg-black\/75 {
-      background-color: rgba(244, 245, 247, 0.88) !important;
-      border-color: rgba(15, 23, 42, 0.20) !important;
-      color: #0F172A !important;
     }
     html.light #recordlyCursorLayer .text-white {
       color: #000000 !important;
@@ -3132,81 +3227,23 @@
         color: #374151 !important;
       }
 
-      /* Finestra software video perfettamente allineata ai bordi */
-      #heroSoftwareWindow {
+      /* Illustrazioni visive 4 passaggi perfettamente adattate su mobile */
+      #heroProcessIllustrations {
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
-        height: auto !important;
-        margin: 0 auto !important;
-        border-radius: 14px !important;
-        overflow: hidden !important;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        margin: 0 auto 14px auto !important;
+        padding: 18px 12px !important;
+        border-radius: 16px !important;
       }
-
-      /* Barra superiore HUD ridimensionata */
-      #heroSoftwareWindow > div:first-child {
-        height: 25px !important;
-        padding: 3px 8px !important;
-        background: #0F0F14 !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        overflow: hidden !important;
-        flex-shrink: 0 !important;
+      #heroProcessIllustrations .pf-illus-head {
+        margin-bottom: 18px !important;
       }
-      #heroSoftwareWindow .w-2\.5 {
-        width: 6.5px !important;
-        height: 6.5px !important;
+      #heroProcessIllustrations .pf-step-ttl {
+        font-size: 14px !important;
       }
-      #vHudTitle {
-        font-size: 9.5px !important;
-        letter-spacing: -0.01em !important;
-      }
-      .pipeline-live-pill {
-        padding: 2px 5px !important;
-        font-size: 7.5px !important;
-      }
-      .pipeline-live-pill .w-1\.5 {
-        width: 4px !important;
-        height: 4px !important;
-      }
-
-      /* Viewport Video responsive dinamico: scala perfetta a filo con i bordi */
-      #videoViewportContainer {
-        width: 100% !important;
-        max-width: 100% !important;
-        box-sizing: border-box !important;
-        height: var(--mobile-video-h, 175px) !important;
-        position: relative !important;
-        overflow: hidden !important;
-        background: #060609 !important;
-        flex-shrink: 0 !important;
-      }
-
-      #mobileVideoScaler {
-        width: 710px !important;
-        height: 355px !important;
-        transform: scale(var(--mobile-video-scale, 0.46)) !important;
-        transform-origin: top left !important;
-        position: absolute !important;
-        top: 0 !important;
-        left: 0 !important;
-      }
-      #mobileVideoScaler .video-stage {
-        width: 710px !important;
-        height: 355px !important;
-      }
-      #mobileVideoScaler .grid.md\:grid-cols-12 {
-        display: grid !important;
-        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-      }
-      #mobileVideoScaler .md\:col-span-7 {
-        grid-column: span 7 / span 7 !important;
-      }
-      #mobileVideoScaler .md\:col-span-5 {
-        grid-column: span 5 / span 5 !important;
+      #heroProcessIllustrations .pf-step-dsc {
+        font-size: 12px !important;
       }
 
       /* Pillola Bianca rimossa su richiesta esplicita */
@@ -3295,37 +3332,53 @@
       #i18n-simplPillCaption {
         display: none !important;
       }
-      #videoViewportContainer {
-        height: 165px !important;
-        max-height: 44vh !important;
+      #heroProcessIllustrations {
+        padding: 10px 12px !important;
       }
-      #videoPlayerCard {
-        max-width: 490px !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
+      #heroProcessIllustrations .pf-illus-head {
+        margin-bottom: 10px !important;
       }
-      .video-stage {
-        padding: 4px 10px !important;
+      #heroProcessIllustrations .pf-illus-title {
+        font-size: 14px !important;
       }
-      .video-stage h2, .video-stage h3 {
+      #heroProcessIllustrations .pf-illus-sub {
+        font-size: 10px !important;
+        margin-top: 2px !important;
+      }
+      #heroProcessIllustrations .pf-illus-steps {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+      }
+      #heroProcessIllustrations .pf-illus-steps > li {
+        padding-left: 0 !important;
+        padding-top: 28px !important;
+      }
+      #heroProcessIllustrations .pf-step-node {
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: 22px !important;
+        height: 22px !important;
+        font-size: 9px !important;
+      }
+      #heroProcessIllustrations .pf-step-conn {
+        left: calc(50% + 12px) !important;
+        top: 10.5px !important;
+        height: 1px !important;
+        width: calc(100% - 16px) !important;
+      }
+      #heroProcessIllustrations .pf-step-card {
+        padding: 8px !important;
+        border-radius: 10px !important;
+      }
+      #heroProcessIllustrations .pf-step-art {
+        margin-bottom: 6px !important;
+      }
+      #heroProcessIllustrations .pf-step-ttl {
         font-size: 10.5px !important;
       }
-      .video-stage p {
-        font-size: 9.5px !important;
-        line-height: 1.2 !important;
-      }
-      #remotionPromptText {
-        font-size: 10px !important;
-      }
-      #remotionPromptCursor {
-        height: 10px !important;
-      }
-      .video-stage .grid {
-        gap: 4px !important;
-      }
-      #remotionSpecBadge1, #remotionSpecBadge2, #remotionSpecBadge3, #remotionSpecBadge4 {
-        padding: 2px 4px !important;
-        font-size: 8px !important;
+      #heroProcessIllustrations .pf-step-dsc {
+        font-size: 9px !important;
+        line-height: 1.25 !important;
       }
       #view-client-home .grid.grid-cols-1.sm\:grid-cols-3 {
         display: grid !important;
@@ -3742,14 +3795,6 @@
       }
     }
 
-        /* REMOVE VIDEO STAGE 2 (3D CAD METROLOGY STAGE COMPLETELY REMOVED) */
-    #videoStage2,
-    #videoTimelinePill_2 {
-      display: none !important;
-      visibility: hidden !important;
-      pointer-events: none !important;
-    }
-
     /* HIDE ESCROW EXPLAIN TEXT WALL */
     #i18n-escrowExplain {
       display: none !important;
@@ -3796,16 +3841,13 @@
 
   </style>
 <style id="desktop-scaling-style">
-    /* Desktop UI Scale: Rende gli elementi a schermo un pelo più grandi su PC (tranne il video) */
+    /* Desktop UI Scale: Rende gli elementi a schermo un pelo più grandi su PC */
     @media (min-width: 1024px) {
       html {
         font-size: 17.6px;
       }
-      #heroSoftwareWindow {
+      #heroProcessIllustrations {
         max-width: 1024px !important;
-      }
-      #videoViewportContainer {
-        height: 415px !important;
       }
     }
   </style>
@@ -4950,415 +4992,96 @@
       </div>
 
       <!-- ================================================================= -->
-      <!-- THE MASTERPIECE SCENIC LANDSCAPE CONTAINER (ALBERT BIERSTADT ART) -->
+      <!-- COME FUNZIONA PRINTFORGE · ILLUSTRAZIONI VISIVE (4 PASSAGGI)      -->
       <!-- ================================================================= -->
-      <!-- HERO VIDEO EXPERIENCE -->
-      <!-- ================================================================= -->
-      <div id="heroSoftwareWindow" class="relative z-10 max-w-5xl mx-auto rounded-2xl overflow-hidden border border-white/[0.14] bg-[#0A0A0E]/95 backdrop-blur-2xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.15),0_30px_70px_-15px_rgba(0,0,0,0.95)] flex flex-col w-full max-w-full min-w-0 my-3 sm:my-4">
-          
-          <!-- Top Window HUD Bar -->
-          <div class="flex items-center justify-between px-3.5 py-2 border-b border-white/[0.08] bg-[#0C0C12]/95 select-none min-w-0 gap-2">
-            <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 truncate">
-              <!-- Window Dots with Inset Specular Highlights -->
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56] shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.5)]"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E] shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.5)]"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-[#27C93F] shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.5)]"></span>
-              </div>
-              <div class="h-3.5 w-[1px] bg-white/10 shrink-0"></div>
-              <div class="flex items-center gap-2 min-w-0 truncate">
-                <span class="font-mono text-[10px] sm:text-[11px] text-zinc-200 font-bold tracking-tight truncate" id="vHudTitle">PrintForge · Flusso Operativo</span>
-                <span class="hidden md:inline text-[9px] px-2 py-0.5 rounded-full bg-white/[0.07] border border-white/[0.08] text-zinc-300 font-mono tracking-wide shrink-0" id="vHudSubtitle">MODELLO CAD</span>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-1.5 sm:gap-2 select-none shrink-0 pointer-events-auto">
-              <!-- Non-Interactive Pipeline Indicator -->
-              <div class="pipeline-live-pill flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-[8px] sm:text-[9px] font-mono text-cyan-400 font-bold tracking-wider shadow-[0_0_15px_rgba(6,182,212,0.25)]">
-                <span class="relative flex h-1.5 w-1.5">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-cyan-500"></span>
+      <section id="heroProcessIllustrations" class="pf-illus-shell" aria-labelledby="i18n-processTitle">
+        <div class="pf-illus-grid" aria-hidden="true"></div>
+        <div class="pf-illus-wrap">
+          <div class="pf-illus-head">
+            <h3 class="pf-illus-title" id="i18n-processTitle">Come funziona PrintForge</h3>
+            <div class="pf-illus-sub" id="i18n-processSubtitle">Dalla quotazione alla consegna in 4 semplici passaggi, in totale sicurezza.</div>
+          </div>
+          <ol id="pfProcessSteps" class="pf-illus-steps">
+            <li data-step="0" data-s="active">
+              <span class="pf-step-node" aria-hidden="true">01</span>
+              <span class="pf-step-conn" aria-hidden="true"><span class="pf-step-fill"></span></span>
+              <button type="button" class="pf-step-card" aria-current="step">
+                <span class="pf-step-art">
+                  <svg viewBox="0 0 240 160" width="100%" height="auto" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="62" y="28" width="64" height="84" rx="6" />
+                    <path data-anim="line1" pathLength="1" d="M76 52H112" stroke-dasharray="1 2" stroke-dashoffset="0" />
+                    <path data-anim="line2" pathLength="1" d="M76 68H100" stroke-dasharray="1 2" stroke-dashoffset="0" />
+                    <path d="M150 96V120H198V96" />
+                    <g data-anim="drop" opacity="0.85"><rect x="162" y="36" width="24" height="30" rx="3" style="fill: var(--pf-illus-bg, #09090b);" /></g>
+                    <circle data-anim="pulse" cx="126" cy="112" r="10" opacity="0" />
+                    <circle cx="126" cy="112" r="10" style="fill: var(--pf-illus-bg, #09090b);" />
+                    <path d="M121 112H131M126 107V117" />
+                  </svg>
                 </span>
-                <span id="videoLiveStreamBadge" class="hidden xs:inline">60 FPS 4K · Processo Diretto</span>
-                <span class="xs:hidden">60 FPS</span>
-              </div>
-              <!-- Play / Pause Interactive Button -->
-              <button type="button" id="btnVideoTogglePlay" onclick="RemotionVideoEngine.togglePlay()" class="pointer-events-auto flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white font-mono text-[8.5px] sm:text-[9px] font-bold cursor-pointer transition active:scale-95 shadow-sm">
-                <i data-lucide="pause" class="w-3 h-3 text-white"></i>
-                <span class="font-mono font-bold text-white">PAUSA</span>
+                <span class="pf-step-ttl">#1. Crea una richiesta</span>
+                <span class="pf-step-dsc">Inizia un nuovo progetto descrivendo i requisiti, caricando i file di riferimento e specificando i materiali desiderati.</span>
               </button>
-            </div>
-          </div>
-
-          <!-- Stage Timeline Bar (Nascosto su richiesta utente per mostrare solo il video) -->
-          <div class="hidden" id="videoTimelineBar" style="display: none !important;">
-            <div class="flex items-center gap-1.5 shrink-0 select-none min-w-0" id="videoTimelinePillsContainer">
-              <div id="videoTimelinePill_1" onclick="RemotionVideoEngine.jumpToScene(1)" class="px-2 py-0.5 rounded-lg font-mono text-[9px] sm:text-[10px] font-bold transition-all duration-300 bg-white text-black shadow-[0_0_18px_rgba(255,255,255,0.3)] scale-[1.02] flex items-center gap-1 border border-white cursor-pointer hover:opacity-90">
-                <span class="w-1.5 h-1.5 rounded-full bg-black"></span>
-                <span id="pillTitle_1">1. Configurazione &amp; Infill</span>
-              </div>
-              <div id="videoTimelinePill_3" onclick="RemotionVideoEngine.jumpToScene(3)" class="px-2 py-0.5 rounded-lg font-mono text-[9px] sm:text-[10px] text-zinc-400 transition-all duration-300 bg-white/[0.03] border border-white/[0.06] flex items-center gap-1 cursor-pointer hover:border-white/30 hover:text-white">
-                <span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
-                <span id="pillTitle_3">2. Instant Quoting</span>
-              </div>
-              <div id="videoTimelinePill_4" onclick="RemotionVideoEngine.jumpToScene(4)" class="px-2 py-0.5 rounded-lg font-mono text-[9px] sm:text-[10px] text-zinc-400 transition-all duration-300 bg-white/[0.03] border border-white/[0.06] flex items-center gap-1 cursor-pointer hover:border-white/30 hover:text-white">
-                <span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
-                <span id="pillTitle_4">3. Trattativa 1-1</span>
-              </div>
-              <div id="videoTimelinePill_5" onclick="RemotionVideoEngine.jumpToScene(5)" class="px-2 py-0.5 rounded-lg font-mono text-[9px] sm:text-[10px] text-zinc-400 transition-all duration-300 bg-white/[0.03] border border-white/[0.06] flex items-center gap-1 cursor-pointer hover:border-white/30 hover:text-white">
-                <span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
-                <span id="pillTitle_5">4. Workstation Attività</span>
-              </div>
-              <div id="videoTimelinePill_6" onclick="RemotionVideoEngine.jumpToScene(6)" class="px-2 py-0.5 rounded-lg font-mono text-[9px] sm:text-[10px] text-zinc-400 transition-all duration-300 bg-white/[0.03] border border-white/[0.06] flex items-center gap-1 cursor-pointer hover:border-white/30 hover:text-white">
-                <span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
-                <span id="pillTitle_6">5. Collaudo &amp; Svincolo</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 text-[10px] font-mono text-zinc-400 shrink-0">
-              <span id="videoPlaybackTimecode" class="text-zinc-300 font-bold tabular-nums font-mono tracking-tight">00:00 / 00:24</span>
-            </div>
-          </div>
-
-          <!-- Video Viewport & Playback Stage (Pure Autonomous Viewable Video Showcase - Zero Interaction) -->
-          <div class="relative w-full h-[370px] sm:h-[400px] md:h-[415px] overflow-hidden rounded-xl bg-[#060608] flex items-center justify-center select-none shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08),0_20px_50px_-10px_rgba(0,0,0,0.9)] transition-[box-shadow] duration-500 cursor-default" id="videoViewportContainer" onclick="if (typeof RemotionVideoEngine !== 'undefined' && !RemotionVideoEngine.isPlaying) RemotionVideoEngine.play()">
-            <div id="mobileVideoScaler" class="w-full h-full relative">
-
-            <!-- RECORDLY VIRTUAL CURSOR LAYER (CLEAN, NO BLUE SQUARE, NO CLICK RIPPLES) -->
-            <div id="recordlyCursorLayer" class="absolute inset-0 pointer-events-none z-50 overflow-hidden select-none">
-              <!-- Virtual Vector Cursor with Dynamic Velocity Tilt & Organic Inertia -->
-              <div id="recordlyVirtualCursor" class="absolute top-0 left-0 pointer-events-none will-change-transform flex items-start -translate-x-1.5 -translate-y-1.5 transition-transform duration-75">
-                <svg class="w-5 h-5 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] filter" viewBox="0 0 24 24" fill="none">
-                  <path d="M4 3L11 20L14 13L21 10L4 3Z" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" stroke-linejoin="round"/>
-                </svg>
-              </div>
-            </div>
-
-            <!-- STAGE 1: PROMPT IA & PARAMETRI CAD (Remotion Scene 1) -->
-            <div id="videoStage1" class="video-stage absolute inset-0 p-3.5 sm:p-5 flex flex-col justify-between origin-center will-change-transform" style="opacity: 1; transform: translate3d(0, 0, 0); will-change: opacity, transform;">
-              <div class="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white text-black shadow-sm" id="vStage1Badge">FASE 1/5</span>
-                  <span class="text-xs font-mono text-zinc-200 font-bold uppercase tracking-wider" id="vStage1Title">Configurazione Rapida &amp; Specifiche Tecniche</span>
-                </div>
-                <span class="text-[10px] font-mono text-emerald-400 font-bold tracking-tight bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full shadow-[0_0_10px_rgba(16,185,129,0.15)]" id="vStage1Status">✓ WATERTIGHT SPEC LOCKED</span>
-              </div>
-
-              <!-- Main Stage 1 Content: Prompt Interface Simulation -->
-              <div class="grid md:grid-cols-12 gap-3.5 items-center my-auto">
-                <div class="md:col-span-7 space-y-2 text-left">
-                  <div class="flex items-center justify-between">
-                    <label class="text-[10px] sm:text-[11px] font-mono text-zinc-400 uppercase tracking-wider block" id="vStage1PromptLabel">Specifiche e Parametri Inseriti dal Cliente:</label>
-                    <span class="text-[9px] font-mono text-zinc-500">Prompt AI to CAD Solido</span>
-                  </div>
-                  <div class="p-3 rounded-xl bg-[#09090D] border border-white/[0.12] text-xs text-white font-sans flex items-start gap-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_4px_24px_rgba(0,0,0,0.6)] min-h-[58px]">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
-                    <p class="leading-relaxed">
-                      <span id="remotionPromptText" class="text-zinc-100">"Flangia di raccordo meccanico con fori di montaggio per vite M8 e alleggerimenti di massa."</span>
-                      <span id="remotionPromptCursor" class="inline-block w-1.5 h-3.5 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] ml-1 align-middle"></span>
-                    </p>
-                  </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono text-xs pt-0.5">
-                    <div id="remotionSpecBadge1" class="p-2 rounded-xl bg-[#0E0E14] border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]" style="will-change: opacity, transform;">
-                      <span class="text-[9px] text-zinc-400 block uppercase tracking-wider" id="vSpecLabel1">Materiale</span>
-                      <span class="text-white font-bold tabular-nums">PETG Tecnico</span>
-                    </div>
-                    <div id="remotionSpecBadge2" class="p-2 rounded-xl bg-[#0E0E14] border border-emerald-500/35 shadow-[0_0_15px_rgba(16,185,129,0.15)]" style="will-change: opacity, transform;">
-                      <span class="text-[9px] text-emerald-400 block uppercase tracking-wider font-bold" id="vSpecLabel2">Infill</span>
-                      <span class="text-emerald-300 font-bold tabular-nums">50% Gyroid</span>
-                    </div>
-                    <div id="remotionSpecBadge3" class="p-2 rounded-xl bg-[#0E0E14] border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]" style="will-change: opacity, transform;">
-                      <span class="text-[9px] text-zinc-400 block uppercase tracking-wider" id="vSpecLabel3">Dimensioni</span>
-                      <span class="text-white font-bold tabular-nums">80×60×25 mm</span>
-                    </div>
-                    <div id="remotionSpecBadge4" class="p-2 rounded-xl bg-[#0E0E14] border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]" style="will-change: opacity, transform;">
-                      <span class="text-[9px] text-zinc-400 block uppercase tracking-wider" id="vSpecLabel4">Tolleranza</span>
-                      <span class="text-emerald-400 font-bold tabular-nums">±0.05 mm</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="md:col-span-5 p-3 rounded-xl bg-[#09090D] border border-white/[0.12] text-left space-y-2 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
-                  <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-mono">
-                    <span class="text-zinc-400" id="vStage1CadLabel">File CAD Generato:</span>
-                    <span class="text-white font-bold flex items-center gap-1.5 truncate">
-                      <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-                      ingranaggio_planetario.stl
-                    </span>
-                  </div>
-                  <div class="h-24 rounded-lg bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.1)_0%,rgba(6,6,10,0.95)_70%)] border border-white/[0.08] flex flex-col items-center justify-center p-2.5 text-center space-y-1.5 relative overflow-hidden shadow-inner">
-                    <i data-lucide="cog" id="remotionStage1Cog" class="w-7 h-7 text-zinc-100"></i>
-                    <span class="text-[9px] sm:text-[10px] font-mono text-zinc-400" id="vStage1MeshStatus">Mesh geometrica in 1.4s</span>
-                    <div class="w-32 h-1.5 bg-white/[0.08] rounded-full overflow-hidden mt-0.5">
-                      <div id="remotionStage1ProgressBar" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 shadow-[0_0_10px_rgba(16,185,129,0.5)] rounded-full" style="width: 100%;"></div>
-                    </div>
-                  </div>
-                  <div class="text-[9px] sm:text-[10px] font-mono text-emerald-400 flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
-                    <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span id="vStage1ManifoldStatus">Analisi: 0 falle manifold, 100% chiusa.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- STAGE 2: 3D CAD METROLOGIA (Remotion Scene 2) -->
-            <div id="videoStage2" class="video-stage absolute inset-0 overflow-hidden select-none" style="opacity: 0; visibility: hidden; will-change: opacity, transform;">
-              
-              <!-- Subtle Background Lighting -->
-              <div class="absolute inset-0 pointer-events-none overflow-hidden bg-[#06070A]">
-                <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(14,165,233,0.06)_0%,rgba(6,7,10,0.85)_55%,#050608_100%)]"></div>
-                <div class="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-[340px] h-[160px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.3)_55%,transparent_75%)]"></div>
-              </div>
-
-              <!-- Three.js Canvas Container (Pure Pristine 3D Model View) -->
-              <div id="videoStageThreeMount" class="absolute inset-0 w-full h-full cursor-default z-10 pointer-events-none"></div>
-
-            </div>
-            <!-- STAGE 3: ALGORITMO INSTANT QUOTING (Remotion Scene 3) -->
-            <div id="videoStage3" class="video-stage absolute inset-0 p-3.5 sm:p-5 flex flex-col justify-between" style="opacity: 0; visibility: hidden; will-change: opacity, transform;">
-              <div class="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white text-black shadow-sm" id="vStage3Badge">FASE 2/5</span>
-                  <span class="text-xs font-mono text-zinc-200 font-bold uppercase tracking-wider" id="vStage3Title">Calcolo Matematico del Prezzo Istantaneo</span>
-                </div>
-                <span class="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full shadow-[0_0_10px_rgba(16,185,129,0.15)]" id="vStage3Status">Istantaneo · Nessuna attesa</span>
-              </div>
-
-              <!-- Main Stage 3 Content: Instant Quoting Table -->
-              <div class="max-w-3xl mx-auto w-full space-y-2.5 my-auto">
-                <div class="p-3.5 sm:p-4 rounded-xl bg-gradient-to-b from-[#0F0F16] to-[#0A0A0E] border border-white/[0.12] space-y-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08),0_20px_50px_rgba(0,0,0,0.8)]">
-                  <div class="flex items-center justify-between text-[11px] font-mono border-b border-white/[0.08] pb-2">
-                    <span class="text-zinc-400 flex items-center gap-1.5" id="vStage3AlgoLabel">
-                      <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-                      ALGORITMO GEOMETRICO CAD
-                    </span>
-                    <span class="text-zinc-200 font-bold tabular-nums" id="vStage3DensityLabel">DENSITÀ: 1.25 g/cm³</span>
-                  </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center font-mono">
-                    <div class="p-2.5 rounded-xl bg-[#08080B] border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                      <span class="text-[9px] text-zinc-400 uppercase tracking-wider block" id="vStage3BboxLabel">Bounding Box</span>
-                      <span class="text-xs sm:text-sm font-bold text-white tabular-nums mt-0.5">85×85×42 mm</span>
-                    </div>
-                    <div class="p-2.5 rounded-xl bg-[#08080B] border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                      <span class="text-[9px] text-zinc-400 uppercase tracking-wider block" id="vStage3VolWeightLabel">Volume & Peso</span>
-                      <span class="text-xs sm:text-sm font-bold text-white tabular-nums mt-0.5" id="remotionQuotingWeight">92.4 cm³ • 115 g</span>
-                    </div>
-                    <div class="p-2.5 rounded-xl bg-[#08080B] border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                      <span class="text-[9px] text-zinc-400 uppercase tracking-wider block" id="vStage3HoursLabel">Tempo Macchina</span>
-                      <span class="text-xs sm:text-sm font-bold text-white tabular-nums mt-0.5" id="remotionQuotingHours">~3.5 ore</span>
-                    </div>
-                    <div class="p-2.5 rounded-xl bg-gradient-to-b from-[#132219] to-[#0C1510] border border-emerald-500/40 shadow-[0_0_25px_rgba(16,185,129,0.15),inset_0_1px_0_0_rgba(255,255,255,0.1)]">
-                      <span class="text-[9px] text-emerald-400 uppercase tracking-wider block font-bold" id="vStage3PriceLabel">Prezzo</span>
-                      <span class="text-sm sm:text-base font-black text-emerald-300 tabular-nums mt-0.5" id="remotionQuotingPrice">&euro; 48,00</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="p-2.5 sm:p-3 rounded-xl bg-[#09090D] border border-white/[0.08] text-xs text-zinc-400 space-y-1 shadow-sm">
-                  <div class="flex items-center gap-2 text-white font-semibold">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
-                    <span id="vStage3TransparencyHead">Trasparenza Totale dei Costi di Manifattura</span>
-                  </div>
-                  <p class="text-[10px] sm:text-[11px] font-sans text-zinc-300" id="vStage3TransparencyDesc">
-                    Prezzo calcolato sull'effettivo volume polimerico e tempo mandrino. Nessuna stima arbitraria da intermediari.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <!-- STAGE 4: CHAT TRATTATIVA 1-ON-1 MAKER KOWALSKI (Remotion Scene 4) -->
-            <div id="videoStage4" class="video-stage absolute inset-0 p-3 sm:p-4 flex flex-col justify-between" style="opacity: 0; visibility: hidden; will-change: opacity, transform;">
-              <div class="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white text-black shadow-sm" id="vStage4Badge">FASE 3/5</span>
-                  <span class="text-xs font-mono text-zinc-200 font-bold uppercase tracking-wider" id="vStage4Title">Trattativa 1-on-1 Maker Kowalski</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-[9px] sm:text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 shadow-sm" id="vStage4Status">OFFICINA ACCREDITATA</span>
-                </div>
-              </div>
-
-              <!-- Deal Chat Feed Simulation -->
-              <div class="max-w-2xl mx-auto w-full space-y-2 my-auto text-left">
-                <!-- Buyer Message -->
-                <div id="remotionChatMessage1" class="flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl bg-[#0E0E14] border border-white/[0.1] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]" style="will-change: opacity, transform;">
-                  <div class="w-5 h-5 rounded-full bg-white text-black flex items-center justify-center font-bold text-[9px] shrink-0 shadow-sm">M</div>
-                  <div class="space-y-0.5 flex-1">
-                    <div class="flex items-center justify-between">
-                      <span class="text-[10px] sm:text-[11px] font-bold text-white" id="vChatBuyerName">Matteo (Cliente)</span>
-                      <span class="text-[9px] font-mono text-zinc-400 tabular-nums">10:14</span>
-                    </div>
-                    <p class="text-[11px] text-zinc-300 font-sans leading-relaxed" id="vChatBuyerMsg">
-                      "Salve, confermo l'ordine dell'ingranaggio a €48. È indispensabile rispettare la tolleranza stretta ±0.05 mm sul foro centrale da 12mm per montaggio cuscinetto."
-                    </p>
-                  </div>
-                </div>
-
-                <!-- Maker Kowalski Message -->
-                <div id="remotionChatMessage2" class="flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl bg-gradient-to-r from-[#0E1512] to-[#0F1018] border border-emerald-500/30 shadow-[0_0_25px_rgba(16,185,129,0.08),inset_0_1px_0_0_rgba(255,255,255,0.06)]" style="will-change: opacity, transform;">
-                  <div class="w-5 h-5 rounded-full bg-emerald-500 text-black flex items-center justify-center font-bold text-[9px] shrink-0 shadow-sm">K</div>
-                  <div class="space-y-0.5 flex-1">
-                    <div class="flex items-center justify-between">
-                      <span class="text-[10px] sm:text-[11px] font-bold text-emerald-400 flex items-center gap-1.5" id="vChatMakerName">
-                        Officina Meccanica Kowalski (Maker)
-                        <span class="text-[9px] text-amber-400 font-mono">★ 4.98</span>
-                      </span>
-                      <span class="text-[9px] font-mono text-zinc-400 tabular-nums">10:15</span>
-                    </div>
-                    <p class="text-[11px] text-zinc-300 font-sans leading-relaxed" id="vChatMakerMsg">
-                      "Accettato! Macchina Bambu Lab X1-Carbon su PETG Tecnico layer 0.16mm. Eseguiremo il collaudo con calibro centesimale Mitutoyo prima della spedizione 48h."
-                    </p>
-                  </div>
-                </div>
-
-                <!-- Agreement Checklist Locked -->
-                <div class="p-2.5 rounded-xl bg-[#08080C] border border-white/[0.08] grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[9px] sm:text-[10px] font-mono tracking-tight shadow-sm">
-                  <span id="remotionCheckItem1" class="text-zinc-500 flex items-center gap-1 transition-colors duration-200">✓ 1. STL Watertight</span>
-                  <span id="remotionCheckItem2" class="text-zinc-500 flex items-center gap-1 transition-colors duration-200">✓ 2. Toll. ±0.05mm</span>
-                  <span id="remotionCheckItem3" class="text-zinc-500 flex items-center gap-1 transition-colors duration-200">✓ 3. Orient. 45°</span>
-                  <span id="remotionCheckItem4" class="text-zinc-500 flex items-center gap-1 transition-colors duration-200">✓ 4. Spedizione 48h</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- STAGE 5: WORKSTATION ATTIVITÀ & PREPARAZIONE PACCO (Remotion Scene 5) -->
-            <div id="videoStage5" class="video-stage absolute inset-0 p-3 sm:p-4 flex flex-col justify-between" style="opacity: 0; visibility: hidden; will-change: opacity, transform;">
-              <div class="flex items-center justify-between border-b border-white/[0.08] pb-2 shrink-0">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white text-black shadow-sm" id="vStage5Badge">FASE 4/5</span>
-                  <span class="text-xs font-mono text-zinc-200 font-bold uppercase tracking-wider" id="vStage5Title">Workstation Attività &amp; Cartiglio Commessa</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-[9px] sm:text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 shadow-sm flex items-center gap-1.5" id="vStage5Status">
-                    Solo Creator (Step 1-4)
-                  </span>
-                </div>
-              </div>
-
-              <!-- Main Workstation View Simulation -->
-              <div class="max-w-2xl mx-auto w-full my-auto space-y-2 text-left">
-                <!-- Cartiglio Locked Strip -->
-                <div class="p-3 rounded-xl bg-[#0A0A0E] border border-white/[0.1] shadow-sm flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div id="remotionEscrowShield" class="w-9 h-9 rounded-xl bg-[#12141C] border border-cyan-500/40 text-cyan-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(6,182,212,0.2)]">
-                      <i data-lucide="layers" class="w-4 h-4 text-cyan-400"></i>
-                    </div>
-                    <div class="min-w-0 space-y-0.5">
-                      <div class="text-[10px] sm:text-[11px] font-mono text-white font-bold uppercase tracking-wider flex items-center gap-1.5 truncate">
-                        <span id="vStage5CartiglioTitle">Cartiglio Commessa #PF-8921</span>
-                        <span class="text-[8px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">50% Infill</span>
-                      </div>
-                      <div class="text-[9px] font-mono text-zinc-400 truncate" id="vStage5Specs">
-                        PETG Tecnico • 80×60×25 mm • Tolleranza ±0.05 mm • Accettata
-                      </div>
-                    </div>
-                  </div>
-                  <div class="text-right shrink-0">
-                    <span class="text-[8px] font-mono text-zinc-400 uppercase tracking-wider block" id="vStage5HeldLabel">Importo Bloccato</span>
-                    <span class="text-base sm:text-lg font-mono font-black text-emerald-400 tabular-nums">&euro; 48,00</span>
-                  </div>
-                </div>
-
-                <!-- 4 Step Pipeline Simulation -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-center">
-                  <div class="p-2 rounded-xl bg-[#08080B] border border-emerald-500/30">
-                    <span class="text-[8px] text-zinc-500 uppercase block">Step 1</span>
-                    <span class="text-[9px] font-bold text-emerald-400 flex items-center justify-center gap-1 mt-0.5" id="vStage5Step1">✓ Stampa OK</span>
-                  </div>
-                  <div class="p-2 rounded-xl bg-[#08080B] border border-emerald-500/30">
-                    <span class="text-[8px] text-zinc-500 uppercase block">Step 2</span>
-                    <span class="text-[9px] font-bold text-emerald-400 flex items-center justify-center gap-1 mt-0.5" id="vStage5Step2">✓ 2 Foto Calibro</span>
-                  </div>
-                  <div class="p-2 rounded-xl bg-[#08080B] border border-emerald-500/30">
-                    <span class="text-[8px] text-zinc-500 uppercase block">Step 3</span>
-                    <span class="text-[9px] font-bold text-emerald-400 flex items-center justify-center gap-1 mt-0.5" id="vStage5Step3">✓ 1 Foto Pacco</span>
-                  </div>
-                  <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.15)]">
-                    <span class="text-[8px] text-emerald-400 uppercase font-bold block">Step 4: PDF</span>
-                    <span class="text-[9px] font-bold text-white flex items-center justify-center gap-1 mt-0.5" id="vStage5Step4">Scarica Etichetta</span>
-                  </div>
-                </div>
-
-                <!-- Safe Shipping Notice -->
-                <div class="p-2 rounded-xl bg-[#060608] border border-white/[0.06] flex items-center justify-between text-[9px] font-mono text-zinc-400">
-                  <div class="flex items-center gap-1.5 text-zinc-300">
-                    <i data-lucide="truck" class="w-3 h-3 text-cyan-400 shrink-0"></i>
-                    <span id="vStage5Notice">Etichetta prepagata Packlink PRO PDF: scarico abilitato solo dopo le 3 foto di collaudo</span>
-                  </div>
-                  <span class="text-emerald-400 font-semibold uppercase text-[8px]" id="vStage5Flow">Flusso Guidato</span>
-                </div>
-              </div>
-
-              <!-- Minimal Stage Footer Breadcrumb -->
-              <div class="pt-0.5 text-center shrink-0">
-                <span class="text-[9px] font-mono text-zinc-500 uppercase tracking-widest" id="vStage5Foot">
-                  La finestra attività rimane aperta solo durante la lavorazione e si chiude alla spedizione
+            </li>
+            <li data-step="1" data-s="idle">
+              <span class="pf-step-node" aria-hidden="true">02</span>
+              <span class="pf-step-conn" aria-hidden="true"><span class="pf-step-fill"></span></span>
+              <button type="button" class="pf-step-card">
+                <span class="pf-step-art">
+                  <svg viewBox="0 0 240 160" width="100%" height="auto" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M36 112V60H62V88H98V112Z" />
+                    <path data-anim="scan" d="M32 50V118" stroke-width="1.75" />
+                    <rect x="132" y="44" width="72" height="72" rx="6" />
+                    <path d="M146 62H178" opacity=".4" />
+                    <text x="146" y="88" font-size="18" fill="currentColor" stroke="none" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">&#8364;</text>
+                    <rect data-anim="bar" x="146" y="98" width="44" height="4" rx="2" fill="currentColor" stroke="none" transform="translate(146 100) scale(0.75 1) translate(-146 -100)" />
+                  </svg>
                 </span>
-              </div>
-            </div>
-
-            <!-- STAGE 6: COLLAUDO 3 FOTO CON CALIBRO & SVINCOLO (Remotion Scene 6) -->
-            <div id="videoStage6" class="video-stage absolute inset-0 p-3 sm:p-4 flex flex-col justify-between" style="opacity: 0; visibility: hidden; will-change: opacity, transform;">
-              <div class="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white text-black shadow-sm" id="vStage6Badge">FASE 5/5</span>
-                  <span class="text-xs font-mono text-zinc-200 font-bold uppercase tracking-wider" id="vStage6Title">Collaudo Quote &amp; Svincolo alla Consegna</span>
-                </div>
-                <span class="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full shadow-[0_0_10px_rgba(16,185,129,0.15)]" id="vStage6Status">Svincolo Automatico alla Scansione Corriere</span>
-              </div>
-
-              <!-- 3 Photo Caliper Inspection Gallery Simulation -->
-              <div class="max-w-3xl mx-auto w-full space-y-2.5 my-auto">
-                <div class="grid grid-cols-3 gap-2.5 text-left">
-                  <!-- Photo 1: Outer Diameter -->
-                  <div id="remotionQcCard1" class="p-2.5 rounded-xl bg-[#0A0A0E] border border-white/[0.12] space-y-1.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]" style="will-change: opacity, transform;">
-                    <div class="h-20 rounded-lg bg-[#050508] border border-white/[0.08] flex flex-col items-center justify-center p-1.5 text-center relative overflow-hidden shadow-inner">
-                      <div class="text-[8px] sm:text-[9px] font-mono text-zinc-400 uppercase tracking-wider" id="vQcLabel1">FOTO 1: ESTERNO</div>
-                      <div class="text-base sm:text-lg font-mono font-bold text-white mt-0.5 tabular-nums tracking-wider" id="remotionCaliper1">80.02 mm</div>
-                      <span class="text-[8px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold border border-emerald-500/30 mt-0.5" id="vQcBadge1">+0.02 mm OK</span>
-                    </div>
-                    <span class="text-[9px] font-mono text-zinc-400 block truncate" id="vQcSub1">Nominale 80.00mm</span>
-                  </div>
-
-                  <!-- Photo 2: Central Bore -->
-                  <div id="remotionQcCard2" class="p-2.5 rounded-xl bg-[#0A0A0E] border border-white/[0.12] space-y-1.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]" style="will-change: opacity, transform;">
-                    <div class="h-20 rounded-lg bg-[#050508] border border-white/[0.08] flex flex-col items-center justify-center p-1.5 text-center relative overflow-hidden shadow-inner">
-                      <div class="text-[8px] sm:text-[9px] font-mono text-zinc-400 uppercase tracking-wider" id="vQcLabel2">FOTO 2: FORO M8</div>
-                      <div class="text-base sm:text-lg font-mono font-bold text-white mt-0.5 tabular-nums tracking-wider" id="remotionCaliper2">8.01 mm</div>
-                      <span class="text-[8px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold border border-emerald-500/30 mt-0.5" id="vQcBadge2">+0.01 mm OK</span>
-                    </div>
-                    <span class="text-[9px] font-mono text-zinc-400 block truncate" id="vQcSub2">Tolleranza ±0.05mm</span>
-                  </div>
-
-                  <!-- Photo 3: Sealed Package -->
-                  <div id="remotionQcCard3" class="p-2.5 rounded-xl bg-[#0A0A0E] border border-white/[0.12] space-y-1.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]" style="will-change: opacity, transform;">
-                    <div class="h-20 rounded-lg bg-[#050508] border border-white/[0.08] flex flex-col items-center justify-center p-1.5 text-center relative overflow-hidden shadow-inner">
-                      <div class="text-[8px] sm:text-[9px] font-mono text-zinc-400 uppercase tracking-wider" id="vQcLabel3">FOTO 3: PACCO</div>
-                      <div class="text-xs sm:text-sm font-mono font-bold text-white mt-0.5" id="vQcVal3">Sigillato con Etichetta</div>
-                      <span class="text-[8px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold border border-emerald-500/30 mt-0.5" id="vQcBadge3">PRONTO PER RITIRO</span>
-                    </div>
-                    <span class="text-[9px] font-mono text-zinc-400 block truncate" id="vQcSub3">Spedizione Packlink PRO</span>
-                  </div>
-                </div>
-
-                <!-- Delivery Release Confirmation  -->
-                <div id="remotionPayoutBadge" class="p-2.5 sm:p-3 rounded-xl bg-gradient-to-r from-emerald-950/40 via-emerald-900/20 to-emerald-950/40 border border-emerald-500/35 text-center space-y-0.5 shadow-[0_0_30px_rgba(16,185,129,0.15),inset_0_1px_0_0_rgba(255,255,255,0.08)]" style="will-change: opacity, transform;">
-                  <div class="text-[11px] sm:text-xs font-mono font-bold text-emerald-400 flex items-center justify-center gap-1.5">
-                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-                    <span id="vPayoutTitle">Consegna Certificata dal Corriere · Fondi Svincolati</span>
-                  </div>
-                  <p class="text-[10px] sm:text-[11px] text-zinc-300 font-sans leading-tight" id="vPayoutDesc">
-                    Scansione avvenuta: pacco consegnato con successo al cliente. I fondi di &euro; 48,00 vengono svincolati automaticamente all'IBAN del Maker .
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            </div> <!-- /mobileVideoScaler -->
-          </div>
-
+                <span class="pf-step-ttl">#2. Quotazione immediata</span>
+                <span class="pf-step-dsc">Ricevi all&#39;istante un&#39;offerta accurata basata su volume, tolleranze e materiali selezionati.</span>
+              </button>
+            </li>
+            <li data-step="2" data-s="idle">
+              <span class="pf-step-node" aria-hidden="true">03</span>
+              <span class="pf-step-conn" aria-hidden="true"><span class="pf-step-fill"></span></span>
+              <button type="button" class="pf-step-card">
+                <span class="pf-step-art">
+                  <svg viewBox="0 0 240 160" width="100%" height="auto" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path data-anim="glow" d="M120 14L146 24V46C146 62 135 72 120 78C105 72 94 62 94 46V24Z" stroke-width="4" opacity="0.2" />
+                    <path d="M120 14L146 24V46C146 62 135 72 120 78C105 72 94 62 94 46V24Z" style="fill: var(--pf-illus-bg, #09090b);" />
+                    <rect x="111" y="42" width="18" height="14" rx="2" />
+                    <path d="M114 42V37a6 6 0 0 1 12 0V42" />
+                    <g data-anim="nozzle" transform="translate(16 0)"><path d="M98 96H110L104 110Z" /></g>
+                    <rect data-anim="build" x="108" y="124" width="24" height="16" rx="2" transform="translate(120 140) scale(1 0.68) translate(-120 -140)" />
+                    <path d="M70 144H170" />
+                  </svg>
+                </span>
+                <span class="pf-step-ttl">#3. Produzione &amp; Escrow</span>
+                <span class="pf-step-dsc">I fondi vengono custoditi in sicurezza su Stripe Escrow, mentre i Maker partner avviano la lavorazione.</span>
+              </button>
+            </li>
+            <li data-step="3" data-s="idle">
+              <span class="pf-step-node" aria-hidden="true">04</span>
+              <button type="button" class="pf-step-card">
+                <span class="pf-step-art">
+                  <svg viewBox="0 0 240 160" width="100%" height="auto" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <g data-anim="float">
+                      <path d="M64 28L94 44V78L64 94L34 78V44Z" style="fill: var(--pf-illus-bg, #09090b);" />
+                      <path d="M34 44L64 60L94 44M64 60V94" />
+                    </g>
+                    <path data-anim="march" d="M108 86H146" stroke-dasharray="3 3" opacity=".6" />
+                    <circle cx="172" cy="90" r="22" style="fill: var(--pf-illus-bg, #09090b);" />
+                    <circle data-anim="pulse" cx="172" cy="90" r="22" opacity="0" />
+                    <circle data-anim="ring" pathLength="1" cx="172" cy="90" r="22" transform="rotate(-90 172 90)" stroke-dasharray="1 2" stroke-dashoffset="0" />
+                    <path data-anim="tick" pathLength="1" d="M162 90l7 7l14-15" stroke-dasharray="1 2" stroke-dashoffset="0" />
+                  </svg>
+                </span>
+                <span class="pf-step-ttl">#4. Collaudo &amp; Spedizione</span>
+                <span class="pf-step-dsc">Ricevi la spedizione tracciata. Una volta confermata la qualit&#224;, i fondi vengono svincolati.</span>
+              </button>
+            </li>
+          </ol>
         </div>
+      </section>
 
       <!-- 3 Feature Columns Below Video Container (Ultra-Clean, Minimal on Mobile) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 max-w-5xl mx-auto pt-2">
@@ -17722,7 +17445,10 @@ END-ISO-10303-21;`;
         }
       }
 
-      // 8. Refresh the current scene badge in bottom player bar
+      // 8. Refresh process illustrations translations
+      if (typeof PrintForgeProcessEngine !== 'undefined' && PrintForgeProcessEngine.updateLanguage) {
+        PrintForgeProcessEngine.updateLanguage();
+      }
       if (typeof RemotionVideoEngine !== 'undefined' && RemotionVideoEngine.updateActiveStageIndicator) {
         RemotionVideoEngine.updateActiveStageIndicator(RemotionVideoEngine.currentFrame || 0);
       }
@@ -33972,1134 +33698,323 @@ function renderDealChat(rfpId) {
     }
 
     /* ========================================================================= */
-    /* REMOTION CORE MOTION ENGINE (60 FPS // MINIMAL TRANSITIONS // FRAME LOOP)  */
+    /* PRINTFORGE 4-STEP SVG ILLUSTRATIONS ENGINE (printforge-illustrations.tsx) */
     /* ========================================================================= */
-    const Remotion = {
-      interpolate(input, inputRange, outputRange, options = {}) {
-        const { extrapolateLeft = 'extend', extrapolateRight = 'extend', easing } = options;
-        if (inputRange.length < 2 || outputRange.length < 2) return outputRange[0];
+    let remotion3D = { initialized: false };
+    function initRemotion3D() {}
 
-        let i = 0;
-        while (i < inputRange.length - 2 && input > inputRange[i + 1]) {
-          i++;
+    const PrintForgeProcessEngine = (() => {
+      const STEP_DURATION_MS = 4800;
+      const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const seg = (p, a, b) => {
+        const t = clamp((p - a) / (b - a));
+        return t * t * (3 - 2 * t);
+      };
+      const wave = (p, cycles = 1) => 0.5 - 0.5 * Math.cos(p * Math.PI * 2 * cycles);
+      const frac = (v) => v - Math.floor(v);
+
+      const TRANSLATIONS = {
+        it: {
+          heading: 'Come funziona PrintForge',
+          subtitle: 'Dalla quotazione alla consegna in 4 semplici passaggi, in totale sicurezza.',
+          steps: [
+            { t: '#1. Crea una richiesta', d: 'Inizia un nuovo progetto descrivendo i requisiti, caricando i file di riferimento e specificando i materiali desiderati.' },
+            { t: '#2. Quotazione immediata', d: 'Ricevi all\u2019istante un\u2019offerta accurata basata su volume, tolleranze e materiali selezionati.' },
+            { t: '#3. Produzione & Escrow', d: 'I fondi vengono custoditi in sicurezza su Stripe Escrow, mentre i Maker partner avviano la lavorazione.' },
+            { t: '#4. Collaudo & Spedizione', d: 'Ricevi la spedizione tracciata. Una volta confermata la qualit\u00e0, i fondi vengono svincolati.' }
+          ]
+        },
+        en: {
+          heading: 'How PrintForge Works',
+          subtitle: 'From quote to delivery in 4 simple steps, in complete safety.',
+          steps: [
+            { t: '#1. Create a request', d: 'Start a new project by describing your requirements, uploading reference files, and specifying desired materials.' },
+            { t: '#2. Instant quote', d: 'Immediately receive an accurate offer based on part volume, tolerances, and selected materials.' },
+            { t: '#3. Production & Escrow', d: 'Funds are held safely in Stripe Escrow while certified partner Makers begin manufacturing.' },
+            { t: '#4. Inspection & Shipping', d: 'Receive tracked delivery. Once quality is confirmed, funds are automatically released.' }
+          ]
+        },
+        es: {
+          heading: 'C\u00f3mo funciona PrintForge',
+          subtitle: 'De la cotizaci\u00f3n a la entrega en 4 sencillos pasos, con total seguridad.',
+          steps: [
+            { t: '#1. Crea una solicitud', d: 'Inicia un nuevo proyecto describiendo requisitos, subiendo archivos de referencia y especificando los materiales.' },
+            { t: '#2. Cotizaci\u00f3n inmediata', d: 'Recibe al instante una oferta precisa basada en volumen, tolerancias y materiales seleccionados.' },
+            { t: '#3. Producci\u00f3n & Escrow', d: 'Los fondos se custodian en Stripe Escrow mientras los Makers asociados inician la fabricaci\u00f3n.' },
+            { t: '#4. Control & Env\u00edo', d: 'Recibe el env\u00edo con seguimiento. Una vez confirmada la calidad, los fondos se liberan al instante.' }
+          ]
         }
+      };
 
-        const inMin = inputRange[i];
-        const inMax = inputRange[i + 1];
-        const outMin = outputRange[i];
-        const outMax = outputRange[i + 1];
+      const engine = {
+        rafId: null,
+        isPlaying: true,
+        isHoverPaused: false,
+        activeStep: 0,
+        elapsedMs: 0,
+        currentFrame: 0,
+        _initialized: false,
+        _items: [],
+        _refs: [],
 
-        if (input <= inMin) {
-          if (extrapolateLeft === 'clamp') return outMin;
-          if (extrapolateLeft === 'identity') return input;
-        }
-        if (input >= inMax) {
-          if (extrapolateRight === 'clamp') return outMax;
-          if (extrapolateRight === 'identity') return input;
-        }
+        init() {
+          const list = document.getElementById('pfProcessSteps');
+          if (!list) return;
+          this._items = Array.from(list.children);
+          this._refs = this._items.map(li => ({
+            li,
+            card: li.querySelector('.pf-step-card'),
+            fill: li.querySelector('.pf-step-fill'),
+            line1: li.querySelector('[data-anim="line1"]'),
+            line2: li.querySelector('[data-anim="line2"]'),
+            drop: li.querySelector('[data-anim="drop"]'),
+            pulse: li.querySelector('[data-anim="pulse"]'),
+            scan: li.querySelector('[data-anim="scan"]'),
+            bar: li.querySelector('[data-anim="bar"]'),
+            glow: li.querySelector('[data-anim="glow"]'),
+            nozzle: li.querySelector('[data-anim="nozzle"]'),
+            build: li.querySelector('[data-anim="build"]'),
+            float: li.querySelector('[data-anim="float"]'),
+            march: li.querySelector('[data-anim="march"]'),
+            ring: li.querySelector('[data-anim="ring"]'),
+            tick: li.querySelector('[data-anim="tick"]')
+          }));
 
-        let t = (input - inMin) / (inMax - inMin);
-        if (easing) {
-          t = easing(t);
-        }
-        return outMin + t * (outMax - outMin);
-      },
-
-      spring({ frame, fps = 60, config = { damping: 200, stiffness: 100, mass: 1 }, delay = 0, durationInFrames }) {
-        const adjustedFrame = Math.max(0, frame - delay);
-        if (durationInFrames) {
-          const progress = Math.min(1, Math.max(0, adjustedFrame / durationInFrames));
-          return progress * progress * (3 - 2 * progress);
-        }
-
-        const { damping = 200, stiffness = 100, mass = 1 } = config;
-        const w0 = Math.sqrt(stiffness / mass);
-        const zeta = damping / (2 * Math.sqrt(stiffness * mass));
-        const t = adjustedFrame / fps;
-
-        if (zeta >= 1) {
-          const r1 = -w0 * (zeta - Math.sqrt(zeta * zeta - 1));
-          const r2 = -w0 * (zeta + Math.sqrt(zeta * zeta - 1));
-          if (Math.abs(r1 - r2) < 1e-4) {
-            return 1 - (1 + w0 * t) * Math.exp(-w0 * t);
+          if (!this._initialized) {
+            this._items.forEach((li, i) => {
+              const btn = li.querySelector('.pf-step-card');
+              if (btn) {
+                btn.addEventListener('click', () => this.goToStep(i));
+              }
+            });
+            list.addEventListener('pointerenter', (e) => {
+              if (e.pointerType === 'mouse') this.isHoverPaused = true;
+            });
+            list.addEventListener('pointerleave', () => {
+              this.isHoverPaused = false;
+            });
+            list.addEventListener('focusin', (e) => {
+              if (e.target && e.target.matches && e.target.matches(':focus-visible')) {
+                this.isHoverPaused = true;
+              }
+            });
+            list.addEventListener('focusout', () => {
+              this.isHoverPaused = false;
+            });
+            this._initialized = true;
           }
-          return 1 - (r2 * Math.exp(r1 * t) - r1 * Math.exp(r2 * t)) / (r2 - r1);
-        } else {
-          const wd = w0 * Math.sqrt(1 - zeta * zeta);
-          return 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd * t));
-        }
-      },
 
-      Easing: {
-        linear: (t) => t,
-        easeInQuad: (t) => t * t,
-        easeOutQuad: (t) => t * (2 - t),
-        easeInOutQuad: (t) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t),
-        easeInOutCubic: (t) => t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1,
-        smoothstep: (t) => t * t * (3 - 2 * t)
-      }
-    };
-
-    /* Dedicated High-Performance 3D Scene for Remotion Scene 2 */
-    let remotion3D = {
-      scene: null,
-      camera: null,
-      renderer: null,
-      meshGroup: null,
-      planetaryParts: { sun: null, planets: [], carrier: null },
-      clipPlane: null,
-      genesisGroup: null,
-      sinteringGroup: null,
-      sinterLight: null,
-      radarLine: null,
-      initialized: false
-    };
-
-    function initRemotion3D() {
-      try {
-        const mount = document.getElementById('videoStageThreeMount');
-        if (!mount) return;
-        if (remotion3D.initialized && remotion3D.renderer) {
-          if (!mount.contains(remotion3D.renderer.domElement)) {
-            while (mount.firstChild) mount.removeChild(mount.firstChild);
-            mount.appendChild(remotion3D.renderer.domElement);
-          }
-          return;
-        }
-
-        const width = mount.clientWidth || 800;
-        const height = mount.clientHeight || 500;
-
-        remotion3D.scene = new THREE.Scene();
-        remotion3D.scene.background = null; // Transparent so the realistic real-life workbench background shows through
-
-        remotion3D.camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 1000);
-        remotion3D.camera.position.set(160, 125, 185);
-        remotion3D.camera.lookAt(0, 14, 0);
-
-        remotion3D.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-        remotion3D.renderer.setClearColor(0x000000, 0);
-        remotion3D.renderer.setSize(width, height);
-        remotion3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        remotion3D.renderer.shadowMap.enabled = true;
-        remotion3D.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        remotion3D.renderer.localClippingEnabled = true;
-
-        while (mount.firstChild) {
-          mount.removeChild(mount.firstChild);
-        }
-        mount.appendChild(remotion3D.renderer.domElement);
-
-        const amb = new THREE.AmbientLight(0xffffff, 1.1);
-        remotion3D.scene.add(amb);
-
-        // Directional Key Light (Warm inspection task lamp at top right)
-        const key = new THREE.DirectionalLight(0xfff5e6, 2.5);
-        key.position.set(140, 220, 130);
-        key.castShadow = true;
-        key.shadow.mapSize.width = 1024;
-        key.shadow.mapSize.height = 1024;
-        key.shadow.camera.near = 50;
-        key.shadow.camera.far = 500;
-        key.shadow.bias = -0.0008;
-        remotion3D.scene.add(key);
-
-        const isLightTheme = document.documentElement.classList.contains('light');
-        const ringColor = isLightTheme ? 0x000000 : 0xFFFFFF;
-
-        // Clean neutral rim and fill lighting
-        const rim = new THREE.DirectionalLight(0xffffff, 1.2);
-        rim.position.set(-140, 95, -120);
-        remotion3D.scene.add(rim);
-
-        const warmFill = new THREE.DirectionalLight(0xf1f5f9, 0.6);
-        warmFill.position.set(90, -40, 110);
-        remotion3D.scene.add(warmFill);
-
-        // Precision Motorized Rotary Inspection Stage Table (Thorlabs / Newport style)
-        const pedestalGeom = new THREE.CylinderGeometry(56, 60, 3.5, 64);
-        const pedestalMat = new THREE.MeshPhysicalMaterial({
-          color: 0x14151B,
-          metalness: 0.92,
-          roughness: 0.22,
-          clearcoat: 0.5,
-          clearcoatRoughness: 0.15
-        });
-        const pedestal = new THREE.Mesh(pedestalGeom, pedestalMat);
-        pedestal.position.y = -1.75;
-        pedestal.receiveShadow = true;
-        remotion3D.scene.add(pedestal);
-
-        // Real contact shadow catcher plane on the optical workbench
-        const shadowPlaneGeom = new THREE.PlaneGeometry(360, 360);
-        shadowPlaneGeom.rotateX(-Math.PI / 2);
-        const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.45 });
-        const shadowPlane = new THREE.Mesh(shadowPlaneGeom, shadowPlaneMat);
-        shadowPlane.position.y = -3.5;
-        shadowPlane.receiveShadow = true;
-        remotion3D.scene.add(shadowPlane);
-
-        // NO CLIPPING PLANE TRUNCATION: Gear is 100% visible and tangible in its entirety
-        remotion3D.clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1000);
-
-        remotion3D.meshGroup = new THREE.Group();
-        remotion3D.scene.add(remotion3D.meshGroup);
-
-        // PURE MONOCHROME HIGH-END TITANIUM & PRECISION SURGICAL STEEL (ZERO COLORS)
-        const sunMat = new THREE.MeshPhysicalMaterial({
-          color: 0xE2E8F0, // Polished Surgical Steel (Clean Monochrome)
-          metalness: 0.95,
-          roughness: 0.12,
-          clearcoat: 0.9,
-          clearcoatRoughness: 0.08
-        });
-        remotion3D.sunMat = sunMat;
-
-        const ringMat = new THREE.MeshPhysicalMaterial({
-          color: 0x94A3B8, // Satin Space Titanium Outer Ring (Clean Monochrome)
-          metalness: 0.92,
-          roughness: 0.20,
-          clearcoat: 0.7,
-          clearcoatRoughness: 0.12
-        });
-
-        const planetMat = new THREE.MeshPhysicalMaterial({
-          color: 0xF8FAFC, // Polished Precision Steel Pinions (Clean Monochrome)
-          metalness: 0.96,
-          roughness: 0.10,
-          clearcoat: 0.9,
-          clearcoatRoughness: 0.06
-        });
-
-        const pinMat = new THREE.MeshPhysicalMaterial({
-          color: 0x334155, // Obsidian Dark Titanium Center Pins
-          metalness: 0.92,
-          roughness: 0.16,
-          clearcoat: 0.8
-        });
-
-        const carrierMat = new THREE.MeshPhysicalMaterial({
-          color: 0x14161B, // Dark Obsidian Alloy Carrier
-          metalness: 0.80,
-          roughness: 0.35,
-          clearcoat: 0.3
-        });
-
-        // 1. Central Sun Gear
-        const sunGeom = new THREE.CylinderGeometry(15, 15, 16, 36);
-        const sunMesh = new THREE.Mesh(sunGeom, sunMat);
-        sunMesh.position.y = 8;
-        sunMesh.castShadow = true;
-        sunMesh.receiveShadow = true;
-
-        // Central Bore 608RS (12mm)
-        const boreGeom = new THREE.CylinderGeometry(6, 6, 17, 32, 1, true);
-        const boreMat = new THREE.MeshStandardMaterial({ color: 0x0A0A0E, roughness: 0.8 });
-        const boreMesh = new THREE.Mesh(boreGeom, boreMat);
-        sunMesh.add(boreMesh);
-
-        // Sun teeth
-        for (let i = 0; i < 16; i++) {
-          const tooth = new THREE.Mesh(new THREE.BoxGeometry(4.2, 16, 6.5), sunMat);
-          const ang = (i / 16) * Math.PI * 2;
-          tooth.position.set(Math.cos(ang) * 16.5, 0, Math.sin(ang) * 16.5);
-          tooth.rotation.y = -ang;
-          tooth.castShadow = true;
-          sunMesh.add(tooth);
-        }
-        remotion3D.meshGroup.add(sunMesh);
-        remotion3D.planetaryParts.sun = sunMesh;
-
-        // 2. Carrier Plate with Axles
-        const carrierGroup = new THREE.Group();
-        carrierGroup.position.y = 8;
-        const carrierGeom = new THREE.CylinderGeometry(38, 38, 3.5, 32);
-        const carrierMesh = new THREE.Mesh(carrierGeom, carrierMat);
-        carrierMesh.position.y = -7.5;
-        carrierMesh.castShadow = true;
-        carrierGroup.add(carrierMesh);
-
-        // 3. Planetary Satellites (3 Pinions spaced at 120°)
-        remotion3D.planetaryParts.planets = [];
-        const orbitR = 33;
-        for (let p = 0; p < 3; p++) {
-          const pAng = (p / 3) * Math.PI * 2;
-          const planet = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 14, 28), planetMat);
-          planet.position.set(Math.cos(pAng) * orbitR, 0, Math.sin(pAng) * orbitR);
-          planet.castShadow = true;
-
-          const pin = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 18, 16), pinMat);
-          planet.add(pin);
-
-          for (let t = 0; t < 12; t++) {
-            const tooth = new THREE.Mesh(new THREE.BoxGeometry(3.2, 14, 5.2), planetMat);
-            const tAng = (t / 12) * Math.PI * 2;
-            tooth.position.set(Math.cos(tAng) * 12, 0, Math.sin(tAng) * 12);
-            tooth.rotation.y = -tAng;
-            tooth.castShadow = true;
-            planet.add(tooth);
-          }
-          carrierGroup.add(planet);
-          remotion3D.planetaryParts.planets.push(planet);
-        }
-        remotion3D.meshGroup.add(carrierGroup);
-        remotion3D.planetaryParts.carrier = carrierGroup;
-
-        // 4. Outer Ring Gear eliminated as requested: clean, unobstructed planetary gear view
-
-        remotion3D.initialized = true;
-      } catch (err) {
-        console.warn('initRemotion3D error suppressed:', err);
-      }
-    }
-
-    // =====================================================================
-    // RECORDLY AUDIO ENGINE: SYNTHETIC MECHANICAL CLICKS & WHOOSHES (NO EXTERNAL AUDIO)
-    // =====================================================================
-    const RecordlyAudio = {
-      ctx: null,
-      enabled: false,
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
-      },
-      toggle() {
-        this.init();
-        this.enabled = !this.enabled;
-        const btn = document.getElementById('recordlyAudioBtn');
-        const icon = document.getElementById('recordlyAudioIcon');
-        const label = document.getElementById('recordlyAudioLabel');
-        if (icon) icon.textContent = this.enabled ? '🔊' : '🔇';
-        if (label) label.textContent = this.enabled ? 'SFX ON' : 'SFX';
-        if (btn) {
-          if (this.enabled) {
-            btn.classList.add('border-emerald-500/40', 'text-emerald-300');
-            this.playClick(1050, 0.06);
-          } else {
-            btn.classList.remove('border-emerald-500/40', 'text-emerald-300');
-          }
-        }
-        return this.enabled;
-      },
-      playClick(freq = 1100, gainVol = 0.05) {
-        if (!this.enabled || !this.ctx) return;
-        try {
-          const t = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, t);
-          osc.frequency.exponentialRampToValueAtTime(280, t + 0.026);
-          gain.gain.setValueAtTime(gainVol, t);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.026);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.028);
-        } catch (e) {}
-      },
-      playPing(freq = 1350, gainVol = 0.07) {
-        if (!this.enabled || !this.ctx) return;
-        try {
-          const t = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, t);
-          gain.gain.setValueAtTime(gainVol, t);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.33);
-        } catch (e) {}
-      },
-      playWhoosh() {
-        if (!this.enabled || !this.ctx) return;
-        try {
-          const t = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(220, t);
-          osc.frequency.exponentialRampToValueAtTime(460, t + 0.07);
-          osc.frequency.exponentialRampToValueAtTime(140, t + 0.16);
-          gain.gain.setValueAtTime(0.001, t);
-          gain.gain.linearRampToValueAtTime(0.022, t + 0.07);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.17);
-        } catch (e) {}
-      }
-    };
-
-    
-    // =========================================================================
-    // DYNAMIC MOBILE VIDEO SCALER (Adattamento perfetto ai bordi dello smartphone)
-    // =========================================================================
-    function adjustMobileVideoScale() {
-      const container = document.getElementById('videoViewportContainer');
-      const scaler = document.getElementById('mobileVideoScaler');
-      if (!container || !scaler) return;
-      if (window.innerWidth < 768) {
-        const rect = container.getBoundingClientRect();
-        const containerWidth = rect.width;
-        if (containerWidth > 50) {
-          const virtualWidth = 710;
-          const virtualHeight = 355;
-          const scale = containerWidth / virtualWidth;
-          const calcHeight = Math.round(virtualHeight * scale);
-          
-          document.documentElement.style.setProperty('--mobile-video-scale', scale.toString());
-          document.documentElement.style.setProperty('--mobile-video-h', calcHeight + 'px');
-          scaler.style.transform = 'scale(' + scale + ')';
-          scaler.style.transformOrigin = 'top left';
-          container.style.height = calcHeight + 'px';
-        }
-      } else {
-        scaler.style.transform = '';
-        scaler.style.width = '100%';
-        scaler.style.height = '100%';
-        container.style.height = '';
-      }
-    }
-
-    window.addEventListener('resize', adjustMobileVideoScale);
-    window.addEventListener('orientationchange', function() { setTimeout(adjustMobileVideoScale, 120); });
-    document.addEventListener('DOMContentLoaded', adjustMobileVideoScale);
-    window.addEventListener('load', adjustMobileVideoScale);
-    setTimeout(adjustMobileVideoScale, 100);
-    setTimeout(adjustMobileVideoScale, 400);
-    setTimeout(adjustMobileVideoScale, 1000);
-
-    const RemotionVideoEngine = {
-      fps: 60,
-      currentFrame: 0,
-      totalDurationFrames: 1440,
-      transitionFrames: 36, // Silky 600ms studio cross-dissolve with optical focus
-      rafId: null,
-      isPlaying: true,
-      autoZoomEnabled: true,
-      speed: 1,
-      camCurrent: { zoom: 1.0, originX: 50, originY: 50 },
-
-      // Remotion Sequence Definitions
-      scenes: [
-        { id: 1, duration: 240, titleIt: '1. Configurazione & Infill 50%', titleEn: '1. Config & 50% Infill', titleEs: '1. Configuración & Infill' },
-        { id: 3, duration: 240, titleIt: '2. Instant Quoting (€ 48,00)', titleEn: '2. Instant Quoting (€ 48,00)', titleEs: '2. Cotización Instantánea' },
-        { id: 4, duration: 270, titleIt: '3. Trattativa 1-1 Maker Kowalski', titleEn: '3. 1-on-1 Kowalski Deal', titleEs: '3. Negociación 1-a-1' },
-        { id: 5, duration: 270, titleIt: '4. Workstation Attività Creator', titleEn: '4. Creator Workstation', titleEs: '4. Estación Actividad' },
-        { id: 6, duration: 270, titleIt: '5. Collaudo 3 Foto & Svincolo Consegna', titleEn: '5. 3-Photo QC & Carrier Release', titleEs: '5. Control 3 Fotos & Pago' }
-      ],
-
-      timeline: [],
-
-      init() {
-        adjustMobileVideoScale();
-        this.computeTimeline();
-        if (typeof initRemotion3D === 'function') initRemotion3D();
-        this.play();
-      },
-
-      play() {
-        this.isPlaying = true;
-        if (!this.timeline || this.timeline.length === 0) {
-          this.computeTimeline();
-        }
-        this.startLoop();
-        this.updatePlayBtnUI();
-      },
-
-      pause() {
-        this.isPlaying = false;
-        this.stopLoop();
-        this.updatePlayBtnUI();
-      },
-
-      togglePlay() {
-        if (this.isPlaying && this.rafId) {
-          this.pause();
-        } else {
+          this.updateLanguage();
+          this.renderStep(this.elapsedMs / STEP_DURATION_MS);
           this.play();
-        }
-      },
+        },
 
-      restart() {
-        this.currentFrame = 0;
-        this.play();
-      },
-
-      updatePlayBtnUI() {
-        const btn = document.getElementById('btnVideoTogglePlay');
-        if (btn) {
-          btn.innerHTML = (this.isPlaying && this.rafId) 
-            ? '<i data-lucide="pause" class="w-3 h-3 text-white"></i><span class="text-[9px] font-mono font-bold text-white">PAUSA</span>' 
-            : '<i data-lucide="play" class="w-3 h-3 text-emerald-400"></i><span class="text-[9px] font-mono font-bold text-emerald-400">PLAY</span>';
-          if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
-        }
-      },
-
-      computeTimeline() {
-        let cursor = 0;
-        this.timeline = [];
-        for (let i = 0; i < this.scenes.length; i++) {
-          const sc = this.scenes[i];
-          const start = cursor;
-          const end = cursor + sc.duration;
-          this.timeline.push({
-            ...sc,
-            startFrame: start,
-            endFrame: end
+        updateLanguage() {
+          const langKey = (typeof currentLang !== 'undefined' && TRANSLATIONS[currentLang]) ? currentLang : 'it';
+          const dict = TRANSLATIONS[langKey];
+          const titleEl = document.getElementById('i18n-processTitle');
+          const subEl = document.getElementById('i18n-processSubtitle');
+          if (titleEl && dict.heading) titleEl.textContent = dict.heading;
+          if (subEl && dict.subtitle) subEl.textContent = dict.subtitle;
+          this._items.forEach((li, i) => {
+            const st = dict.steps[i];
+            if (!st) return;
+            const ttlEl = li.querySelector('.pf-step-ttl');
+            const dscEl = li.querySelector('.pf-step-dsc');
+            if (ttlEl) ttlEl.textContent = st.t;
+            if (dscEl) dscEl.textContent = st.d;
           });
-          cursor = end - this.transitionFrames;
-        }
-        this.totalDurationFrames = cursor;
-      },
+        },
 
-      toggleAutoZoom() {
-        this.autoZoomEnabled = !this.autoZoomEnabled;
-        const statusEl = document.getElementById('recordlyZoomStatus');
-        const btn = document.getElementById('recordlyToggleZoomBtn');
-        if (statusEl) statusEl.textContent = this.autoZoomEnabled ? 'AUTO-ZOOM: ON' : 'AUTO-ZOOM: OFF';
-        if (btn) {
-          if (this.autoZoomEnabled) {
-            btn.className = "flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-mono text-emerald-300 font-bold tracking-wide hover:bg-emerald-500/25 transition active:scale-95 shadow-[0_0_12px_rgba(16,185,129,0.2)]";
-          } else {
-            btn.className = "flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono text-zinc-400 font-bold tracking-wide hover:bg-white/10 transition active:scale-95";
-          }
-        }
-        RecordlyAudio.playClick(1150, 0.05);
-      },
-
-      setSpeed(spd) {
-        this.speed = spd;
-        [1, 1.5, 2].forEach(s => {
-          const b = document.getElementById(`recordlySpeed_${String(s).replace('.', '')}`);
-          if (b) {
-            if (s === spd) {
-              b.className = "px-1.5 py-0.5 rounded bg-white text-black font-bold transition";
-            } else {
-              b.className = "px-1.5 py-0.5 rounded text-zinc-400 hover:text-white transition";
-            }
-          }
-        });
-        RecordlyAudio.playClick(900 + spd * 200, 0.04);
-      },
-
-      stopLoop() {
-        if (this.rafId) {
-          cancelAnimationFrame(this.rafId);
-          this.rafId = null;
-        }
-      },
-
-      startLoop() {
-        if (this.rafId) cancelAnimationFrame(this.rafId);
-        let lastTime = performance.now();
-        const tick = (now) => {
-          const isHome = !AppState.currentView || AppState.currentView === 'client-home' || AppState.currentView === 'home';
-          if (!isHome) {
-            this.rafId = null;
+        play() {
+          if (!this._initialized) {
+            this.init();
             return;
           }
-          const dt = Math.min((now - lastTime) / 1000, 0.08);
-          lastTime = now;
-          if (this.isPlaying) {
-            if (!this.totalDurationFrames || this.totalDurationFrames <= 0) {
-              this.computeTimeline();
+          const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (reducedMotion) {
+            this.isPlaying = true;
+            if (!this._staticRendered) {
+              this.renderStep(0.75, true);
+              this._staticRendered = true;
             }
-            this.currentFrame = (this.currentFrame + (this.speed || 1) * (dt * this.fps)) % (this.totalDurationFrames || 1440);
-            try {
-              this.renderFrame(this.currentFrame);
-            } catch (err) {
-              console.warn('Video render error handled gracefully:', err);
-            }
+            return;
           }
+          this.isPlaying = true;
+          if (this.rafId) return;
+          let last = performance.now();
+          const tick = (now) => {
+            const isHome = typeof AppState === 'undefined' || !AppState.currentView || AppState.currentView === 'client-home' || AppState.currentView === 'home';
+            if (!isHome) {
+              this.rafId = null;
+              return;
+            }
+            const dt = Math.min(now - last, 80);
+            last = now;
+            if (this.isPlaying) {
+              this.elapsedMs += dt;
+              if (this.isHoverPaused) {
+                // Mantiene animata l'illustrazione della card ispezionata senza cambiare passo
+                if (this.elapsedMs >= STEP_DURATION_MS) {
+                  this.elapsedMs = this.elapsedMs % STEP_DURATION_MS;
+                }
+              } else if (this.elapsedMs >= STEP_DURATION_MS) {
+                this.elapsedMs = this.elapsedMs % STEP_DURATION_MS;
+                this.activeStep = (this.activeStep + 1) % 4;
+              }
+              const p = clamp(this.elapsedMs / STEP_DURATION_MS);
+              this.currentFrame = Math.floor(p * 100);
+              this.renderStep(p);
+            }
+            this.rafId = requestAnimationFrame(tick);
+          };
           this.rafId = requestAnimationFrame(tick);
-        };
-        this.rafId = requestAnimationFrame(tick);
-        this.updatePlayBtnUI();
-      },
+        },
 
-      renderFrame(frame) {
-        const n = this.timeline.length;
-        let activeStates = {};
-        let activePrimarySceneId = 1;
-        let activeLocalFrame = 0;
+        pause() {
+          this.isPlaying = false;
+          this.stopLoop();
+        },
 
-        for (let i = 0; i < n; i++) {
-          const sc = this.timeline[i];
-          const nextSc = this.timeline[(i + 1) % n];
-          const transStart = sc.endFrame - this.transitionFrames;
+        togglePlay() {
+          if (this.isPlaying && this.rafId) this.pause();
+          else this.play();
+        },
 
-          if (frame >= sc.startFrame && frame < transStart) {
-            activeStates[sc.id] = { opacity: 1, translateY: 0, scale: 1, localFrame: frame - sc.startFrame };
-            activePrimarySceneId = sc.id;
-            activeLocalFrame = frame - sc.startFrame;
-          } else if (frame >= transStart && frame < sc.endFrame) {
-            const p = (frame - transStart) / this.transitionFrames;
-            const easeP = Remotion.Easing.easeInOutCubic(p);
-
-            activeStates[sc.id] = {
-              opacity: Math.max(0, 1 - easeP),
-              translateY: -easeP * 4,
-              scale: 1 - easeP * 0.012,
-              localFrame: frame - sc.startFrame
-            };
-            activeStates[nextSc.id] = {
-              opacity: Math.min(1, easeP),
-              translateY: (1 - easeP) * 4,
-              scale: 0.988 + easeP * 0.012,
-              localFrame: (frame - transStart)
-            };
-            activePrimarySceneId = easeP < 0.5 ? sc.id : nextSc.id;
-            activeLocalFrame = easeP < 0.5 ? (frame - sc.startFrame) : (frame - transStart);
+        stopLoop() {
+          if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
           }
-        }
+        },
 
-        // Target camera computed from active scene
-        const targetCam = this.autoZoomEnabled
-          ? this.getRecordlyCamera(activePrimarySceneId, activeLocalFrame)
-          : { zoom: 1.0, originX: 50, originY: 50 };
+        restart() {
+          this.activeStep = 0;
+          this.elapsedMs = 0;
+          this.renderStep(0);
+          this.play();
+        },
 
-        // Continuous critical damping on camera zoom & pan coordinates
-        const lerpRate = 0.12;
-        this.camCurrent.zoom += (targetCam.zoom - this.camCurrent.zoom) * lerpRate;
-        this.camCurrent.originX += (targetCam.originX - this.camCurrent.originX) * lerpRate;
-        this.camCurrent.originY += (targetCam.originY - this.camCurrent.originY) * lerpRate;
+        goToStep(idx) {
+          this.activeStep = clamp(idx, 0, 3);
+          this.elapsedMs = 0;
+          const staticMode = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+          this.renderStep(staticMode ? 0.75 : 0, staticMode);
+        },
 
-        // Apply Recordly-powered transforms and auto-zoom to active video stages (GPU Accelerated)
-        for (let i = 1; i <= 6; i++) {
-          const stageEl = document.getElementById(`videoStage${i}`);
-          if (!stageEl) continue;
+        jumpToScene(sceneId) {
+          const map = { 1: 0, 2: 1, 3: 1, 4: 2, 5: 3, 6: 3 };
+          const idx = (sceneId >= 0 && sceneId <= 3 && !map[sceneId]) ? sceneId : (map[sceneId] ?? 0);
+          this.goToStep(idx);
+        },
 
-          const state = activeStates[i];
-          if (state && state.opacity > 0.005) {
-            stageEl.style.opacity = state.opacity.toFixed(3);
-            
-            // Safe bounded scale: keeps all headers, badges, content, and footers strictly inside the viewport even with zoom
-            const boundedZoom = Math.min(this.camCurrent.zoom, 1.035);
-            const totalScale = (state.scale * boundedZoom * 0.955).toFixed(3);
-            const ty = state.translateY !== undefined ? (state.translateY * 0.35).toFixed(2) : '0';
-            
-            stageEl.style.transformOrigin = `${this.camCurrent.originX.toFixed(2)}% ${this.camCurrent.originY.toFixed(2)}%`;
-            stageEl.style.transform = `translate3d(0, ${ty}px, 0) scale(${totalScale})`;
-            stageEl.style.visibility = 'visible';
-            stageEl.style.pointerEvents = 'none';
+        updateActiveStageIndicator() {
+          this.updateLanguage();
+        },
 
-            this.animateSceneContent(i, state.localFrame);
-          } else {
-            stageEl.style.opacity = '0';
-            stageEl.style.transform = 'translate3d(0, 0, 0) scale(0.98)';
-            stageEl.style.visibility = 'hidden';
-            stageEl.style.pointerEvents = 'none';
-          }
-        }
-
-        // Global Recordly Visual Layers (Clean Vector Pointer & Subtle Glow)
-        this.updateRecordlyCursor(activePrimarySceneId, activeLocalFrame);
-        this.updateAmbientViewportGlow(activePrimarySceneId);
-
-        // Update Top Scene Pill Indicator & Watermark
-        this.updateActiveStageIndicator(frame);
-      },
-
-      // =====================================================================
-      // RECORDLY ENGINE: SUBTLE AUTO-ZOOM & VECTOR CURSOR PHYSICS
-      // =====================================================================
-      getRecordlyCamera(sceneId, localFrame) {
-        switch (sceneId) {
-          case 1: {
-            if (localFrame < 50) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 50);
-              return { zoom: 1 + p * 0.07, originX: 47, originY: 48 };
-            } else if (localFrame < 140) {
-              return { zoom: 1.07, originX: 47, originY: 48 };
-            } else if (localFrame < 190) {
-              const p = (localFrame - 140) / 50;
-              return { zoom: 1.06, originX: 47 + p * 6, originY: 48 + p * 2 };
-            } else {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 190) / 50);
-              return { zoom: 1.06 - p * 0.06, originX: 50, originY: 50 };
-            }
-          }
-          case 2: {
-            if (localFrame < 90) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 90);
-              return { zoom: 1.03 + p * 0.05, originX: 50, originY: 48 };
-            } else if (localFrame < 170) {
-              return { zoom: 1.08, originX: 46, originY: 46 };
-            } else if (localFrame < 240) {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 170) / 70);
-              return { zoom: 1.08, originX: 46 + p * 8, originY: 46 + p * 4 };
-            } else if (localFrame < 300) {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 240) / 60);
-              return { zoom: 1.08 - p * 0.05, originX: 54 - p * 4, originY: 50 };
-            } else {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 300) / 40);
-              return { zoom: 1.03 - p * 0.03, originX: 50, originY: 50 };
-            }
-          }
-          case 3: {
-            if (localFrame < 60) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 60);
-              return { zoom: 1 + p * 0.07, originX: 48, originY: 48 };
-            } else if (localFrame < 150) {
-              return { zoom: 1.07, originX: 52, originY: 48 };
-            } else if (localFrame < 200) {
-              return { zoom: 1.05, originX: 50, originY: 52 };
-            } else {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 200) / 40);
-              return { zoom: 1.05 - p * 0.05, originX: 50, originY: 50 };
-            }
-          }
-          case 4: {
-            if (localFrame < 70) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 70);
-              return { zoom: 1 + p * 0.06, originX: 50, originY: 46 };
-            } else if (localFrame < 150) {
-              return { zoom: 1.06, originX: 50, originY: 50 };
-            } else if (localFrame < 220) {
-              return { zoom: 1.06, originX: 50, originY: 53 };
-            } else {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 220) / 50);
-              return { zoom: 1.06 - p * 0.06, originX: 50, originY: 50 };
-            }
-          }
-          case 5: {
-            if (localFrame < 70) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 70);
-              return { zoom: 1 + p * 0.07, originX: 48, originY: 48 };
-            } else if (localFrame < 170) {
-              return { zoom: 1.07, originX: 52, originY: 48 };
-            } else {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 170) / 70);
-              return { zoom: 1.07 - p * 0.07, originX: 50, originY: 50 };
-            }
-          }
-          case 6: {
-            if (localFrame < 70) {
-              return { zoom: 1.06, originX: 45, originY: 48 };
-            } else if (localFrame < 135) {
-              return { zoom: 1.06, originX: 50, originY: 48 };
-            } else if (localFrame < 185) {
-              return { zoom: 1.06, originX: 55, originY: 48 };
-            } else if (localFrame < 240) {
-              return { zoom: 1.05, originX: 50, originY: 52 };
-            } else {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 240) / 30);
-              return { zoom: 1.05 - p * 0.05, originX: 50, originY: 50 };
-            }
-          }
-          default:
-            return { zoom: 1, originX: 50, originY: 50 };
-        }
-      },
-
-      updateRecordlyCursor(sceneId, localFrame) {
-        const cursor = document.getElementById('recordlyVirtualCursor');
-        const vp = document.getElementById('videoViewportContainer');
-        if (!cursor || !vp) return;
-
-        // In Stage 2: Pure clean view with ZERO cursor and ZERO on-screen clutter
-        if (sceneId === 2) {
-          cursor.style.display = 'none';
-          return;
-        } else {
-          cursor.style.display = 'flex';
-        }
-
-        const rect = vp.getBoundingClientRect();
-        const width = rect.width || 960;
-        const height = rect.height || 400;
-
-        let x = 50, y = 50;
-
-        switch (sceneId) {
-          case 1:
-            if (localFrame < 45) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 45);
-              x = 75 - p * 40; y = 75 - p * 35;
-            } else if (localFrame < 135) {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 45) / 90);
-              x = 35 + p * 12; y = 40 + p * 18;
-            } else {
-              const p = (localFrame - 135) / 105;
-              x = 47 + p * 23; y = 58 - p * 8;
-            }
-            break;
-          case 2:
-            if (localFrame < 80) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 80);
-              x = 28 + p * 22; y = 32 + p * 16;
-            } else if (localFrame < 170) {
-              const ang = (localFrame - 80) * 0.05;
-              x = 28 + Math.cos(ang) * 3;
-              y = 38 + Math.sin(ang) * 2.5;
-            } else if (localFrame < 240) {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 170) / 70);
-              x = 28 + p * 44; y = 38 + p * 12;
-            } else {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 240) / 100);
-              x = 72 - p * 22; y = 50 - p * 3;
-            }
-            break;
-          case 3:
-            if (localFrame < 55) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 55);
-              x = 32 + p * 12; y = 65 - p * 20;
-            } else if (localFrame < 150) {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 55) / 95);
-              x = 44 + p * 24; y = 45 + p * 4;
-            } else {
-              x = 50; y = 68;
-            }
-            break;
-          case 4:
-            if (localFrame < 70) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 70);
-              x = 32 + p * 14; y = 28 + p * 8;
-            } else if (localFrame < 140) {
-              const p = (localFrame - 70) / 70;
-              x = 46 + p * 8; y = 36 + p * 15;
-            } else {
-              const p = (localFrame - 140) / 130;
-              x = 35 + p * 30; y = 70;
-            }
-            break;
-          case 5:
-            if (localFrame < 65) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 65);
-              x = 35 + p * 5; y = 60 - p * 20;
-            } else if (localFrame < 160) {
-              const p = (localFrame - 65) / 95;
-              x = 40 + p * 26; y = 40;
-            } else {
-              x = 66; y = 42;
-            }
-            break;
-          case 6:
-            if (localFrame < 65) {
-              const p = Remotion.Easing.easeInOutCubic(localFrame / 65);
-              x = 28 + p * 4; y = 32 + p * 12;
-            } else if (localFrame < 135) {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 65) / 70);
-              x = 32 + p * 18; y = 44;
-            } else if (localFrame < 185) {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 135) / 50);
-              x = 50 + p * 22; y = 44;
-            } else {
-              const p = Remotion.Easing.easeInOutCubic((localFrame - 185) / 85);
-              x = 72 - p * 22; y = 44 + p * 26;
-              if (localFrame === 212 && RecordlyAudio.enabled) {
-                RecordlyAudio.playPing(1400, 0.08);
+        renderStep(p, staticMode = false) {
+          const isDesktop = window.innerWidth >= 768;
+          for (let i = 0; i < this._refs.length; i++) {
+            const r = this._refs[i];
+            if (!r) continue;
+            const state = i < this.activeStep ? 'done' : i === this.activeStep ? 'active' : 'idle';
+            if (r.li.dataset.s !== state) {
+              r.li.dataset.s = state;
+              if (r.card) {
+                if (state === 'active') r.card.setAttribute('aria-current', 'step');
+                else r.card.removeAttribute('aria-current');
               }
             }
-            break;
-        }
 
-        // Project percentage coordinates into real viewport pixels
-        const screenX = (x / 100) * width;
-        const screenY = (y / 100) * height;
-
-        // Dynamic Velocity Tilt Physics (Silky smooth vector glide)
-        if (this.__prevCursorX === undefined) {
-          this.__prevCursorX = screenX;
-          this.__prevCursorY = screenY;
-          this.__cursorAngle = 0;
-        }
-        const dx = screenX - this.__prevCursorX;
-        const dy = screenY - this.__prevCursorY;
-        this.__prevCursorX = screenX;
-        this.__prevCursorY = screenY;
-
-        const targetAngle = Math.max(-15, Math.min(15, dx * 1.5));
-        this.__cursorAngle = (this.__cursorAngle || 0) + (targetAngle - (this.__cursorAngle || 0)) * 0.22;
-
-        cursor.style.transform = `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0) rotate(${this.__cursorAngle.toFixed(1)}deg)`;
-      },
-
-      updateAmbientViewportGlow(sceneId) {
-        const vp = document.getElementById('videoViewportContainer');
-        if (!vp) return;
-        const isLight = document.documentElement.classList.contains('light');
-        if (isLight) {
-          vp.style.boxShadow = 'inset 0 1px 0 0 rgba(0, 0, 0, 0.08), 0 24px 60px -12px rgba(0, 0, 0, 0.14)';
-        } else {
-          vp.style.boxShadow = 'inset 0 1px 0 0 rgba(255, 255, 255, 0.15), 0 30px 80px -15px rgba(255, 255, 255, 0.09)';
-        }
-      },
-
-      updateActiveStageIndicator(frame) {
-        let activeSceneId = 1;
-        for (let i = 0; i < this.timeline.length; i++) {
-          const sc = this.timeline[i];
-          if (frame >= sc.startFrame && frame < sc.endFrame) {
-            activeSceneId = sc.id;
-            break;
-          }
-        }
-        for (let i = 1; i <= 6; i++) {
-          const pill = document.getElementById(`videoTimelinePill_${i}`);
-          if (pill) {
-            if (i === activeSceneId) {
-              pill.className = "px-2 py-0.5 rounded-lg font-mono text-[9px] sm:text-[10px] font-bold transition-all duration-300 bg-white text-black shadow-[0_0_18px_rgba(255,255,255,0.3)] scale-[1.02] flex items-center gap-1 border border-white cursor-default select-none";
-              const dot = pill.querySelector('span:first-child');
-              if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-black";
-            } else {
-              pill.className = "px-2 py-0.5 rounded-lg font-mono text-[9px] sm:text-[10px] text-zinc-400 transition-all duration-300 bg-white/[0.03] border border-white/[0.06] flex items-center gap-1 cursor-default select-none";
-              const dot = pill.querySelector('span:first-child');
-              if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-zinc-600";
-            }
-          }
-        }
-
-        // Timecode update
-        const tcEl = document.getElementById('videoPlaybackTimecode');
-        if (tcEl) {
-          const curSec = Math.floor(frame / this.fps);
-          const totSec = Math.floor(this.totalDurationFrames / this.fps);
-          tcEl.innerText = `00:${String(curSec).padStart(2, '0')} / 00:${String(totSec).padStart(2, '0')}`;
-        }
-
-        // Scrubber progress bar
-        const progEl = document.getElementById('videoProgressBar');
-        if (progEl) {
-          progEl.style.width = `${((frame / this.totalDurationFrames) * 100).toFixed(1)}%`;
-        }
-
-        // Current scene badge
-        const badgeEl = document.getElementById('videoCurrentSceneBadge');
-        if (badgeEl) {
-          const curScIndex = this.scenes.findIndex(s => s.id === activeSceneId);
-          const curSc = this.scenes[curScIndex];
-          if (curSc) {
-            const scTitle = currentLang === 'en' ? curSc.titleEn : currentLang === 'es' ? curSc.titleEs : curSc.titleIt;
-            const prefix = currentLang === 'en' ? 'STAGE' : 'FASE';
-            const phaseNumber = curScIndex + 1;
-            const totalPhases = this.scenes.length;
-            badgeEl.innerText = `${prefix} ${phaseNumber}/${totalPhases}: ${scTitle.toUpperCase()}`;
-          }
-        }
-
-        // Recordly Watermark HUD Pill Update
-        const scTimeEl = document.getElementById('recordlySceneTime');
-        if (scTimeEl) {
-          const curScIndex = this.scenes.findIndex(s => s.id === activeSceneId);
-          const phaseNumber = curScIndex >= 0 ? curScIndex + 1 : 1;
-          const totalPhases = this.scenes.length;
-          const prefix = currentLang === 'en' ? 'STAGE' : 'FASE';
-          scTimeEl.textContent = `${prefix} ${phaseNumber}/${totalPhases}`;
-        }
-      },
-
-      jumpToScene(sceneId) {
-        const sc = this.timeline.find(s => s.id === sceneId);
-        if (sc) {
-          this.currentFrame = sc.startFrame;
-          this.camCurrent.zoom = 1.0;
-          this.camCurrent.originX = 50;
-          this.camCurrent.originY = 50;
-          this.renderFrame(this.currentFrame);
-          RecordlyAudio.playWhoosh();
-        }
-      },
-
-      animateSceneContent(sceneId, localFrame) {
-        if (sceneId === 1) {
-          // --- SCENE 1: Typewriter & Specs Reveal ---
-          const vT = (i18n[currentLang] || i18n['it']).video;
-          const promptStr = vT?.stage1?.promptText || '"Flangia di raccordo meccanico con fori di montaggio per vite M8 e alleggerimenti di massa."';
-          const promptEl = document.getElementById('remotionPromptText');
-          const cursorEl = document.getElementById('remotionPromptCursor');
-          if (promptEl) {
-            const charCount = Math.floor(Remotion.interpolate(localFrame, [10, 115], [0, promptStr.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
-            promptEl.textContent = promptStr.slice(0, charCount);
-          }
-          if (cursorEl) {
-            cursorEl.style.opacity = (Math.floor(localFrame / 15) % 2 === 0) ? '1' : '0.2';
-          }
-
-          for (let b = 1; b <= 4; b++) {
-            const badge = document.getElementById(`remotionSpecBadge${b}`);
-            if (badge) {
-              const s = Remotion.spring({ frame: localFrame, delay: 35 + b * 15, config: { damping: 200 } });
-              badge.style.opacity = s.toFixed(3);
-              badge.style.transform = `translate3d(0, ${((1 - s) * 8).toFixed(1)}px, 0)`;
-            }
-          }
-
-          const bar = document.getElementById('remotionStage1ProgressBar');
-          if (bar) {
-            const prog = Remotion.interpolate(localFrame, [100, 180], [0, 100], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-            bar.style.width = `${prog.toFixed(1)}%`;
-          }
-          const cog = document.getElementById('remotionStage1Cog');
-          if (cog) {
-            cog.style.transform = `rotate(${localFrame * 2}deg)`;
-          }
-
-        } else if (sceneId === 2) {
-          // =====================================================================
-          // SCENE 2: GORGEOUS PLANETARY GEAR (CLEAN 3D VIEW - ZERO TEXT, ZERO LINES)
-          // =====================================================================
-          if (remotion3D.initialized && remotion3D.renderer && remotion3D.scene && remotion3D.camera) {
-            
-            // Majestic 360° Cinematic Camera Arc Orbit around the complete gear
-            const camAngle = 0.8 + localFrame * 0.007;
-            const camRadius = 185;
-            remotion3D.camera.position.x = Math.sin(camAngle) * camRadius;
-            remotion3D.camera.position.z = Math.cos(camAngle) * camRadius;
-            remotion3D.camera.position.y = 105 + Math.sin(localFrame * 0.012) * 12;
-            remotion3D.camera.lookAt(0, 10, 0);
-
-            // Synchronized Planetary Gear Kinematics (60 FPS)
-            if (remotion3D.planetaryParts.sun) {
-              remotion3D.planetaryParts.sun.rotation.y = localFrame * 0.055;
-            }
-            if (remotion3D.planetaryParts.carrier) {
-              remotion3D.planetaryParts.carrier.rotation.y = (localFrame * 0.055) / 3.4;
-            }
-            if (remotion3D.planetaryParts.planets) {
-              remotion3D.planetaryParts.planets.forEach(p => {
-                p.rotation.y = -(localFrame * 0.055) * 1.35;
-              });
+            if (r.fill) {
+              const fillProg = state === 'done' ? 1 : state === 'active' ? (staticMode ? 1 : p) : 0;
+              r.fill.style.transform = isDesktop ? ('scaleX(' + fillProg.toFixed(4) + ')') : ('scaleY(' + fillProg.toFixed(4) + ')');
             }
 
-            if (remotion3D.meshGroup) {
-              remotion3D.meshGroup.rotation.y = localFrame * 0.005;
-              remotion3D.meshGroup.rotation.x = 0.24 + Math.sin(localFrame * 0.01) * 0.03;
-            }
-
-            remotion3D.renderer.render(remotion3D.scene, remotion3D.camera);
-          }
-
-        } else if (sceneId === 3) {
-          // --- SCENE 3: Instant Quoting Mathematical Settling ---
-          const priceEl = document.getElementById('remotionQuotingPrice');
-          const hoursEl = document.getElementById('remotionQuotingHours');
-          const weightEl = document.getElementById('remotionQuotingWeight');
-
-          const s = Remotion.spring({ frame: localFrame, delay: 15, config: { damping: 200 } });
-          if (priceEl) {
-            const cur = (s * 48.00).toFixed(2).replace('.', ',');
-            priceEl.innerHTML = `&euro; ${cur}`;
-          }
-          if (hoursEl) {
-            const hUnit = currentLang === 'en' ? 'hours' : currentLang === 'es' ? 'horas' : 'ore';
-            hoursEl.innerText = `~${(s * 3.5).toFixed(1)} ${hUnit}`;
-          }
-          if (weightEl) {
-            weightEl.innerText = `${(s * 92.4).toFixed(1)} cm³ • ${Math.floor(s * 115)} g`;
-          }
-
-        } else if (sceneId === 4) {
-          // --- SCENE 4: 1-on-1 Chat Messages & Checklist Sequence ---
-          const msg1 = document.getElementById('remotionChatMessage1');
-          if (msg1) {
-            const s1 = Remotion.spring({ frame: localFrame, delay: 10, config: { damping: 200 } });
-            msg1.style.opacity = s1.toFixed(3);
-            msg1.style.transform = `translate3d(0, ${((1 - s1) * 8).toFixed(1)}px, 0)`;
-          }
-
-          const msg2 = document.getElementById('remotionChatMessage2');
-          if (msg2) {
-            const s2 = Remotion.spring({ frame: localFrame, delay: 45, config: { damping: 200 } });
-            msg2.style.opacity = s2.toFixed(3);
-            msg2.style.transform = `translate3d(0, ${((1 - s2) * 8).toFixed(1)}px, 0)`;
-          }
-
-          for (let c = 1; c <= 4; c++) {
-            const item = document.getElementById(`remotionCheckItem${c}`);
-            if (item) {
-              const isChecked = localFrame >= (80 + c * 25);
-              if (isChecked) {
-                item.className = "text-emerald-400 font-bold flex items-center gap-1 transition-colors";
+            const isAnim = (state === 'active' && !staticMode);
+            if (i === 0) {
+              if (isAnim) {
+                if (r.line1) r.line1.style.strokeDashoffset = (1 - clamp(seg(p, 0.05, 0.35))).toFixed(4);
+                if (r.line2) r.line2.style.strokeDashoffset = (1 - clamp(seg(p, 0.2, 0.5))).toFixed(4);
+                const drop = seg(p, 0.4, 0.85);
+                const dropOpacity = seg(p, 0.4, 0.5) * (1 - seg(p, 0.8, 0.95));
+                if (r.drop) {
+                  r.drop.setAttribute('transform', 'translate(0 ' + (40 * drop).toFixed(2) + ')');
+                  r.drop.setAttribute('opacity', dropOpacity.toFixed(3));
+                }
+                const pulse = frac(p * 2);
+                if (r.pulse) {
+                  r.pulse.setAttribute('opacity', (0.55 * (1 - pulse)).toFixed(3));
+                  r.pulse.setAttribute('transform', 'translate(126 112) scale(' + (1 + 0.7 * pulse).toFixed(3) + ') translate(-126 -112)');
+                }
               } else {
-                item.className = "text-zinc-600 flex items-center gap-1 transition-colors";
+                if (r.line1) r.line1.style.strokeDashoffset = '0';
+                if (r.line2) r.line2.style.strokeDashoffset = '0';
+                if (r.drop) {
+                  r.drop.setAttribute('transform', 'translate(0 0)');
+                  r.drop.setAttribute('opacity', '0.85');
+                }
+                if (r.pulse) {
+                  r.pulse.setAttribute('opacity', '0');
+                  r.pulse.removeAttribute('transform');
+                }
+              }
+            } else if (i === 1) {
+              if (isAnim) {
+                const scan = seg(p, 0.05, 0.6);
+                const bar = seg(p, 0.5, 0.9);
+                if (r.scan) r.scan.setAttribute('transform', 'translate(' + (76 * scan).toFixed(2) + ' 0)');
+                if (r.bar) r.bar.setAttribute('transform', 'translate(146 100) scale(' + bar.toFixed(4) + ' 1) translate(-146 -100)');
+              } else {
+                if (r.scan) r.scan.setAttribute('transform', state === 'done' ? 'translate(76 0)' : 'translate(0 0)');
+                const restBar = state === 'done' ? 1 : 0.75;
+                if (r.bar) r.bar.setAttribute('transform', 'translate(146 100) scale(' + restBar + ' 1) translate(-146 -100)');
+              }
+            } else if (i === 2) {
+              if (isAnim) {
+                const glow = 0.1 + 0.35 * wave(p, 2);
+                const nozzle = wave(p, 2);
+                const build = 0.35 + 0.65 * seg(p, 0.2, 0.9);
+                if (r.glow) r.glow.setAttribute('opacity', glow.toFixed(3));
+                if (r.nozzle) r.nozzle.setAttribute('transform', 'translate(' + (32 * nozzle).toFixed(2) + ' 0)');
+                if (r.build) r.build.setAttribute('transform', 'translate(120 140) scale(1 ' + build.toFixed(4) + ') translate(-120 -140)');
+              } else {
+                if (r.glow) r.glow.setAttribute('opacity', '0.2');
+                if (r.nozzle) r.nozzle.setAttribute('transform', 'translate(16 0)');
+                const restBuild = state === 'done' ? 1 : 0.68;
+                if (r.build) r.build.setAttribute('transform', 'translate(120 140) scale(1 ' + restBuild + ') translate(-120 -140)');
+              }
+            } else if (i === 3) {
+              if (isAnim) {
+                const flt = -4 * wave(p, 2);
+                const pulse = frac(p * 2);
+                if (r.float) r.float.setAttribute('transform', 'translate(0 ' + flt.toFixed(2) + ')');
+                if (r.march) r.march.style.strokeDashoffset = (-12 * frac(p * 3)).toFixed(2);
+                if (r.pulse) {
+                  r.pulse.setAttribute('opacity', (0.5 * (1 - pulse) * seg(p, 0.6, 0.7)).toFixed(3));
+                  r.pulse.setAttribute('transform', 'translate(172 90) scale(' + (1 + 0.7 * pulse).toFixed(3) + ') translate(-172 -90)');
+                }
+                if (r.ring) r.ring.style.strokeDashoffset = (1 - clamp(seg(p, 0.2, 0.6))).toFixed(4);
+                if (r.tick) r.tick.style.strokeDashoffset = (1 - clamp(seg(p, 0.55, 0.8))).toFixed(4);
+              } else {
+                if (r.float) r.float.setAttribute('transform', 'translate(0 0)');
+                if (r.march) r.march.style.strokeDashoffset = '0';
+                if (r.pulse) {
+                  r.pulse.setAttribute('opacity', '0');
+                  r.pulse.removeAttribute('transform');
+                }
+                if (r.ring) r.ring.style.strokeDashoffset = '0';
+                if (r.tick) r.tick.style.strokeDashoffset = '0';
               }
             }
           }
-
-        } else if (sceneId === 5) {
-          // --- SCENE 5: Escrow Smart Custody Shield Pulse ---
-          const shield = document.getElementById('remotionEscrowShield');
-          if (shield) {
-            const pulse = 1 + Math.sin(localFrame * 0.08) * 0.04;
-            shield.style.transform = `scale(${pulse.toFixed(3)})`;
-          }
-          const timerEl = document.getElementById('remotionEscrowTimer');
-          if (timerEl) {
-            const sec = Math.max(0, 58 - Math.floor(localFrame / 60));
-            timerEl.innerText = `71:59:${String(sec).padStart(2, '0')}`;
-          }
-
-        } else if (sceneId === 6) {
-          // --- SCENE 6: Caliper QC Measurement Cards & Payout Confirmation ---
-          for (let q = 1; q <= 3; q++) {
-            const card = document.getElementById(`remotionQcCard${q}`);
-            if (card) {
-              const sq = Remotion.spring({ frame: localFrame, delay: 10 + q * 18, config: { damping: 200 } });
-              card.style.opacity = sq.toFixed(3);
-              card.style.transform = `translate3d(0, ${((1 - sq) * 8).toFixed(1)}px, 0)`;
-            }
-          }
-
-          const cal1 = document.getElementById('remotionCaliper1');
-          if (cal1) {
-            const v1 = Remotion.interpolate(localFrame, [15, 60], [0, 80.02], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-            cal1.innerText = `${v1.toFixed(2)} mm`;
-          }
-
-          const cal2 = document.getElementById('remotionCaliper2');
-          if (cal2) {
-            const v2 = Remotion.interpolate(localFrame, [35, 80], [0, 8.01], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-            cal2.innerText = `${v2.toFixed(2)} mm`;
-          }
-
-          const payout = document.getElementById('remotionPayoutBadge');
-          if (payout) {
-            const sp = Remotion.spring({ frame: localFrame, delay: 90, config: { damping: 200 } });
-            payout.style.opacity = sp.toFixed(3);
-            payout.style.transform = `translate3d(0, ${((1 - sp) * 6).toFixed(1)}px, 0)`;
-          }
         }
-      },
+      };
 
-      toggle() {
-        // Pure autonomous playback: cannot be paused
-        this.isPlaying = true;
-      },
+      return engine;
+    })();
 
-      restart() {
-        this.currentFrame = 0;
-        this.renderFrame(0);
-        this.isPlaying = true;
-      },
-
-      getCurrentSceneId() {
-        for (let i = 0; i < this.timeline.length; i++) {
-          const sc = this.timeline[i];
-          if (this.currentFrame >= sc.startFrame && this.currentFrame < sc.endFrame) {
-            return sc.id;
-          }
-        }
-        return 1;
-      },
-
-      seek(timeInSec) {
-        this.currentFrame = Math.floor(timeInSec * this.fps) % this.totalDurationFrames;
-        this.renderFrame(this.currentFrame);
-      }
-    };
-
+    const RemotionVideoEngine = PrintForgeProcessEngine;
     // Alias for backward compatibility
     const VideoDemoPlayer = RemotionVideoEngine;
 
