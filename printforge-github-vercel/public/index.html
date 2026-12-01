@@ -9534,11 +9534,21 @@
 
     function clearAccountMemoryAndCache(options = {}) {
       const opts = options || {};
+      const fullWipe = Boolean(opts.fullWipe === true);
       const legacyGlobalKeys = [
+        'printforge_auth_session',
+        'printforge_active_user_scope',
+        'printforge_pending_google_username',
+        'printforge_pending_auth_role',
+        'printforge_primary_role',
+        'printforge_has_registered',
+        'printforge_demo_name',
+        'printforge_creator_lab',
         'printforge_broadcast_requests',
         'printforge_client_created_rfps',
         'printforge_unread_deal_messages',
         'printforge_deleted_request_ids',
+        'printforge_paid_escrow_ids',
         'printforge_active_escrow_order',
         'printforge_escrow_order',
         'printforge_cad_qc_files',
@@ -9554,12 +9564,17 @@
         'printforge_payout_configured',
         'printforge_stripe_connected',
         'printforge_creator_saved_address',
+        'printforge_creator_address',
+        'printforge_creator_earnings_ledger',
         'printforge_saved_account_pass',
         'printforge_saved_pass',
         'printforge_saved_email',
         'printforge_saved_account_email',
         'printforge_saved_account_role',
-        'printforge_saved_account_name'
+        'printforge_saved_account_name',
+        'printforge_registered_users',
+        'printforge_certified_reviews',
+        'printforge_portfolio_works'
       ];
 
       try {
@@ -9567,12 +9582,12 @@
           localStorage.removeItem(k);
           try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(k); } catch (se) {}
         });
-        // Rimuovi chiavi legacy non indicizzate per utente (chat/stato/hidden)
+
         const toDelete = [];
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
           if (!k) continue;
-          if (
+          const isUnscopedLegacy = (
             k.startsWith('printforge_deal_messages_') ||
             k.startsWith('printforge_client_hidden_req_') ||
             k.startsWith('printforge_completed_') ||
@@ -9581,20 +9596,70 @@
             k.startsWith('printforge_qc_completed_') ||
             k.startsWith('printforge_qc_photos_') ||
             k.startsWith('printforge_cad_qc_files_') ||
-            k.startsWith('printforge_deal_agreed_')
-          ) {
+            k.startsWith('printforge_deal_agreed_') ||
+            k.startsWith('printforge_saved_') ||
+            k.startsWith('printforge_user_registered_') ||
+            k.startsWith('printforge_active_device_') ||
+            k.startsWith('printforge_active_hb_')
+          );
+          const isAuthOrScopedLogoutData = fullWipe && (
+            k.startsWith('sb-') ||
+            k.includes('supabase') ||
+            k.includes('gotrue') ||
+            (k.startsWith('printforge_') &&
+              !['printforge_lang', 'printforge_theme', 'printforge_cookie_consent', 'printforge_device_uid', 'printforge_founder_unlocked'].includes(k))
+          );
+          if (isUnscopedLegacy || isAuthOrScopedLogoutData) {
             toDelete.push(k);
           }
         }
         toDelete.forEach(k => localStorage.removeItem(k));
+
+        if (typeof sessionStorage !== 'undefined') {
+          if (fullWipe) {
+            sessionStorage.clear();
+          } else {
+            const sDel = [];
+            for (let i = 0; i < sessionStorage.length; i++) {
+              const sk = sessionStorage.key(i);
+              if (sk && (sk.startsWith('printforge_') || sk.startsWith('pf_'))) sDel.push(sk);
+            }
+            sDel.forEach(sk => sessionStorage.removeItem(sk));
+          }
+        }
       } catch (e) {}
 
+      try {
+        if (typeof _deviceHeartbeatTimer !== 'undefined' && _deviceHeartbeatTimer) {
+          clearInterval(_deviceHeartbeatTimer);
+          _deviceHeartbeatTimer = null;
+        }
+        if (typeof dealChatPollingInterval !== 'undefined' && dealChatPollingInterval) {
+          clearInterval(dealChatPollingInterval);
+          dealChatPollingInterval = null;
+        }
+      } catch (tErr) {}
+
       if (typeof AppState !== 'undefined') {
+        AppState.user = {
+          id: '',
+          userId: '',
+          isLoggedIn: false,
+          role: 'client',
+          isAdmin: false,
+          name: '',
+          email: '',
+          avatar: '',
+          stripeConnected: false,
+          creatorData: null,
+          payoutConfig: null
+        };
         AppState.broadcastRequests = [];
         AppState.loadedRequestInStudio = null;
         AppState.activeEscrowOrder = null;
         AppState.activeDealRfpId = null;
         AppState.pendingOrderDraft = null;
+        AppState.postLoginRedirect = null;
         AppState.unreadDealMessages = {};
         AppState.cadQcFiles = [];
         AppState.sentEmails = [];
@@ -9607,8 +9672,24 @@
         AppState.isShipped = false;
       }
 
+      window._pendingOnboardingUser = null;
+      window._currentShowcaseWorkOrder = null;
+      window._directAssignedCreator = null;
+      window.__pfHasRlsSchema = false;
+      window.__pfDbChannelKey = null;
+      window.__pfInitialRequestsLoaded = false;
+      window.__pfRestoringView = false;
+
       if (!opts.keepDomOpen) {
         try {
+          if (typeof closeUserProfileDropdown === 'function') closeUserProfileDropdown();
+          if (typeof closeNotificationDrawer === 'function') closeNotificationDrawer();
+          if (typeof closeAuthModal === 'function') closeAuthModal();
+          if (typeof closeGoogleLoginModal === 'function') closeGoogleLoginModal();
+          if (typeof closeOrderReviewModal === 'function') closeOrderReviewModal();
+          const roleModal = document.getElementById('roleOnboardingModal');
+          if (roleModal) roleModal.classList.add('hidden');
+
           const chatBox = document.getElementById('dealChatMessagesContainer');
           if (chatBox) {
             chatBox.dataset.lastRenderSig = '';
@@ -9617,9 +9698,21 @@
           const chatHead = document.getElementById('dealChatHeaderRfpTitle');
           if (chatHead) chatHead.innerText = '';
           const bTable = document.getElementById('broadcastTableContainer');
-          if (bTable) bTable.innerHTML = '';
+          if (bTable) {
+            if (bTable.dataset) bTable.dataset.lastRenderSig = '';
+            bTable.innerHTML = '';
+          }
           const cFeed = document.getElementById('creatorRequestsCardsContainer');
           if (cFeed) cFeed.innerHTML = '';
+          const resBanner = document.getElementById('escrowResolutionBanner');
+          if (resBanner) {
+            resBanner.classList.add('hidden');
+            resBanner.innerHTML = '';
+          }
+          ['gateUnifiedEmail', 'gateUnifiedPass', 'gateClientEmail', 'gateClientName', 'gateClientPass', 'gateCrEmail', 'gateCrLabName', 'gateCrPass'].forEach(fid => {
+            const el = document.getElementById(fid);
+            if (el) el.value = '';
+          });
         } catch (domErr) {}
       }
     }
@@ -9697,7 +9790,6 @@
               supabaseClient.auth.onAuthStateChange(async (event, session) => {
                 console.log('⚡ [Supabase Auth Event]:', event, session?.user?.email);
                 if (event === 'SIGNED_OUT') {
-                  clearAccountMemoryAndCache();
                   if (supabaseRealtimeChannel && supabaseClient) {
                     try { supabaseClient.removeChannel(supabaseRealtimeChannel); } catch (e) {}
                     supabaseRealtimeChannel = null;
@@ -9706,9 +9798,19 @@
                     try { supabaseClient.removeChannel(window._supabaseDbChangesChannel); } catch (e) {}
                     window._supabaseDbChangesChannel = null;
                   }
-                  if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
-                  if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
-                  if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+                  clearAccountMemoryAndCache({ fullWipe: true });
+                  if (!window.__pfLoggingOut) {
+                    if (typeof renderNavUserArea === 'function') renderNavUserArea();
+                    if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+                    if (typeof updateLaptopBarButtons === 'function') updateLaptopBarButtons();
+                    if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+                    if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
+                    if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+                    if (typeof renderDealChatLockedState === 'function') renderDealChatLockedState();
+                    if (typeof AppState !== 'undefined' && !['login-gate', 'client-home', 'explore'].includes(AppState.currentView)) {
+                      navigateTo('login-gate', { skipSave: true });
+                    }
+                  }
                   return;
                 }
                 if (!session || !session.user || !session.user.email) return;
@@ -22067,7 +22169,7 @@ END-ISO-10303-21;`;
               <!-- Tasto Disconnetti Account -->
               <div class="pt-2 mt-2 border-t border-white/10">
                 <button type="button" 
-                        onclick="logoutUser()" 
+                        onclick="logoutUser(event)" 
                         class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-zinc-400 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all cursor-pointer group text-xs font-cyber font-bold">
                   <div class="flex items-center gap-2">
                     <i data-lucide="log-out" class="w-3.5 h-3.5 text-zinc-400 group-hover:text-red-400 transition-colors"></i>
@@ -29258,95 +29360,124 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
     }
 
-    async function logoutUser() {
-      const prevEmail = (AppState.user && AppState.user.email) ? AppState.user.email.toLowerCase().trim() : '';
-      const prevScope = (typeof getUserStorageScope === 'function') ? getUserStorageScope() : '';
+    async function logoutUser(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      if (window.__pfLoggingOut) return;
+      window.__pfLoggingOut = true;
+
       try {
-        if (prevEmail && typeof releaseEmailActiveSession === 'function') {
-          releaseEmailActiveSession(prevEmail);
+        const prevEmail = (AppState.user && AppState.user.email) ? AppState.user.email.toLowerCase().trim() : '';
+        const prevScope = (typeof getUserStorageScope === 'function') ? getUserStorageScope() : '';
+
+        if (typeof closeUserProfileDropdown === 'function') {
+          closeUserProfileDropdown();
         }
-      } catch(e) {}
-      if (typeof closeUserProfileDropdown === 'function') {
-        closeUserProfileDropdown();
-      }
 
-      // Salva solo le impostazioni IBAN/payout isolate per quell'email (mai globali)
-      try {
-        if (prevEmail && AppState.user && AppState.user.payoutConfig) {
-          const uKey = 'printforge_payout_details_' + prevEmail.replace(/[^a-z0-9]/g, '_');
-          localStorage.setItem(uKey, JSON.stringify(AppState.user.payoutConfig));
-        }
-      } catch(e) {}
-
-      // Svuota immediatamente TUTTO lo stato in memoria (richieste, chat 1-1, escrow, notifiche, bozze)
-      if (typeof clearAccountMemoryAndCache === 'function') {
-        clearAccountMemoryAndCache();
-      }
-      if (prevScope) {
+        // 1. Rilascia eventuale lock dispositivo remoto (con timeout breve per non bloccare mai la disconnessione)
         try {
-          if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(PF_LAST_VIEW_STORAGE_KEY + '_' + prevScope);
-          if (typeof localStorage !== 'undefined') localStorage.removeItem(PF_LAST_VIEW_STORAGE_KEY + '_' + prevScope);
-          if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(PF_REQUEST_DRAFT_STORAGE_KEY + '_' + prevScope);
-          if (typeof localStorage !== 'undefined') localStorage.removeItem(PF_REQUEST_DRAFT_STORAGE_KEY + '_' + prevScope);
-        } catch(e) {}
-      }
-      clearLastViewState();
-      clearClientRequestDraft();
+          if (prevEmail && typeof releaseEmailActiveSession === 'function') {
+            await Promise.race([
+              Promise.resolve(releaseEmailActiveSession(prevEmail)),
+              new Promise(resolve => setTimeout(resolve, 1000))
+            ]);
+          }
+        } catch (relErr) {}
 
-      // Scollega i canali Realtime Supabase per non ricevere più eventi di un altro account
-      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
-        try {
-          if (_supabaseDbChangesChannel) {
-            supabaseClient.removeChannel(_supabaseDbChangesChannel);
-            _supabaseDbChangesChannel = null;
-          }
-          if (supabaseRealtimeChannel) {
-            supabaseClient.removeChannel(supabaseRealtimeChannel);
-            supabaseRealtimeChannel = null;
-          }
+        // 2. Scollega tutti i canali Supabase Realtime prima di chiudere la sessione Auth
+        if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+          try {
+            if (_supabaseDbChangesChannel) {
+              await supabaseClient.removeChannel(_supabaseDbChangesChannel);
+              _supabaseDbChangesChannel = null;
+            }
+            if (supabaseRealtimeChannel) {
+              await supabaseClient.removeChannel(supabaseRealtimeChannel);
+              supabaseRealtimeChannel = null;
+            }
+            if (typeof supabaseClient.removeAllChannels === 'function') {
+              await supabaseClient.removeAllChannels();
+            }
+          } catch (rtErr) {}
+
+          // 3. Invoca esplicitamente supabase.auth.signOut() e attendi la conferma della chiusura sessione
           if (supabaseClient.auth && typeof supabaseClient.auth.signOut === 'function') {
-            await supabaseClient.auth.signOut();
+            try {
+              const signOutRes = await Promise.race([
+                supabaseClient.auth.signOut(),
+                new Promise(resolve => setTimeout(() => resolve({ error: null, timedOut: true }), 3500))
+              ]);
+              if (signOutRes && signOutRes.error) {
+                console.warn('Supabase global signOut fallback to local:', signOutRes.error.message || signOutRes.error);
+                try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (localErr) {}
+              }
+            } catch (signOutErr) {
+              console.warn('Supabase signOut exception:', signOutErr);
+              try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (localErr) {}
+            }
           }
-        } catch(e) {}
-      }
-
-      if (typeof unregisterCreatorPresence === 'function') {
-        unregisterCreatorPresence();
-      }
-
-      try {
-        if (window.location.hash || window.location.pathname === '/esplora') {
-          window.history.replaceState(null, '', '/');
         }
-      } catch(e) {}
 
-      renderBroadcastTable();
-      renderCreatorRequestsFeed();
-      updateEscrowRoom();
-      if (typeof renderDealChatLockedState === 'function') renderDealChatLockedState();
-      renderNavUserArea();
-      updateNavigationTabs();
-      navigateTo('login-gate');
+        // 4. Pulizia completa di token, dati utente, storage (localStorage + sessionStorage) e stato globale
+        if (prevScope) {
+          try {
+            if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(PF_LAST_VIEW_STORAGE_KEY + '_' + prevScope);
+            if (typeof localStorage !== 'undefined') localStorage.removeItem(PF_LAST_VIEW_STORAGE_KEY + '_' + prevScope);
+            if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(PF_REQUEST_DRAFT_STORAGE_KEY + '_' + prevScope);
+            if (typeof localStorage !== 'undefined') localStorage.removeItem(PF_REQUEST_DRAFT_STORAGE_KEY + '_' + prevScope);
+          } catch (scErr) {}
+        }
+        if (typeof clearAccountMemoryAndCache === 'function') {
+          clearAccountMemoryAndCache({ fullWipe: true });
+        }
+        if (typeof clearLastViewState === 'function') clearLastViewState();
+        if (typeof clearClientRequestDraft === 'function') clearClientRequestDraft();
+        if (typeof unregisterCreatorPresence === 'function') unregisterCreatorPresence();
 
-      setTimeout(() => {
         try {
+          if (typeof updateUnreadBadge === 'function') updateUnreadBadge();
+          if (typeof renderNotificationsList === 'function') renderNotificationsList();
+        } catch (nErr) {}
+
+        // 5. Ripulisci UI e forza la redirezione immediata verso la schermata di login
+        try {
+          window.history.replaceState(null, '', '/#login-gate');
+        } catch (histErr) {}
+
+        if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+        if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
+        if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+        if (typeof renderDealChatLockedState === 'function') renderDealChatLockedState();
+        if (typeof renderNavUserArea === 'function') renderNavUserArea();
+        if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+        if (typeof updateLaptopBarButtons === 'function') updateLaptopBarButtons();
+
+        if (typeof navigateTo === 'function') {
+          navigateTo('login-gate', { skipSave: true, forceResetScroll: true });
+        }
+        try {
+          ['client-home', 'client-request', 'creator-requests', 'deal-chat', 'studio', 'order-room', 'explore', 'creator-portfolio', 'showcase-order'].forEach(v => {
+            document.getElementById(`view-${v}`)?.classList.add('hidden');
+          });
+          document.getElementById('view-login-gate')?.classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'auto' });
           const emailInput = document.getElementById('gateUnifiedEmail');
           const passInput = document.getElementById('gateUnifiedPass');
           if (emailInput) emailInput.value = '';
           if (passInput) passInput.value = '';
-        } catch(e) {}
-      }, 50);
-      updateLaptopBarButtons();
-      
-      const byeMsg = currentLang === 'it' 
-        ? 'Account disconnesso con successo.' 
-        : currentLang === 'es' 
-        ? 'Has cerrado sesión con éxito.' 
-        : 'You have been signed out successfully.';
-      showToast(byeMsg, 'info');
+        } catch (domErr) {}
 
-      navigateTo('login-gate');
+        const byeMsg = currentLang === 'it'
+          ? 'Account disconnesso con successo.'
+          : currentLang === 'es'
+          ? 'Has cerrado sesión con éxito.'
+          : 'You have been signed out successfully.';
+        if (typeof showToast === 'function') showToast(byeMsg, 'info');
+      } finally {
+        window.__pfLoggingOut = false;
+      }
     }
+    window.logoutUser = logoutUser;
 
     function handleLogoClick() {
       navigateTo('client-home');
