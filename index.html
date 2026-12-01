@@ -3535,6 +3535,17 @@
         padding: 2px 6px !important;
         font-size: 10px !important;
       }
+      #view-client-request input#reqBudget {
+        padding-left: 34px !important;
+        padding-right: 10px !important;
+      }
+      #view-client-request #reqBudgetCurrencyPrefix {
+        left: 10px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        font-size: 11px !important;
+        pointer-events: none;
+      }
       #partDimensionsContainer {
         padding: 4px 6px !important;
         space-y: 3px !important;
@@ -3761,6 +3772,17 @@
         padding: 8px 12px !important;
         font-size: 14px !important;
         border-radius: 10px !important;
+      }
+      /* Fix esclusivo mobile: separa nettamente il simbolo € da placeholder e cifre in Passo 3 */
+      #view-client-request input#reqBudget {
+        padding-left: 44px !important;
+        padding-right: 14px !important;
+      }
+      #view-client-request #reqBudgetCurrencyPrefix {
+        left: 14px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        pointer-events: none;
       }
 
       /* Etichette sopra gli input: nitide e ben leggibili */
@@ -6377,8 +6399,8 @@
                 <span class="text-[9.5px] sm:text-[10px] text-zinc-400 font-mono" id="budgetStatusHint">Stima Auto</span>
               </div>
               <div class="relative flex items-center">
-                <span class="absolute left-3 top-2.5 text-sm font-mono text-zinc-400 select-none">€</span>
-                <input type="number" id="reqBudget" min="0" step="0.01" value="" placeholder="0.00" autocomplete="off" autocorrect="off" autocapitalize="off" oninput="handleReqBudgetChange(); updateLiveRequestSummary(); calculateVolumetricShipping();" onchange="handleReqBudgetChange(); updateLiveRequestSummary(); calculateVolumetricShipping();" class="w-full bg-[#14151B] border border-white/10 rounded-lg sm:rounded-xl pl-8 pr-3 py-2 text-sm text-white font-mono focus:border-white transition min-h-[40px]" />
+                <span id="reqBudgetCurrencyPrefix" class="absolute left-3.5 sm:left-3 top-1/2 -translate-y-1/2 sm:top-2.5 sm:translate-y-0 text-sm font-mono text-zinc-400 select-none pointer-events-none">€</span>
+                <input type="number" id="reqBudget" min="0" step="0.01" value="" placeholder="0.00" autocomplete="off" autocorrect="off" autocapitalize="off" oninput="handleReqBudgetChange(); updateLiveRequestSummary(); calculateVolumetricShipping();" onchange="handleReqBudgetChange(); updateLiveRequestSummary(); calculateVolumetricShipping();" class="w-full bg-[#14151B] border border-white/10 rounded-lg sm:rounded-xl pl-11 sm:pl-8 pr-3.5 sm:pr-3 py-2 text-sm text-white font-mono focus:border-white transition min-h-[40px]" />
                 <button type="button" id="btnApplyInstantBudget" onclick="applyRecommendedBudget()" class="hidden" style="display: none !important;" title="Stima di mercato calcolata">
                   <span>✨ Stima: <b id="budgetApplyPriceBadge">--</b></span>
                 </button>
