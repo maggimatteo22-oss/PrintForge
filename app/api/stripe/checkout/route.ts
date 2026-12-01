@@ -118,8 +118,52 @@ export async function POST(req: NextRequest) {
       const meta = parsedNotes.meta || {};
       const stUpper = String(broadcastReq.status || '').toUpperCase();
 
+      // Strict server-side ownership verification when auth header or client_id is present
+      const authHeader = req.headers.get('authorization') || '';
+      const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
+        ? authHeader.slice(7).trim()
+        : '';
+      let verifiedCallerUid: string | null = null;
+      let verifiedCallerEmail: string | null = null;
+      if (bearerToken) {
+        const { data: authData } = await supabaseAdmin.auth.getUser(bearerToken);
+        verifiedCallerUid = authData?.user?.id || null;
+        verifiedCallerEmail = authData?.user?.email?.toLowerCase().trim() || null;
+      }
+
+      const rowClientId = broadcastReq.client_id || (isUuid(meta.userId) ? String(meta.userId) : null);
+      if (verifiedCallerUid && rowClientId && verifiedCallerUid !== rowClientId) {
+        return NextResponse.json(
+          { error: 'Accesso negato: questa richiesta appartiene a un altro account.' },
+          { status: 403 }
+        );
+      }
+      if (
+        !verifiedCallerUid &&
+        rowClientId &&
+        clientId &&
+        String(clientId) !== String(rowClientId)
+      ) {
+        return NextResponse.json(
+          { error: 'Accesso negato: utente non corrispondente al proprietario della richiesta.' },
+          { status: 403 }
+        );
+      }
+      if (
+        verifiedCallerEmail &&
+        broadcastReq.client_email &&
+        !rowClientId &&
+        verifiedCallerEmail !== String(broadcastReq.client_email).toLowerCase().trim()
+      ) {
+        return NextResponse.json(
+          { error: 'Accesso negato: email utente non corrispondente al proprietario.' },
+          { status: 403 }
+        );
+      }
+
       const isAccepted = Boolean(
         meta.isAccepted === true ||
+          broadcastReq.maker_id ||
           (broadcastReq.maker_name &&
             broadcastReq.maker_name !== 'PrintForge Maker Pool') ||
           (makerName && makerName !== 'PrintForge Maker Pool') ||
