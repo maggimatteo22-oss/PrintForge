@@ -8164,66 +8164,7 @@
   <!-- FOOTER: BUROCRAZIE LEGALI, DATI SOCIETARI, COOKIE & STANDARD TECNICI       -->
   <!-- ========================================================================= -->
   
-  <!-- ===================================================================== -->
-  <!-- MODALE ACCESSO GOOGLE (DIRETTO, ISOLATO E SENZA CRASH OAUTH)          -->
-  <!-- ===================================================================== -->
-  <div id="modalGoogleLogin" style="display: none;" class="hidden fixed inset-0 z-[99999] bg-[#070709]/95 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
-    <div class="w-full max-w-md bg-[#0E0E12] border border-white/15 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
-      <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
-        <div class="flex items-center gap-2.5">
-          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-          </svg>
-          <h3 class="font-cyber font-bold text-sm text-white" id="i18n-googleModalTitle">ACCESSO GOOGLE</h3>
-        </div>
-        <button type="button" onclick="closeGoogleLoginModal()" class="text-zinc-400 hover:text-white p-1">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
 
-      <p class="text-xs text-zinc-400 font-sans leading-relaxed">
-        Scegli il tuo nome utente per accedere direttamente con il tuo account Google, senza dover riscrivere la tua email.
-      </p>
-
-      <form onsubmit="handleGoogleModalSubmit(event)" class="space-y-4 text-xs font-sans">
-        <!-- Selettore Ruolo Diretto nel Modale Google -->
-        <div class="space-y-1.5">
-          <label class="text-[11px] font-mono text-zinc-300 block font-bold" id="i18n-googleModalRoleLabel">Accedi con Ruolo:</label>
-          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#121217] border border-white/10 font-mono text-xs">
-            <button type="button" onclick="selectGoogleModalRole('client')" id="btnGoogleRoleClient" class="py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 bg-white text-black transition cursor-pointer">
-              <i data-lucide="user" class="w-3.5 h-3.5"></i>
-              <span id="i18n-googleRoleClient">Cliente</span>
-            </button>
-            <button type="button" onclick="selectGoogleModalRole('creator')" id="btnGoogleRoleCreator" class="py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white transition cursor-pointer">
-              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-              <span id="i18n-googleRoleCreator">Creator</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- SOLO NOME UTENTE (Nessun campo email richiesto!) -->
-        <div class="space-y-1">
-          <label class="text-[11px] font-mono text-zinc-300 block font-bold" id="i18n-googleModalNameLabel">Nome Utente o Azienda (Opzionale)</label>
-          <input type="text" id="googleModalName" placeholder="Es. Mario Rossi / Design Studio" class="w-full bg-[#121217] border border-white/10 rounded-xl px-3.5 py-2.5 text-white font-sans text-xs focus:border-white outline-none" />
-        </div>
-
-        <button type="submit" class="btn-kowalski-primary w-full py-3 rounded-xl font-cyber font-bold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-          </svg>
-          <span id="i18n-googleModalConfirmBtn">CONTINUA CON IL TUO GOOGLE</span>
-        </button>
-      </form>
-    </div>
-  </div>
-
-  
   <!-- (Footer Burocrazia spostato all'interno di view-client-home per essere visibile SOLO nella pagina Home) -->
 
 
@@ -9685,7 +9626,6 @@
           if (typeof closeUserProfileDropdown === 'function') closeUserProfileDropdown();
           if (typeof closeNotificationDrawer === 'function') closeNotificationDrawer();
           if (typeof closeAuthModal === 'function') closeAuthModal();
-          if (typeof closeGoogleLoginModal === 'function') closeGoogleLoginModal();
           if (typeof closeOrderReviewModal === 'function') closeOrderReviewModal();
           const roleModal = document.getElementById('roleOnboardingModal');
           if (roleModal) roleModal.classList.add('hidden');
@@ -17311,11 +17251,6 @@ END-ISO-10303-21;`;
         'i18n-studioDownloadTechFile': t.studioDownloadTechFile,
         'i18n-studioBackRequestsBtn': t.studioBackRequestsBtn,
         'escrowBtnOpenChat': t.escrowBtnOpenChat,
-        'i18n-googleModalTitle': t.googleModalTitle,
-        'i18n-googleModalRoleLabel': t.googleModalRoleLabel,
-        'i18n-googleRoleClient': t.googleRoleClient,
-        'i18n-googleRoleCreator': t.googleRoleCreator,
-        'i18n-googleModalConfirmBtn': t.googleModalConfirmBtn,
         'exploreEmptyTitle': t.emptyWorksTitle,
         'exploreEmptySubtitle': t.emptyWorksSubtitle,
         'i18n-navLiveReqLabel': t.navLiveReqLabel,
@@ -28024,21 +27959,6 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
     }
     window.releaseEmailActiveSession = releaseEmailActiveSession;
-    let currentGoogleModalRole = 'client';
-    function selectGoogleModalRole(role) {
-      currentGoogleModalRole = role;
-      const bCli = document.getElementById('btnGoogleRoleClient');
-      const bCr = document.getElementById('btnGoogleRoleCreator');
-      if (role === 'client') {
-        if (bCli) bCli.className = 'py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 bg-white text-black transition cursor-pointer';
-        if (bCr) bCr.className = 'py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white transition cursor-pointer';
-      } else {
-        if (bCr) bCr.className = 'py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 bg-white text-black transition cursor-pointer';
-        if (bCli) bCli.className = 'py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white transition cursor-pointer';
-      }
-      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-    }
-    window.selectGoogleModalRole = selectGoogleModalRole;
 
     function switchUserRole(newRole) {
       if (!AppState.user || !AppState.user.isLoggedIn) {
@@ -28159,33 +28079,17 @@ const warnBox = document.getElementById('budgetWarningBox');
     });
 
 
-    function openGoogleLoginModal(role) {
-      const modal = document.getElementById('modalGoogleLogin');
-      if (modal) {
-        modal.style.display = 'flex';
-        modal.classList.remove('hidden');
-        if (role && typeof selectGoogleModalRole === 'function') {
-          selectGoogleModalRole(role);
-        }
-        const emailInput = document.getElementById('googleModalEmail');
-        if (emailInput) {
-          const typed = document.getElementById('gateUnifiedEmail')?.value?.trim();
-          if (typed && typed.includes('@')) emailInput.value = typed;
-          setTimeout(() => emailInput.focus(), 80);
-        }
-        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-      }
+    function resolveGoogleProfileName(userObj, emailFallback) {
+      const meta = (userObj && userObj.user_metadata) ? userObj.user_metadata : {};
+      const fullName = (meta.full_name || '').trim();
+      const givenAndFamily = [meta.given_name, meta.family_name].filter(Boolean).join(' ').trim();
+      const metaName = (meta.name || meta.given_name || '').trim();
+      const rawEmail = (userObj && userObj.email) ? userObj.email : (emailFallback || '');
+      const emailPrefixName = rawEmail
+        ? rawEmail.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+        : '';
+      return fullName || givenAndFamily || metaName || emailPrefixName || 'Utente Google';
     }
-    window.openGoogleLoginModal = openGoogleLoginModal;
-
-    function closeGoogleLoginModal() {
-      const modal = document.getElementById('modalGoogleLogin');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.style.display = 'none';
-      }
-    }
-    window.closeGoogleLoginModal = closeGoogleLoginModal;
 
     async function handleSupabaseAuthUser(authUser, options = {}) {
       if (!authUser || !authUser.email || !authUser.id) return;
@@ -28215,8 +28119,9 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
 
       const meta = authUser.user_metadata || {};
-      const name = meta.full_name || meta.name || email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-      const avatar = meta.avatar_url || name.charAt(0).toUpperCase();
+      const hasGoogleProfileName = Boolean((meta.full_name || meta.given_name || meta.name || '').trim());
+      const resolvedGoogleName = resolveGoogleProfileName(authUser, email);
+      const avatar = meta.avatar_url || meta.picture || resolvedGoogleName.charAt(0).toUpperCase();
 
       console.log('🔐 [Google OAuth Sync] Autenticato utente:', email, userId);
 
@@ -28227,20 +28132,15 @@ const warnBox = document.getElementById('budgetWarningBox');
       try {
         pendingRole = localStorage.getItem('printforge_pending_auth_role');
         localStorage.removeItem('printforge_pending_auth_role');
+        localStorage.removeItem('printforge_pending_google_username');
       } catch(e) {}
 
       let finalRole = (cloudProfile && cloudProfile.role) || meta.role || pendingRole || 'client';
       if (finalRole !== 'creator' && finalRole !== 'client') finalRole = 'client';
 
-      let pendingUsername = null;
-      try {
-        pendingUsername = (localStorage.getItem('printforge_pending_google_username') || '').trim();
-        localStorage.removeItem('printforge_pending_google_username');
-      } catch(e) {}
-
-      const googleFullName = (meta.full_name || meta.name || '').trim();
-      const emailPrefixName = email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-      const realUserName = pendingUsername || googleFullName || (cloudProfile && cloudProfile.name) || emailPrefixName || 'Utente Google';
+      const realUserName = hasGoogleProfileName
+        ? resolvedGoogleName
+        : ((cloudProfile && cloudProfile.name) || resolvedGoogleName);
 
       AppState.user = {
         userId: userId,
@@ -28336,12 +28236,31 @@ const warnBox = document.getElementById('budgetWarningBox');
     window.adminGoogleLogin = adminGoogleLogin;
 
     async function loginWithGoogleOAuth(preferredRole) {
-      const roleToUse = preferredRole || localStorage.getItem('printforge_pending_auth_role') || (AppState.user && AppState.user.role) || 'client';
+      const gateRegRole = (typeof currentGateTab !== 'undefined' && currentGateTab === 'register' && typeof currentRegRole !== 'undefined' && currentRegRole)
+        ? currentRegRole
+        : null;
+      const roleToUse = preferredRole || gateRegRole || localStorage.getItem('printforge_pending_auth_role') || (AppState.user && AppState.user.role) || 'client';
       try {
+        localStorage.removeItem('printforge_pending_google_username');
         localStorage.setItem('printforge_pending_auth_role', roleToUse);
       } catch(e) {}
 
-      // Usa sempre Google OAuth reale tramite Supabase (con prompt: select_account per permettere cambio account isolato)
+      // Inizializza subito il client Supabase se non ancora pronto al click
+      if ((typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) && typeof window.supabase !== 'undefined') {
+        try {
+          if (typeof initSupabase === 'function') initSupabase();
+        } catch(e) {}
+        if ((!supabaseClient || !supabaseClient.auth) && typeof getSupabaseCredentials === 'function') {
+          try {
+            const creds = getSupabaseCredentials();
+            if (creds && creds.url && creds.key) {
+              supabaseClient = window.supabase.createClient(creds.url, creds.key);
+            }
+          } catch(e) {}
+        }
+      }
+
+      // Flusso diretto 1-click Google OAuth senza modali o richieste di nome utente intermedie
       if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.signInWithOAuth === 'function') {
         try {
           showToast(currentLang === 'it' ? 'Reindirizzamento a Google OAuth...' : 'Redirecting to Google OAuth...', 'info');
@@ -28356,62 +28275,26 @@ const warnBox = document.getElementById('budgetWarningBox');
             window.location.href = data.url;
             return;
           }
+          showToast((error && error.message) || (currentLang === 'it' ? 'Impossibile avviare Google OAuth. Verifica la configurazione.' : 'Unable to start Google OAuth.'), 'error');
+          return;
         } catch(oauthErr) {
           console.warn('OAuth redirect error:', oauthErr);
         }
       }
 
-      openGoogleLoginModal(roleToUse);
+      showToast(currentLang === 'it' ? 'Configurazione Google OAuth non disponibile su questo host.' : 'Google OAuth unavailable on this host.', 'error');
     }
     window.loginWithGoogleOAuth = loginWithGoogleOAuth;
     window.simulateGoogleLogin = loginWithGoogleOAuth;
-
-    async function handleGoogleModalSubmit(e) {
-      if (e && e.preventDefault) e.preventDefault();
-      const rawName = (document.getElementById('googleModalName')?.value || '').trim();
-      closeGoogleLoginModal();
-
-      const chosenRole = currentGoogleModalRole || 'client';
-      try {
-        if (rawName) {
-          localStorage.setItem('printforge_pending_google_username', rawName);
-        } else {
-          localStorage.removeItem('printforge_pending_google_username');
-        }
-        localStorage.setItem('printforge_pending_auth_role', chosenRole);
-      } catch(err) {}
-
-      if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.signInWithOAuth === 'function') {
-        try {
-          showToast(currentLang === 'it' ? 'Accesso Google in corso...' : 'Google Sign In in progress...', 'info');
-          const { data, error } = await supabaseClient.auth.signInWithOAuth({
-            provider: 'google',
-            options: {
-              redirectTo: window.location.origin,
-              queryParams: { prompt: 'select_account' }
-            }
-          });
-          if (!error && data && data.url) {
-            window.location.href = data.url;
-            return;
-          }
-          showToast(error?.message || 'Impossibile avviare Google OAuth. Verifica la configurazione.', 'error');
-          return;
-        } catch(oauthErr) {
-          console.warn('OAuth redirect notice:', oauthErr);
-        }
-      }
-
-      showToast(currentLang === 'it' ? 'Configurazione Google OAuth non disponibile su questo host.' : 'Google OAuth unavailable on this host.', 'error');
-    }
-    window.handleGoogleModalSubmit = handleGoogleModalSubmit;
 
     async function handleAuthenticatedSession(user) {
       if (!user || !user.email || !user.id) return;
       const email = user.email.toLowerCase().trim();
       const userId = String(user.id).trim();
-      const name = user.user_metadata?.full_name || user.user_metadata?.name || email.split('@')[0];
-      const avatar = user.user_metadata?.avatar_url || (name ? name.charAt(0).toUpperCase() : 'U');
+      const meta = user.user_metadata || {};
+      const hasGoogleProfileName = Boolean((meta.full_name || meta.given_name || meta.name || '').trim());
+      const name = resolveGoogleProfileName(user, email);
+      const avatar = meta.avatar_url || meta.picture || (name ? name.charAt(0).toUpperCase() : 'U');
 
       if (AppState.user && AppState.user.isLoggedIn && (AppState.user.id !== userId || (AppState.user.email || '').toLowerCase().trim() !== email)) {
         if (typeof clearAccountMemoryAndCache === 'function') {
@@ -28435,7 +28318,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           isLoggedIn: true,
           role: resolvedRole,
           isAdmin: Boolean(cloudProfile && cloudProfile.isAdmin),
-          name: (cloudProfile && cloudProfile.name) || name,
+          name: hasGoogleProfileName ? name : ((cloudProfile && cloudProfile.name) || name),
           email: email,
           avatar: avatar,
           stripeConnected: true,
@@ -37655,7 +37538,7 @@ function renderDealChat(rfpId) {
       let targetView = stripePaymentResult ? 'client-request' : (explicitQueryView || explicitPathView || explicitHashView || savedLastView || 'client-home');
 
       if (!AppState.user.isLoggedIn && urlParams.get('auth') === 'google') {
-        openGoogleLoginModal(urlParams.get('role') || 'client');
+        loginWithGoogleOAuth(urlParams.get('role') || 'client');
       }
 
       const shouldRestoreScroll = Boolean(
