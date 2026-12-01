@@ -9302,86 +9302,21 @@
     const PRESET_DEMO_REQUESTS = [];
     window.PRESET_DEMO_REQUESTS = PRESET_DEMO_REQUESTS;
 
-    // Ripristino e persistenza delle richieste attive e delle recensioni del creator
+    // Ripristino iniziale stato pulito (verità caricata da Supabase Cloud)
     (function restoreActiveRequestsAndReviews() {
       try {
-        let currentReviews = [];
         try {
-          const rawRev = localStorage.getItem('printforge_certified_reviews');
-          if (rawRev) currentReviews = JSON.parse(rawRev);
-        } catch(e) {}
-        // PURGE TOTALE RECENSIONI FAKE (Elena Moretti, Andrea Riva, Roberto Conti o prefisso REV-)
-        if (Array.isArray(currentReviews)) {
-          currentReviews = currentReviews.filter(r => r && r.id && !String(r.id).startsWith('REV-') && r.clientEmail !== 'e.moretti@robotica-labs.it' && r.clientEmail !== 'a.riva@studioriva.design' && r.clientEmail !== 'r.conti@automotive-lab.it');
-        } else {
-          currentReviews = [];
-        }
-        localStorage.setItem('printforge_certified_reviews', JSON.stringify(currentReviews));
-        if (window.AppState) window.AppState.certifiedReviews = currentReviews;
-
-        // PURGE TOTALE REGISTRO INCASSI FAKE (Azzera guadagni simulati del maker a 0€)
-        try {
-          let ledger = JSON.parse(localStorage.getItem('printforge_creator_earnings_ledger') || '[]');
-          if (Array.isArray(ledger)) {
-            ledger = ledger.filter(entry => entry && entry.id !== 'RFP-9821' && !String(entry.id).startsWith('RFP-9821') && entry.clientEmail !== 'e.moretti@robotica-labs.it');
-            localStorage.setItem('printforge_creator_earnings_ledger', JSON.stringify(ledger));
-          }
-        } catch(e) {}
-        try { localStorage.removeItem('printforge_completed_RFP-9821'); } catch(e) {}
-
-        let currentReqs = [];
-        try {
+          localStorage.removeItem('printforge_certified_reviews');
+          localStorage.removeItem('printforge_creator_earnings_ledger');
           localStorage.removeItem('printforge_broadcast_requests');
+          localStorage.removeItem('printforge_active_escrow_order');
+          localStorage.removeItem('printforge_cad_qc_files');
+          localStorage.removeItem('printforge_stage4_completed');
+          localStorage.removeItem('printforge_stage2_completed');
+          localStorage.removeItem('printforge_delivery_completed');
         } catch(e) {}
-        // PURGE TOTALE RICHIESTE FAKE / DELETED / BLACKLIST
-        const blacklistInitial = ["RFP-4120", "RFP-1044", "RFP-3891", "RFP-6482", "RFP-9821", "TEST-PING-1"];
-        currentReqs = currentReqs.filter(r => r && !blacklistInitial.includes(r.id) && r.status !== 'DELETED' && r.status !== 'CANCELLATA_DEFINITIVAMENTE' && !r.isDeleted && r.clientEmail !== 'e.moretti@robotica-labs.it');
-        blacklistInitial.forEach(id => {
-          localStorage.removeItem('printforge_completed_' + id);
-          localStorage.removeItem('printforge_qc_photos_' + id);
-          localStorage.removeItem('printforge_cad_qc_files_' + id);
-          localStorage.removeItem('printforge_deal_agreed_' + id);
-        });
-
-        // REQUISITO: Sincronizzazione commesse completate e azzeramento fondi mostrati
-        const stage4Done = (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_stage4_completed') === 'true');
-        if (Array.isArray(currentReqs)) {
-          currentReqs.forEach(r => {
-            if (!r) return;
-            const isCompletedOrder = Boolean(
-              r.isCompleted || r.isDelivered || r.isClosed ||
-              String(r.status || '').toUpperCase().includes('COMPLETAT') ||
-              (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_completed_' + r.id) === 'true') ||
-              (r.id === 'RFP-4451' && stage4Done)
-            );
-            if (isCompletedOrder) {
-              const realCost = (typeof resolveOrderTrueCost === 'function') ? resolveOrderTrueCost(r) : (r.originalBudget || r.budget || '€ 48,00');
-              r.originalBudget = r.originalBudget || realCost;
-              r.budget = realCost;
-              r.isCompleted = true;
-              r.isDelivered = true;
-              r.isClosed = true;
-              r.status = 'COMPLETATO';
-              r.escrowReleased = true;
-              r.messages = [];
-              try {
-                if (typeof getScopedStorageKey === 'function') localStorage.setItem(getScopedStorageKey('printforge_completed_' + r.id), 'true');
-                localStorage.removeItem('printforge_deal_messages_' + r.id);
-              } catch(e) {}
-            } else if (!r.budget || r.budget === '€ 0,00' || r.budget === '0') {
-              const realCost = (typeof resolveOrderTrueCost === 'function') ? resolveOrderTrueCost(r) : '€ 48,00';
-              r.originalBudget = r.originalBudget || realCost;
-              r.budget = realCost;
-            }
-          });
-          if (stage4Done) {
-            try { localStorage.removeItem('printforge_deal_messages_RFP-4451'); } catch(e) {}
-          }
-        }
-        localStorage.removeItem('printforge_active_escrow_order');
-        localStorage.removeItem('printforge_cad_qc_files');
-        localStorage.removeItem('printforge_broadcast_requests');
         if (window.AppState) {
+          window.AppState.certifiedReviews = [];
           window.AppState.broadcastRequests = [];
           if (!window.AppState.activeDealRfpId) window.AppState.activeDealRfpId = null;
         }
@@ -9427,39 +9362,40 @@
     }
     window.getScopedStorageKey = getScopedStorageKey;
 
+    // Stato pagamenti Escrow derivato esclusivamente da Supabase (nessuna persistenza in localStorage)
     function getPaidEscrowIds() {
-      try {
-        const key = getScopedStorageKey('printforge_paid_escrow_ids');
-        const raw = localStorage.getItem(key);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return new Set(parsed.filter(Boolean));
-        }
-      } catch(e) {}
-      return new Set();
+      const set = new Set();
+      if (typeof AppState !== 'undefined' && Array.isArray(AppState.broadcastRequests)) {
+        AppState.broadcastRequests.forEach(r => {
+          if (!r || !r.id || r.paymentStatus === 'refunded') return;
+          if (r.escrowPaid === true || r.paymentStatus === 'paid_in_escrow' || (r.stripePaymentIntentId && String(r.stripePaymentIntentId).startsWith('pi_'))) {
+            set.add(String(r.id).trim());
+          }
+        });
+      }
+      if (window.__pfEscrowPaidMemory instanceof Set) {
+        window.__pfEscrowPaidMemory.forEach(id => { if (id) set.add(id); });
+      }
+      return set;
     }
     window.getPaidEscrowIds = getPaidEscrowIds;
 
     function recordPaidEscrowId(rfpId) {
       if (!rfpId) return;
-      try {
-        const key = getScopedStorageKey('printforge_paid_escrow_ids');
-        const set = getPaidEscrowIds();
-        set.add(String(rfpId).trim());
-        localStorage.setItem(key, JSON.stringify(Array.from(set)));
-      } catch(e) {}
+      const cleanId = String(rfpId).trim();
+      if (!(window.__pfEscrowPaidMemory instanceof Set)) {
+        window.__pfEscrowPaidMemory = new Set();
+      }
+      window.__pfEscrowPaidMemory.add(cleanId);
     }
     window.recordPaidEscrowId = recordPaidEscrowId;
 
     function removePaidEscrowId(rfpId) {
       if (!rfpId) return;
-      try {
-        const key = getScopedStorageKey('printforge_paid_escrow_ids');
-        const set = getPaidEscrowIds();
-        if (set.delete(String(rfpId).trim())) {
-          localStorage.setItem(key, JSON.stringify(Array.from(set)));
-        }
-      } catch(e) {}
+      const cleanId = String(rfpId).trim();
+      if (window.__pfEscrowPaidMemory instanceof Set) {
+        window.__pfEscrowPaidMemory.delete(cleanId);
+      }
     }
     window.removePaidEscrowId = removePaidEscrowId;
 
@@ -9865,33 +9801,70 @@
         setTimeout(() => clearInterval(retryTimer), 6000);
       }
 
-      // Polling di sincronizzazione universale continuo (Garantisce sync anche su mobile o se i websocket sono instabili)
+      // Refetch silenzioso cross-device su primo piano / focus / risveglio + polling di sicurezza
       if (!window.__printforge_global_poll_started) {
         window.__printforge_global_poll_started = true;
-        // Polling rapido ogni 2 secondi per sincronizzazione fluida telefono <-> pc
+        let _lastWakeSyncTs = 0;
+
+        window.syncCloudStateOnWake = async function syncCloudStateOnWake(reason) {
+          const now = Date.now();
+          if (now - _lastWakeSyncTs < 300) return;
+          _lastWakeSyncTs = now;
+          try {
+            if (typeof getSupabaseAuthContext === 'function') {
+              const wakeAuth = await getSupabaseAuthContext();
+              if (wakeAuth && wakeAuth.isAuthenticated && wakeAuth.email && AppState.user && AppState.user.isLoggedIn) {
+                if (typeof fetchUserProfileFromCloud === 'function') {
+                  const freshProfile = await fetchUserProfileFromCloud(wakeAuth.email).catch(() => null);
+                  if (freshProfile && (!AppState.user.email || AppState.user.email.toLowerCase().trim() === wakeAuth.email)) {
+                    if (freshProfile.payoutConfig) {
+                      AppState.user.payoutConfig = Object.assign({}, AppState.user.payoutConfig || {}, freshProfile.payoutConfig);
+                    }
+                    if (freshProfile.creatorData) {
+                      AppState.user.creatorData = Object.assign({}, AppState.user.creatorData || {}, freshProfile.creatorData);
+                    }
+                    if (freshProfile.stripeConnected === true) {
+                      AppState.user.stripeConnected = true;
+                    }
+                    if (freshProfile.stripeAccountId) {
+                      AppState.user.stripeAccountId = freshProfile.stripeAccountId;
+                    }
+                  }
+                }
+              }
+            }
+            if (typeof setupSupabaseRealtime === 'function') setupSupabaseRealtime();
+            if (typeof loadRequestsFromSupabase === 'function') await loadRequestsFromSupabase();
+          } catch (wakeErr) {
+            console.warn('Silent wake sync error (' + (reason || 'wake') + '):', wakeErr);
+          }
+        };
+
+        // Polling leggero di sicurezza ogni 3 secondi per fallback rete mobile
         setInterval(() => {
+          if (document.visibilityState === 'hidden') return;
           if (typeof loadRequestsFromSupabase === 'function') {
             loadRequestsFromSupabase();
           }
-        }, 2000);
+        }, 3000);
 
-        // Sveglia istantanea non appena il telefono viene sbloccato o l'utente torna sulla scheda
+        // Sveglia e refetch silenzioso immediato quando si cambia scheda o si passa da telefono a PC (e viceversa)
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') {
-            console.log('📱 [Mobile Wakeup] Schermo acceso o scheda attiva: sync istantaneo...');
-            if (typeof loadRequestsFromSupabase === 'function') loadRequestsFromSupabase();
-            if (typeof setupSupabaseRealtime === 'function') setupSupabaseRealtime();
+            window.syncCloudStateOnWake('visibilitychange');
           }
         });
 
         window.addEventListener('focus', () => {
-          if (typeof loadRequestsFromSupabase === 'function') loadRequestsFromSupabase();
+          window.syncCloudStateOnWake('window.focus');
+        });
+
+        window.addEventListener('pageshow', () => {
+          window.syncCloudStateOnWake('pageshow');
         });
 
         window.addEventListener('online', () => {
-          console.log('🌐 [Network Online] Dispositivo riconnesso: sync istantaneo...');
-          if (typeof loadRequestsFromSupabase === 'function') loadRequestsFromSupabase();
-          if (typeof setupSupabaseRealtime === 'function') setupSupabaseRealtime();
+          window.syncCloudStateOnWake('online');
         });
       }
       return true;
@@ -10185,7 +10158,9 @@
         makerUserId: makerUserId,
         maker_id: isAccepted && isUuidString(makerUserId) ? makerUserId : undefined,
         messages: (rfp && Array.isArray(rfp.messages)) ? rfp.messages : [],
-        qcPhotos: (AppState.cadQcFiles && AppState.cadQcFiles.length > 0) ? AppState.cadQcFiles : ((rfp && rfp.qcPhotos) || []),
+        qcPhotos: (Array.isArray(rfp && rfp.qcPhotos) && rfp.qcPhotos.length > 0)
+          ? rfp.qcPhotos
+          : ((AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === reqIdVal && AppState.cadQcFiles && AppState.cadQcFiles.length > 0) ? AppState.cadQcFiles : []),
         agreements: (rfp && rfp.agreements) || {},
         isAccepted: Boolean(isAccepted || alreadyPaidInEscrow),
         acceptedAt: (extra.acceptedAt !== undefined ? extra.acceptedAt : (rfp && rfp.acceptedAt)) || undefined,
@@ -10201,6 +10176,19 @@
         stripeFeeEur: extra.stripeFeeEur !== undefined ? extra.stripeFeeEur : ((rfp && rfp.stripeFeeEur) || undefined),
         totalPaidEur: extra.totalPaidEur !== undefined ? extra.totalPaidEur : ((rfp && rfp.totalPaidEur) || undefined),
         isCompleted: extra.isCompleted !== undefined ? extra.isCompleted : Boolean(rfp && rfp.isCompleted === true),
+        isDelivered: extra.isDelivered !== undefined ? extra.isDelivered : Boolean(rfp && rfp.isDelivered === true),
+        isClosed: extra.isClosed !== undefined ? extra.isClosed : Boolean(rfp && rfp.isClosed === true),
+        isShipped: extra.isShipped !== undefined ? extra.isShipped : Boolean(rfp && rfp.isShipped === true),
+        trackingNumber: extra.trackingNumber !== undefined ? extra.trackingNumber : ((rfp && rfp.trackingNumber) || undefined),
+        shippingCarrier: extra.shippingCarrier !== undefined ? extra.shippingCarrier : ((rfp && rfp.shippingCarrier) || undefined),
+        shippingStreet: extra.shippingStreet !== undefined ? extra.shippingStreet : ((rfp && rfp.shippingStreet) || undefined),
+        shippingCity: extra.shippingCity !== undefined ? extra.shippingCity : ((rfp && rfp.shippingCity) || undefined),
+        shippingCap: extra.shippingCap !== undefined ? extra.shippingCap : ((rfp && rfp.shippingCap) || undefined),
+        shippingProv: extra.shippingProv !== undefined ? extra.shippingProv : ((rfp && rfp.shippingProv) || undefined),
+        shippingFull: extra.shippingFull !== undefined ? extra.shippingFull : ((rfp && rfp.shippingFull) || undefined),
+        hasQcPhotos: extra.hasQcPhotos !== undefined ? extra.hasQcPhotos : Boolean(rfp && (rfp.hasQcPhotos === true || (Array.isArray(rfp.qcPhotos) && rfp.qcPhotos.length > 0))),
+        deletedByClient: extra.deletedByClient !== undefined ? extra.deletedByClient : Boolean(rfp && rfp.deletedByClient === true),
+        hiddenForClient: extra.hiddenForClient !== undefined ? extra.hiddenForClient : Boolean(rfp && rfp.hiddenForClient === true),
         clientApprovedQc: extra.clientApprovedQc !== undefined 
           ? extra.clientApprovedQc 
           : Boolean(rfp && (rfp.clientApprovedQc === true)),
@@ -10445,9 +10433,6 @@
         const r = typeof rfpToCheck === 'object' ? rfpToCheck : (AppState.broadcastRequests || []).find(x => x && x.id === rfpToCheck);
         if (!r) return false;
         if (r.isCompleted || r.isDelivered || r.isClosed) return false;
-        try {
-          if (typeof getScopedStorageKey === 'function' && localStorage.getItem(getScopedStorageKey('printforge_completed_' + r.id)) === 'true') return false;
-        } catch(e) {}
         const st = String(r.status || '').toUpperCase();
         if (st.includes('COMPLETAT') || st.includes('CONSEGNAT') || st.includes('ARCHIVIAT') || st.includes('FONDI SVINCOLATI')) return false;
         if (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(r)) return false;
@@ -10474,9 +10459,6 @@
       const activeReq = (AppState.broadcastRequests || []).find(r => {
         if (!r) return false;
         if (r.isCompleted || r.isDelivered || r.isClosed) return false;
-        try {
-          if (typeof getScopedStorageKey === 'function' && localStorage.getItem(getScopedStorageKey('printforge_completed_' + r.id)) === 'true') return false;
-        } catch(e) {}
         const st = String(r.status || '').toUpperCase();
         if (st.includes('COMPLETAT') || st.includes('CONSEGNAT') || st.includes('ARCHIVIAT') || st.includes('FONDI SVINCOLATI')) return false;
         if (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(r)) return false;
@@ -10670,13 +10652,8 @@
     window.resetAndLockAllDealChatsAfterStage4 = resetAndLockAllDealChatsAfterStage4;
 
     function updateChatNotificationBadges() {
-      const scopedUnreadKey = getScopedStorageKey('printforge_unread_deal_messages');
       if (!AppState.unreadDealMessages) {
-        try {
-          AppState.unreadDealMessages = JSON.parse(localStorage.getItem(scopedUnreadKey) || '{}');
-        } catch(e) {
-          AppState.unreadDealMessages = {};
-        }
+        AppState.unreadDealMessages = {};
       }
       const unreadMap = AppState.unreadDealMessages || {};
       let totalUnread = 0;
@@ -10688,12 +10665,6 @@
           totalUnread += (unreadMap[rfpId] || 0);
         }
       });
-
-      try {
-        if (AppState.user && AppState.user.isLoggedIn) {
-          localStorage.setItem(scopedUnreadKey, JSON.stringify(unreadMap));
-        }
-      } catch(e) {}
 
       // 1. La Chat 1-1 per il cliente vive esclusivamente nelle schede delle Richieste Attive (aggiorna i badge contestuali)
       if (typeof renderBroadcastTable === 'function' && AppState.user && AppState.user.role !== 'creator') {
@@ -10893,6 +10864,7 @@
               senderName: m.sender_name || 'Utente',
               senderEmail: (m.sender_email || '').toLowerCase().trim(),
               senderUserId: (m.sender_id || '').toLowerCase().trim(),
+              createdAt: m.created_at || '',
               time: m.created_at
                 ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                 : '',
@@ -10903,12 +10875,25 @@
               attachment: m.attachment || null
             }));
 
+          const byId = new Map();
           const existing = Array.isArray(rfp.messages) ? rfp.messages : [];
-          const merged = [...existing];
-          dbMsgs.forEach(dm => {
-            if (!merged.some(em => em && em.id === dm.id)) {
-              merged.push(dm);
+          existing.forEach(em => {
+            if (em && em.id && (!em.requestId || em.requestId === rfpId)) {
+              byId.set(em.id, { ...em, requestId: rfpId });
             }
+          });
+          dbMsgs.forEach(dm => {
+            if (dm && dm.id) {
+              const prev = byId.get(dm.id);
+              byId.set(dm.id, prev ? { ...prev, ...dm, time: dm.time || prev.time, createdAt: dm.createdAt || prev.createdAt } : dm);
+            }
+          });
+          const merged = Array.from(byId.values());
+          merged.sort((a, b) => {
+            const ta = a && a.createdAt ? Date.parse(a.createdAt) : NaN;
+            const tb = b && b.createdAt ? Date.parse(b.createdAt) : NaN;
+            if (!Number.isNaN(ta) && !Number.isNaN(tb)) return ta - tb;
+            return 0;
           });
           rfp.messages = merged;
           return rfp.messages;
@@ -10962,7 +10947,6 @@
 
       const orderIdVal = dbR.id;
       const stUpperDb = String(dbR.status || '').toUpperCase();
-      const paidSet = (typeof getPaidEscrowIds === 'function') ? getPaidEscrowIds() : new Set();
       const isRefunded = Boolean(
         meta.paymentStatus === 'refunded' ||
         dbR.payment_status === 'refunded' ||
@@ -10977,9 +10961,11 @@
         dbR.status === 'COMPLETATO' ||
         (typeof dbR.status === 'string' && (stUpperDb.includes('COMPLETAT') || stUpperDb.includes('CONSEGNAT') || stUpperDb.includes('SVINCOLAT'))) ||
         meta.isCompleted === true ||
+        meta.is_completed === true ||
         meta.isDelivered === true ||
+        meta.is_delivered === true ||
         meta.isClosed === true ||
-        (typeof localStorage !== 'undefined' && localStorage.getItem(`printforge_completed__${getUserStorageScope()}__${orderIdVal}`) === 'true')
+        meta.is_closed === true
       );
 
       const isEscrowPaidDb = !isRefunded && Boolean(
@@ -10995,11 +10981,7 @@
         recordPaidEscrowId(orderIdVal);
       }
 
-      const isEscrowPaid = !isRefunded && Boolean(
-        isEscrowPaidDb ||
-        (prevMemReq && prevMemReq.escrowPaid === true) ||
-        paidSet.has(orderIdVal)
-      );
+      const isEscrowPaid = !isRefunded && Boolean(isEscrowPaidDb);
 
       const isDirectOrder = Boolean(meta.isDirectShowcase || meta.isShowcaseOrder || meta.targetCreatorId || meta.targetCreatorName);
       const isAcc = isCompletedReq
@@ -11007,27 +10989,35 @@
         : (isEscrowPaid
             ? true
             : (isDirectOrder
-                ? Boolean(meta.isAccepted === true)
-                : Boolean(meta.isAccepted === true || (dbR.status && (String(dbR.status).toLowerCase() === 'accepted' || stUpperDb.includes('ACCETTAT') || stUpperDb.includes('PRESA IN CARICO') || stUpperDb.includes('LAVORAZION') || stUpperDb.includes('ESCROW'))))));
+                ? Boolean(meta.isAccepted === true || meta.is_accepted === true)
+                : Boolean(meta.isAccepted === true || meta.is_accepted === true || (dbR.status && (String(dbR.status).toLowerCase() === 'accepted' || stUpperDb.includes('ACCETTAT') || stUpperDb.includes('PRESA IN CARICO') || stUpperDb.includes('LAVORAZION') || stUpperDb.includes('SPEDIT') || stUpperDb.includes('ACCORD') || stUpperDb.includes('ESCROW') || stUpperDb.includes('DISPUT') || stUpperDb.includes('CONTESTAZION'))))));
 
       const parsedMessages = (meta.messages && Array.isArray(meta.messages)) ? meta.messages : [];
       const parsedQcPhotos = (meta.qcPhotos && Array.isArray(meta.qcPhotos)) ? meta.qcPhotos : [];
       const parsedAgreements = meta.agreements || { cadVerified: false, toleranceConfirmed: false, qcPhotosAgreed: false, orientationAgreed: false, shippingLocked: false };
       const cleanNotes = meta.userNotes !== undefined ? meta.userNotes : dbR.notes;
-      const localQcApproved = localStorage.getItem(`printforge_qc_approved__${getUserStorageScope()}__${orderIdVal}`) === 'true';
-      const isQcApproved = Boolean(meta.clientApprovedQc === true || meta.qcStatus === 'approvato_dal_cliente' || localQcApproved);
+      const isQcApproved = Boolean(meta.clientApprovedQc === true || meta.qcStatus === 'approvato_dal_cliente');
       const resolvedQcStatus = isQcApproved ? 'approvato_dal_cliente' : (meta.qcStatus || 'in_attesa_collaudo');
+      const isShippedReq = Boolean(meta.isShipped === true || meta.is_shipped === true || stUpperDb.includes('SPEDIT') || isCompletedReq);
+      const resolvedTracking = meta.trackingNumber || meta.tracking_number || dbR.tracking_number || 'PF-UPS-892104';
+      const resolvedCarrier = meta.shippingCarrier || meta.carrier || dbR.shipping_carrier || 'UPS Standard';
+      const isDisputedReq = Boolean(meta.isDisputed === true || stUpperDb.includes('CONTESTAZION') || stUpperDb.includes('DISPUTA') || stUpperDb.includes('ARBITRAT'));
 
-      let finalMessages = parsedMessages;
+      let finalMessages = parsedMessages.map(m => m ? { ...m, requestId: m.requestId || dbR.id } : m).filter(Boolean);
       if (prevMemReq && Array.isArray(prevMemReq.messages) && prevMemReq.messages.length > 0) {
-        const seenIds = new Set(parsedMessages.map(m => m && m.id));
-        finalMessages = [...parsedMessages];
+        const seenIds = new Set(finalMessages.map(m => m && m.id));
         prevMemReq.messages.forEach(pm => {
           if (pm && pm.id && !seenIds.has(pm.id) && (!pm.requestId || pm.requestId === dbR.id)) {
-            finalMessages.push(pm);
+            finalMessages.push({ ...pm, requestId: dbR.id });
           }
         });
       }
+      finalMessages.sort((a, b) => {
+        const ta = a && a.createdAt ? Date.parse(a.createdAt) : NaN;
+        const tb = b && b.createdAt ? Date.parse(b.createdAt) : NaN;
+        if (!Number.isNaN(ta) && !Number.isNaN(tb)) return ta - tb;
+        return 0;
+      });
 
       return {
         id: dbR.id,
@@ -11036,6 +11026,17 @@
         makerId: (isAcc || isCompletedReq) ? (dbR.maker_id || meta.maker_id || meta.makerUserId || '') : '',
         clientApprovedQc: isQcApproved,
         qcStatus: resolvedQcStatus,
+        hasQcPhotos: Boolean(meta.hasQcPhotos === true || (parsedQcPhotos && parsedQcPhotos.length > 0)),
+        isShipped: isShippedReq,
+        shippedAt: meta.shippedAt || null,
+        trackingNumber: resolvedTracking,
+        shippingCarrier: resolvedCarrier,
+        isDisputed: isDisputedReq,
+        disputeReason: meta.disputeReason || null,
+        deletedByClient: Boolean(meta.deletedByClient === true),
+        hiddenForClient: Boolean(meta.hiddenForClient === true),
+        isDeleted: Boolean(meta.isDeleted === true || dbR.status === 'CANCELLATA_DEFINITIVAMENTE' || dbR.status === 'DELETED'),
+        dealAgreed: Boolean(meta.dealAgreed === true),
         userId: dbR.client_id || meta.userId || '',
         title: dbR.title,
         clientName: dbR.client_name || 'Cliente Verificato',
@@ -11054,7 +11055,7 @@
         notes: cleanNotes,
         rawUserNotes: cleanNotes,
         deadline: meta.deadline || dbR.deadline || 'Standard 3-5 giorni',
-        status: isCompletedReq ? 'COMPLETATO' : (isRefunded ? 'RIMBORSATA' : (isEscrowPaid ? 'PAGATA IN ESCROW' : (isAcc ? (dbR.status || 'IN LAVORAZIONE (PRESA IN CARICO)') : 'APERTA (IN ATTESA CREATOR)'))),
+        status: isCompletedReq ? 'COMPLETATO' : (isRefunded ? 'RIMBORSATA' : (isDisputedReq ? (dbR.status || 'In contestazione · Arbitrato aperto') : (isShippedReq ? (dbR.status || 'Spedito (In transito al corriere)') : (isEscrowPaid ? (isQcApproved ? 'IN PRODUZIONE (QC APPROVATO)' : 'PAGATA IN ESCROW') : (isAcc ? (dbR.status || 'IN LAVORAZIONE (PRESA IN CARICO)') : 'APERTA (IN ATTESA CREATOR)'))))),
         escrowPaid: isEscrowPaid,
         paymentStatus: isRefunded ? 'refunded' : (isEscrowPaid ? 'paid_in_escrow' : (meta.paymentStatus || (isAcc ? 'awaiting_checkout' : 'awaiting_maker'))),
         paidAt: dbR.paid_at || meta.paidAt || null,
@@ -11174,9 +11175,10 @@
           // Non sovrascrivere la lista in memoria se la sessione JWT locale sta ancora completando il restore RLS
           return;
         }
-        if (!prevRlsFlag && window.__pfHasRlsSchema && isLoggedIn && typeof setupSupabaseRealtime === 'function') {
+        const expectedRtKey = `${isUuidString(myUidRaw) ? myUidRaw : 'anon'}_${isCreator ? 'maker' : 'cli'}_${Boolean(window.__pfHasRlsSchema)}`;
+        if (isLoggedIn && typeof setupSupabaseRealtime === 'function' && (!prevRlsFlag && window.__pfHasRlsSchema || window.__pfDbChannelKey !== expectedRtKey)) {
           setTimeout(() => {
-            if (!window._supabaseDbChangesChannel) setupSupabaseRealtime();
+            setupSupabaseRealtime();
           }, 0);
         }
 
@@ -11188,43 +11190,25 @@
 
         if (Array.isArray(data)) {
           const deletedIds = (typeof getDeletedRequestIds === 'function') ? getDeletedRequestIds() : new Set();
-          const scopeKey = getUserStorageScope();
 
-          // 0a. Recensioni Certificate dei Clienti
+          // 0a. Recensioni Certificate dei Clienti (autorevole solo da Supabase)
           const reviewDbRows = data.filter(dbR => dbR && (dbR.status === 'CERTIFIED_REVIEW' || (dbR.id && String(dbR.id).startsWith('REV-')) || (dbR.title && String(dbR.title).startsWith('CREATOR_REVIEW:'))));
-          if (reviewDbRows.length > 0) {
-            const cloudReviews = [];
-            reviewDbRows.forEach(dbR => {
-              try {
-                if (dbR.notes && (dbR.notes.startsWith('{') || dbR.notes.startsWith('{"'))) {
-                  const parsed = JSON.parse(dbR.notes);
-                  if (parsed && parsed.id) cloudReviews.push(parsed);
-                }
-              } catch(e) {}
-            });
-            if (cloudReviews.length > 0) {
-              const localReviews = AppState.certifiedReviews || [];
-              const mergedReviews = [...cloudReviews];
-              localReviews.forEach(lr => {
-                if (lr && lr.id && !mergedReviews.some(mr => mr && mr.id === lr.id)) {
-                  mergedReviews.push(lr);
-                }
-              });
-              AppState.certifiedReviews = mergedReviews;
-              try {
-                localStorage.setItem('printforge_certified_reviews', JSON.stringify(AppState.certifiedReviews));
-              } catch(e) {}
-            }
-          } else {
-            if (!AppState.certifiedReviews || AppState.certifiedReviews.length === 0) {
-              AppState.certifiedReviews = JSON.parse(JSON.stringify(INITIAL_CERTIFIED_REVIEWS));
-            }
+          const cloudReviews = [];
+          reviewDbRows.forEach(dbR => {
             try {
-              localStorage.setItem('printforge_certified_reviews', JSON.stringify(AppState.certifiedReviews));
+              if (dbR.notes && (dbR.notes.startsWith('{') || dbR.notes.startsWith('{"'))) {
+                const parsed = JSON.parse(dbR.notes);
+                if (parsed && parsed.id) cloudReviews.push(parsed);
+              }
             } catch(e) {}
+          });
+          if (cloudReviews.length > 0) {
+            AppState.certifiedReviews = cloudReviews;
+          } else if (!AppState.certifiedReviews || AppState.certifiedReviews.length === 0) {
+            AppState.certifiedReviews = typeof INITIAL_CERTIFIED_REVIEWS !== 'undefined' ? JSON.parse(JSON.stringify(INITIAL_CERTIFIED_REVIEWS)) : [];
           }
 
-          // 0b. Opere pubbliche in Vetrina 2D / Portfolio
+          // 0b. Opere pubbliche in Vetrina 2D / Portfolio (autorevole solo da Supabase)
           const portfolioDbRows = data.filter(dbR => dbR && (dbR.status === 'PORTFOLIO_WORK' || (dbR.id && String(dbR.id).startsWith('WORK-'))));
           const deletedWorkIds = ['WORK-6188', 'WORK-4777', 'WORK-3949', 'WORK-101', 'WORK-102', 'WORK-103'];
           if (portfolioDbRows.length > 0) {
@@ -11259,16 +11243,10 @@
               .filter(cw => cw && !deletedWorkIds.includes(cw.id) && !['nhvygu', 'raingr', 'diuf'].includes((cw.title || '').trim().toLowerCase()));
 
             AppState.portfolioWorks = cloudWorks;
-            try {
-              localStorage.setItem('printforge_portfolio_works', JSON.stringify(AppState.portfolioWorks));
-            } catch(e) {}
             if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
             if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
           } else {
             AppState.portfolioWorks = [];
-            try {
-              localStorage.setItem('printforge_portfolio_works', '[]');
-            } catch(e) {}
             if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
             if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
           }
@@ -11286,7 +11264,7 @@
             return;
           }
 
-          // 1. Filtra rigorosamente le richieste broadcast in base a ruolo e identità dell'utente corrente
+          // 1. Filtra rigorosamente le richieste broadcast in base a ruolo e identità dell'utente corrente (Zero dipendenza da localStorage)
           const actualRequests = requestRows.filter(dbR => {
             if (!dbR || !dbR.id) return false;
             if (dbR.status === 'PORTFOLIO_WORK' || String(dbR.id).startsWith('WORK-')) return false;
@@ -11294,7 +11272,6 @@
             if (dbR.id.startsWith('USER-PROFILE-') || dbR.status === 'SYSTEM_USER_PROFILE') return false;
             if (["RFP-4120", "RFP-1044", "RFP-3891", "RFP-6482", "RFP-9821", "TEST-PING-1"].includes(dbR.id)) return false;
             if (deletedIds.has(dbR.id)) return false;
-            if (typeof localStorage !== "undefined" && localStorage.getItem(`printforge_client_hidden_req__${scopeKey}__${dbR.id}`) === "true") return false;
             if (dbR.status === 'CANCELLATA_DEFINITIVAMENTE' || dbR.status === 'DELETED') return false;
 
             let metaCheck = {};
@@ -11304,6 +11281,8 @@
               }
             } catch(e) {}
 
+            if (metaCheck.isDeleted === true) return false;
+
             const rowClientId = String(dbR.client_id || metaCheck.client_id || metaCheck.userId || '').toLowerCase().trim();
             const rowClientEmail = String(dbR.client_email || metaCheck.clientEmail || '').toLowerCase().trim();
             const rowMakerId = String(dbR.maker_id || metaCheck.maker_id || metaCheck.makerUserId || '').toLowerCase().trim();
@@ -11311,7 +11290,7 @@
             const rowStatusLower = String(dbR.status || '').toLowerCase().trim();
 
             if (isClient) {
-              // Isolamento totale Client: vede ESCLUSIVAMENTE le proprie richieste
+              if (metaCheck.deletedByClient === true || metaCheck.hiddenForClient === true) return false;
               if (isUuidString(myUidRaw) && isUuidString(rowClientId)) {
                 return rowClientId === myUid;
               }
@@ -11321,7 +11300,6 @@
             }
 
             if (isCreator) {
-              // Maker: vede le richieste aperte non assegnate (status = 'open') OPPURE assegnate a lui (maker_id === myUid) OPPURE proprie
               const isUnassignedOpen = rowStatusLower === 'open' && !metaCheck.isAccepted && !rowMakerId && !dbR.maker_name;
               const isAssignedToMe =
                 (isUuidString(myUidRaw) && isUuidString(rowMakerId) && rowMakerId === myUid) ||
@@ -11338,22 +11316,13 @@
           });
 
           console.log(`📦 [Supabase] Caricate ${actualRequests.length} richieste isolate per utente ${myEmail || myUid}`);
-          
-          // Assicura che le richieste attive storiche siano incluse se non presenti sul DB cloud
-          // Solo richieste reali caricate dal database condiviso Supabase
 
           AppState.broadcastRequests = actualRequests.map(dbR => {
             const prevMemReq = (AppState.broadcastRequests || []).find(x => x && x.id === dbR.id);
             return normalizeBroadcastRowFromDb(dbR, prevMemReq);
           }).filter(Boolean);
 
-          try {
-            localStorage.removeItem('printforge_broadcast_requests');
-          } catch(e) {}
-
-          // ISOLAMENTO MULTI-TENANT: Imposta activeEscrowOrder e loadedRequestInStudio
-          // ESCLUSIVAMENTE per la commessa attiva appartenente a questo utente
-          const activeScope = getUserStorageScope();
+          // ISOLAMENTO MULTI-TENANT: Imposta activeEscrowOrder e loadedRequestInStudio ESCLUSIVAMENTE dai record Supabase
           const preferredOrder = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id)
             ? AppState.broadcastRequests.find(r => r && r.id === AppState.activeEscrowOrder.id && r.isAccepted && !r.isCompleted && !r.isDelivered && !r.isClosed)
             : null;
@@ -11361,7 +11330,6 @@
             if (!r || !r.isAccepted) return false;
             if (r.isCompleted || r.isDelivered || r.isClosed) return false;
             if (typeof r.status === 'string' && (r.status.toUpperCase().includes('COMPLETAT') || r.status.toUpperCase().includes('CONSEGNAT') || r.status.toUpperCase().includes('SVINCOLAT'))) return false;
-            if (typeof localStorage !== 'undefined' && localStorage.getItem(`printforge_completed__${activeScope}__${r.id}`) === 'true') return false;
             if (isClient) {
               const reqUid = (r.clientId || r.userId || '').toLowerCase().trim();
               const reqEmail = (r.clientEmail || '').toLowerCase().trim();
@@ -11381,6 +11349,17 @@
           if (activeOrderReq) {
             const isEn = currentLang === 'en';
             const isEs = currentLang === 'es';
+            const startupOrderApproved = Boolean(activeOrderReq.clientApprovedQc === true || activeOrderReq.qcStatus === 'approvato_dal_cliente');
+            const orderQcPhotos = (Array.isArray(activeOrderReq.qcPhotos) && activeOrderReq.qcPhotos.length > 0) ? activeOrderReq.qcPhotos : [];
+            const orderIsShipped = Boolean(activeOrderReq.isShipped || (typeof activeOrderReq.status === 'string' && activeOrderReq.status.toUpperCase().includes('SPEDIT')));
+
+            AppState.stage4Completed = false;
+            AppState.isDelivered = false;
+            AppState.isShipped = orderIsShipped;
+            AppState.clientApprovedQc = startupOrderApproved;
+            AppState.cadQcFiles = orderQcPhotos;
+            AppState.stage2Completed = Boolean(orderQcPhotos.length >= 3 || activeOrderReq.hasQcPhotos || startupOrderApproved);
+
             if (activeOrderReq.escrowPaid === true || (AppState.user && AppState.user.role === 'creator')) {
               AppState.activeEscrowOrder = {
                 id: activeOrderReq.id,
@@ -11396,17 +11375,25 @@
                 clientEmail: activeOrderReq.clientEmail,
                 trackingNumber: activeOrderReq.trackingNumber || 'PF-UPS-892104',
                 carrier: activeOrderReq.shippingCarrier || 'UPS Standard',
-                timestamp: activeOrderReq.escrowPaid
-                  ? (isEn ? 'Paid in Stripe Escrow' : isEs ? 'Pagado en Stripe Escrow' : 'Pagata in Stripe Escrow')
-                  : (isEn ? 'Accepted · Awaiting Checkout' : isEs ? 'Aceptada · Esperando Checkout' : 'Presa in carico · Attesa Checkout'),
+                timestamp: orderIsShipped
+                  ? (isEn ? 'In Transit with Courier' : isEs ? 'En Tránsito con el Transportista' : 'In Transito con il Corriere')
+                  : (activeOrderReq.escrowPaid
+                    ? (isEn ? 'Paid in Stripe Escrow' : isEs ? 'Pagado en Stripe Escrow' : 'Pagata in Stripe Escrow')
+                    : (isEn ? 'Accepted · Awaiting Checkout' : isEs ? 'Aceptada · Esperando Checkout' : 'Presa in carico · Attesa Checkout')),
                 shippingStreet: activeOrderReq.shippingStreet || '',
                 shippingCity: activeOrderReq.shippingCity || 'Milano',
                 shippingCap: activeOrderReq.shippingCap || '20121',
                 shippingProv: activeOrderReq.shippingProv || 'MI',
                 shippingFull: activeOrderReq.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
                 isAccepted: true,
+                isShipped: orderIsShipped,
+                isDelivered: false,
                 escrowPaid: Boolean(activeOrderReq.escrowPaid),
-                paymentStatus: activeOrderReq.paymentStatus || (activeOrderReq.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout')
+                paymentStatus: activeOrderReq.paymentStatus || (activeOrderReq.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout'),
+                clientApprovedQc: startupOrderApproved,
+                qcStatus: startupOrderApproved ? 'approvato_dal_cliente' : (activeOrderReq.qcStatus || 'in_attesa_collaudo'),
+                hasQcPhotos: orderQcPhotos.length >= 3 || Boolean(activeOrderReq.hasQcPhotos),
+                qcPhotos: orderQcPhotos
               };
             } else {
               AppState.activeEscrowOrder = null;
@@ -11417,15 +11404,6 @@
               AppState.activeDealRfpId = activeOrderReq.id;
             }
             AppState.loadedRequestInStudio = activeOrderReq;
-            const startupOrderApproved = Boolean(activeOrderReq.clientApprovedQc === true || activeOrderReq.qcStatus === 'approvato_dal_cliente' || (activeOrderReq.id && localStorage.getItem(`printforge_qc_approved__${activeScope}__${activeOrderReq.id}`) === 'true'));
-            activeOrderReq.clientApprovedQc = startupOrderApproved;
-            if (startupOrderApproved) activeOrderReq.qcStatus = 'approvato_dal_cliente';
-            if (AppState.activeEscrowOrder) {
-              AppState.activeEscrowOrder.clientApprovedQc = startupOrderApproved;
-              if (startupOrderApproved) AppState.activeEscrowOrder.qcStatus = 'approvato_dal_cliente';
-            }
-            AppState.clientApprovedQc = startupOrderApproved;
-            AppState.cadQcFiles = (activeOrderReq.qcPhotos && activeOrderReq.qcPhotos.length > 0) ? activeOrderReq.qcPhotos : [];
           } else {
             AppState.activeEscrowOrder = null;
             AppState.loadedRequestInStudio = null;
@@ -11437,6 +11415,9 @@
               AppState.activeDealRfpId = null;
             }
             AppState.cadQcFiles = [];
+            AppState.clientApprovedQc = false;
+            AppState.stage2Completed = false;
+            AppState.isShipped = false;
           }
           window.__pfInitialRequestsLoaded = true;
 
@@ -11444,18 +11425,27 @@
           if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
           if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
           renderCreatorRequestsFeed();
+          if (typeof updateCreatorEarningsUI === 'function') updateCreatorEarningsUI();
+          if (typeof renderStudioSpecs === 'function') renderStudioSpecs();
           updateEscrowRoom();
           updateCadQcStatusUI();
+          if (typeof renderClientQcDecisionUI === 'function') renderClientQcDecisionUI();
+          if (typeof applyRoleGatingForLabelDownload === 'function') applyRoleGatingForLabelDownload();
+          if (typeof syncPipelineUI === 'function') syncPipelineUI();
           updateNavigationTabs();
+
           if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId) {
             const activeDealReq = AppState.broadcastRequests.find(r => r && r.id === AppState.activeDealRfpId);
-            if (activeDealReq && typeof loadDealChatMessages === 'function' && !activeDealReq._dealMessagesLoaded) {
-              activeDealReq._dealMessagesLoaded = true;
-              loadDealChatMessages(AppState.activeDealRfpId).then(() => {
-                if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId === activeDealReq.id) {
-                  renderDealChat(activeDealReq.id);
-                }
-              }).catch(() => {});
+            if (activeDealReq && typeof loadDealChatMessages === 'function') {
+              if (window.__pfLoadingChatRfpId !== activeDealReq.id) {
+                window.__pfLoadingChatRfpId = activeDealReq.id;
+                loadDealChatMessages(activeDealReq.id).then(() => {
+                  window.__pfLoadingChatRfpId = null;
+                  if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId === activeDealReq.id) {
+                    renderDealChat(activeDealReq.id);
+                  }
+                }).catch(() => { window.__pfLoadingChatRfpId = null; });
+              }
             } else {
               renderDealChat(AppState.activeDealRfpId);
             }
@@ -11581,7 +11571,6 @@
         supabaseRealtimeChannel.on('broadcast', { event: 'portfolio_work_deleted' }, ({ payload }) => {
           if (payload && payload.id) {
             AppState.portfolioWorks = (AppState.portfolioWorks || []).filter(w => w && w.id !== payload.id);
-            try { localStorage.setItem('printforge_portfolio_works', JSON.stringify(AppState.portfolioWorks)); } catch(e) {}
             if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
             if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
           }
@@ -11594,9 +11583,6 @@
             const exists = AppState.portfolioWorks.some(w => w && w.id === payload.id);
             if (!exists) {
               AppState.portfolioWorks.unshift(payload);
-              try {
-                localStorage.setItem('printforge_portfolio_works', JSON.stringify(AppState.portfolioWorks));
-              } catch(e) {}
               if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
               if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
               showToast('✨ Nuovo lavoro pubblicato in Vetrina da ' + (payload.creatorName || 'un Creator') + '!', 'info');
@@ -11848,12 +11834,6 @@
             AppState.clientApprovedQc = true;
             AppState.stage2Completed = true;
           }
-          try {
-            if (typeof getScopedStorageKey === 'function') {
-              localStorage.setItem(getScopedStorageKey('printforge_qc_approved_' + payload.rfpId), 'true');
-              localStorage.setItem(getScopedStorageKey('printforge_qc_status_' + payload.rfpId), 'approvato_dal_cliente');
-            }
-          } catch(e) {}
 
           if (typeof renderClientQcDecisionUI === 'function') renderClientQcDecisionUI();
           if (typeof applyRoleGatingForLabelDownload === 'function') applyRoleGatingForLabelDownload();
@@ -11883,12 +11863,6 @@
           if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === payload.rfpId) {
             AppState.clientApprovedQc = false;
           }
-          try {
-            if (typeof getScopedStorageKey === 'function') {
-              localStorage.removeItem(getScopedStorageKey('printforge_qc_approved_' + payload.rfpId));
-              localStorage.setItem(getScopedStorageKey('printforge_qc_status_' + payload.rfpId), 'revisione_richiesta');
-            }
-          } catch(e) {}
 
           if (typeof renderClientQcDecisionUI === 'function') renderClientQcDecisionUI();
           if (typeof syncPipelineUI === 'function') syncPipelineUI();
@@ -11941,12 +11915,6 @@
           if (typeof syncPipelineUI === 'function') syncPipelineUI();
           if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
 
-          try {
-            if (typeof getScopedStorageKey === 'function') {
-              localStorage.setItem(getScopedStorageKey('printforge_completed_' + payload.rfpId), 'true');
-            }
-          } catch(e) {}
-
           if (AppState.user && AppState.user.role === 'creator') {
             if (typeof showStage4CompletionModal === 'function') {
               showStage4CompletionModal({ rfpId: payload.rfpId, amount: payload.amount });
@@ -11957,6 +11925,15 @@
                 openLeaveReviewModal(payload.rfpId, payload.makerId, payload.makerName);
               }
             }, 600);
+          }
+        });
+
+        // 4e-bis. Ascolto aggiornamento generico di stato commessa (accordi/spedizione/disputa/completamento)
+        supabaseRealtimeChannel.on('broadcast', { event: 'request_status_change' }, ({ payload }) => {
+          const targetId = payload && (payload.requestId || payload.rfpId);
+          if (!targetId) return;
+          if (typeof loadRequestsFromSupabase === 'function') {
+            loadRequestsFromSupabase();
           }
         });
 
@@ -12023,9 +12000,6 @@
           const exists = AppState.certifiedReviews.some(r => r && r.id === payload.review.id);
           if (!exists) {
             AppState.certifiedReviews.unshift(payload.review);
-            try {
-              localStorage.setItem('printforge_certified_reviews', JSON.stringify(AppState.certifiedReviews));
-            } catch(e) {}
 
             if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
             if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
@@ -12043,9 +12017,35 @@
           }
         });
 
-        // Helper condivisione aggiornamenti live DB Postgres Changes senza flicker
+        // Helper condivisione aggiornamenti live DB Postgres Changes senza flicker (INSERT, UPDATE e DELETE)
         const handlePostgresBroadcastRequestChange = (payload) => {
           if (!AppState.user || !AppState.user.isLoggedIn) return;
+          if (payload && payload.eventType === 'DELETE') {
+            const deletedId = payload.old && payload.old.id ? payload.old.id : null;
+            if (deletedId) {
+              AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(x => x && x.id !== deletedId);
+              if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === deletedId) {
+                AppState.activeEscrowOrder = null;
+                AppState.loadedRequestInStudio = null;
+                AppState.cadQcFiles = [];
+                AppState.clientApprovedQc = false;
+                AppState.stage2Completed = false;
+                AppState.isShipped = false;
+              }
+              if (AppState.activeDealRfpId === deletedId) {
+                AppState.activeDealRfpId = null;
+              }
+              const bTableEl = document.getElementById('broadcastTableContainer');
+              if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
+              if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+              if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
+              if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+              if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+            }
+            if (typeof loadRequestsFromSupabase === 'function') loadRequestsFromSupabase();
+            return;
+          }
+
           const dbRow = payload && payload.new ? payload.new : null;
           if (dbRow && dbRow.id && !String(dbRow.id).startsWith('USER-PROFILE-') && typeof normalizeBroadcastRowFromDb === 'function') {
             const existingIdx = (AppState.broadcastRequests || []).findIndex(x => x && x.id === dbRow.id);
@@ -12065,7 +12065,9 @@
               const wasPaid = Boolean(existing && existing.escrowPaid);
               const normalized = normalizeBroadcastRowFromDb(dbRow, existing);
               if (normalized) {
-                if (existingIdx >= 0) {
+                if (normalized.isDeleted || (AppState.user.role !== 'creator' && (normalized.deletedByClient || normalized.hiddenForClient))) {
+                  AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(x => x && x.id !== normalized.id);
+                } else if (existingIdx >= 0) {
                   AppState.broadcastRequests[existingIdx] = normalized;
                 } else {
                   AppState.broadcastRequests.unshift(normalized);
@@ -12089,7 +12091,11 @@
                 if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
                 if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
                 if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
+                if (typeof updateCreatorEarningsUI === 'function') updateCreatorEarningsUI();
                 if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+                if (typeof renderClientQcDecisionUI === 'function') renderClientQcDecisionUI();
+                if (typeof applyRoleGatingForLabelDownload === 'function') applyRoleGatingForLabelDownload();
+                if (typeof syncPipelineUI === 'function') syncPipelineUI();
                 if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
               }
             }
@@ -12099,73 +12105,111 @@
           }
         };
 
-        // 5. Postgres Changes (governati da RLS + filtro utente/ruolo autenticato per richieste e chat 1-a-1)
-        try {
-          const authUidRt = AppState.user && AppState.user.isLoggedIn && isUuidString(AppState.user.id) ? AppState.user.id : null;
-          const isClientRt = AppState.user && AppState.user.role !== 'creator';
-          const reqPgConfig = (authUidRt && isClientRt && window.__pfHasRlsSchema)
-            ? { event: '*', schema: 'public', table: 'broadcast_requests', filter: `client_id=eq.${authUidRt}` }
-            : { event: '*', schema: 'public', table: 'broadcast_requests' };
-
-          supabaseRealtimeChannel.on('postgres_changes', reqPgConfig, handlePostgresBroadcastRequestChange);
-
-          supabaseRealtimeChannel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'deal_chat_messages' }, (payload) => {
-            const m = payload && payload.new ? payload.new : null;
-            if (!m || !m.request_id || !AppState.user || !AppState.user.isLoggedIn) return;
-            const targetRfp = (AppState.broadcastRequests || []).find(r => r && r.id === m.request_id);
-            if (!targetRfp || (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(targetRfp))) return;
-
-            const normalizedMsg = {
-              id: m.id,
-              requestId: m.request_id,
-              senderRole: m.sender_role === 'maker' ? 'creator' : (m.sender_role || 'client'),
-              senderName: m.sender_name || 'Utente',
-              senderEmail: (m.sender_email || '').toLowerCase().trim(),
-              senderUserId: (m.sender_id || '').toLowerCase().trim(),
-              time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
-              text: m.body || '',
-              photoUrl: m.photo_url || null,
-              photoName: m.photo_name || null,
-              photoSize: m.photo_size || null,
-              attachment: m.attachment || null
-            };
-            if (!Array.isArray(targetRfp.messages)) targetRfp.messages = [];
-            if (!targetRfp.messages.some(x => x && x.id === normalizedMsg.id)) {
-              targetRfp.messages.push(normalizedMsg);
-              if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId === targetRfp.id) {
-                renderDealChatMessages(targetRfp);
-              } else {
-                const myIdLow = String(AppState.user.id || AppState.user.userId || '').toLowerCase().trim();
-                if (normalizedMsg.senderUserId !== myIdLow) {
-                  if (!AppState.unreadDealMessages) AppState.unreadDealMessages = {};
-                  AppState.unreadDealMessages[targetRfp.id] = (AppState.unreadDealMessages[targetRfp.id] || 0) + 1;
-                  if (typeof updateChatNotificationBadges === 'function') updateChatNotificationBadges();
-                }
+        const handlePostgresDealChatMessage = (payload) => {
+          if (!AppState.user || !AppState.user.isLoggedIn) return;
+          if (payload && payload.eventType === 'DELETE') {
+            const delReqId = payload.old && payload.old.request_id;
+            const delMsgId = payload.old && payload.old.id;
+            if (delReqId && AppState.currentView === 'deal-chat' && AppState.activeDealRfpId === delReqId && typeof loadDealChatMessages === 'function') {
+              loadDealChatMessages(delReqId).then(() => {
+                const r = (AppState.broadcastRequests || []).find(x => x && x.id === delReqId);
+                if (r && typeof renderDealChatMessages === 'function') renderDealChatMessages(r);
+              }).catch(() => {});
+            } else if (delReqId && delMsgId) {
+              const target = (AppState.broadcastRequests || []).find(r => r && r.id === delReqId);
+              if (target && Array.isArray(target.messages)) {
+                target.messages = target.messages.filter(m => m && m.id !== delMsgId);
               }
             }
-          });
-        } catch(e) {}
-
-        // Canale DB dedicato Postgres Changes filtrato sull'utente corrente
-        try {
-          if (window._supabaseDbChangesChannel && supabaseClient) {
-            try { supabaseClient.removeChannel(window._supabaseDbChangesChannel); } catch (rmErr) {}
-            window._supabaseDbChangesChannel = null;
+            return;
           }
+          const m = payload && payload.new ? payload.new : null;
+          if (!m || !m.request_id) return;
+          const targetRfp = (AppState.broadcastRequests || []).find(r => r && r.id === m.request_id);
+          if (!targetRfp || (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(targetRfp))) return;
+
+          const normalizedMsg = {
+            id: m.id,
+            requestId: m.request_id,
+            senderRole: m.sender_role === 'maker' ? 'creator' : (m.sender_role || 'client'),
+            senderName: m.sender_name || 'Utente',
+            senderEmail: (m.sender_email || '').toLowerCase().trim(),
+            senderUserId: (m.sender_id || '').toLowerCase().trim(),
+            createdAt: m.created_at || new Date().toISOString(),
+            time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            text: m.body || '',
+            photoUrl: m.photo_url || null,
+            photoName: m.photo_name || null,
+            photoSize: m.photo_size || null,
+            attachment: m.attachment || null
+          };
+          if (!Array.isArray(targetRfp.messages)) targetRfp.messages = [];
+          const existingIdx = targetRfp.messages.findIndex(x => x && x.id === normalizedMsg.id);
+          const isNew = existingIdx < 0;
+          if (existingIdx >= 0) {
+            targetRfp.messages[existingIdx] = { ...targetRfp.messages[existingIdx], ...normalizedMsg };
+          } else {
+            targetRfp.messages.push(normalizedMsg);
+            targetRfp.messages.sort((a, b) => {
+              const ta = a && a.createdAt ? Date.parse(a.createdAt) : NaN;
+              const tb = b && b.createdAt ? Date.parse(b.createdAt) : NaN;
+              if (!Number.isNaN(ta) && !Number.isNaN(tb)) return ta - tb;
+              return 0;
+            });
+          }
+          if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId === targetRfp.id) {
+            renderDealChatMessages(targetRfp);
+          } else if (isNew) {
+            const myIdLow = String(AppState.user.id || AppState.user.userId || '').toLowerCase().trim();
+            if (normalizedMsg.senderUserId !== myIdLow) {
+              if (!AppState.unreadDealMessages) AppState.unreadDealMessages = {};
+              AppState.unreadDealMessages[targetRfp.id] = (AppState.unreadDealMessages[targetRfp.id] || 0) + 1;
+              if (typeof updateChatNotificationBadges === 'function') updateChatNotificationBadges();
+            }
+          }
+        };
+
+        // 5. Canale DB dedicato Postgres Changes filtrato per auth.uid() (client_id / maker_id) su broadcast_requests & deal_chat_messages
+        try {
           if (supabaseClient && AppState.user && AppState.user.isLoggedIn) {
             const authUidDed = isUuidString(AppState.user.id) ? AppState.user.id : null;
-            const isClientDed = AppState.user.role !== 'creator';
-            const dedConfig = (authUidDed && isClientDed && window.__pfHasRlsSchema)
-              ? { event: '*', schema: 'public', table: 'broadcast_requests', filter: `client_id=eq.${authUidDed}` }
-              : { event: '*', schema: 'public', table: 'broadcast_requests' };
-            window.__pfDbChannelKey = `${authUidDed || 'legacy'}_${isClientDed ? 'cli' : 'maker'}_${Boolean(window.__pfHasRlsSchema)}`;
-            window._supabaseDbChangesChannel = supabaseClient.channel('db_changes_broadcast_requests_' + getUserStorageScope());
-            window._supabaseDbChangesChannel
-              .on('postgres_changes', dedConfig, handlePostgresBroadcastRequestChange)
-              .subscribe((st) => console.log('📡 [DB Changes Channel Status]:', st));
+            const isCreatorDed = AppState.user.role === 'creator';
+            const expectedDbKey = `${authUidDed || 'legacy'}_${isCreatorDed ? 'maker' : 'cli'}_${Boolean(window.__pfHasRlsSchema)}`;
+            const existingState = window._supabaseDbChangesChannel ? window._supabaseDbChangesChannel.state : '';
+            const needRebuild = !window._supabaseDbChangesChannel || window.__pfDbChannelKey !== expectedDbKey || existingState === 'closed' || existingState === 'errored';
+
+            if (needRebuild) {
+              if (window._supabaseDbChangesChannel && supabaseClient) {
+                try { supabaseClient.removeChannel(window._supabaseDbChangesChannel); } catch (rmErr) {}
+                window._supabaseDbChangesChannel = null;
+              }
+              window.__pfDbChannelKey = expectedDbKey;
+              const ch = supabaseClient.channel('db_changes_sync_' + expectedDbKey);
+
+              if (authUidDed && !isCreatorDed) {
+                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `client_id=eq.${authUidDed}` }, handlePostgresBroadcastRequestChange);
+                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `client_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
+              } else if (authUidDed && isCreatorDed) {
+                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `maker_id=eq.${authUidDed}` }, handlePostgresBroadcastRequestChange);
+                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `status=eq.open` }, handlePostgresBroadcastRequestChange);
+                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `client_id=eq.${authUidDed}` }, handlePostgresBroadcastRequestChange);
+                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `maker_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
+                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `client_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
+              } else {
+                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests' }, handlePostgresBroadcastRequestChange);
+                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages' }, handlePostgresDealChatMessage);
+              }
+
+              window._supabaseDbChangesChannel = ch;
+              ch.subscribe((st) => console.log('📡 [Filtered DB Changes Status]:', st, expectedDbKey));
+            }
+          } else if (window._supabaseDbChangesChannel && supabaseClient) {
+            try { supabaseClient.removeChannel(window._supabaseDbChangesChannel); } catch (rmErr) {}
+            window._supabaseDbChangesChannel = null;
+            window.__pfDbChannelKey = '';
           }
         } catch(err) {
-          console.warn('Realtime postgres_changes fallback:', err);
+          console.warn('Realtime postgres_changes setup notice:', err);
         }
 
         supabaseRealtimeChannel.subscribe((status) => {
@@ -12474,23 +12518,32 @@
           (typeof getPaidEscrowIds === 'function' && getPaidEscrowIds().has(reqId))
         );
 
-        // Protegge sempre lo stato pagato in Escrow contro sovrascritture accidentali durante chat/collaudo/spedizione
+        // Protegge sempre i metadati esistenti e lo stato pagato/avanzamento contro sovrascritture parziali
         if (Object.keys(extraData).length > 0 || cleanUpdate.notes || isKnownPaid) {
           let currentNotesObj = {};
-          try {
-            if (cleanUpdate.notes) {
-              currentNotesObj = JSON.parse(cleanUpdate.notes);
-            } else if (currentRfp && currentRfp.notes && typeof currentRfp.notes === 'string' && currentRfp.notes.trim().startsWith('{')) {
-              currentNotesObj = JSON.parse(currentRfp.notes);
-            }
-          } catch(e) {}
+          if (cleanUpdate.notes) {
+            try { currentNotesObj = JSON.parse(cleanUpdate.notes); } catch(e) {}
+          } else if (currentRfp && typeof buildNotesPayload === 'function') {
+            try { currentNotesObj = JSON.parse(buildNotesPayload(currentRfp)); } catch(e) {}
+          } else if (currentRfp && currentRfp.notes && typeof currentRfp.notes === 'string' && currentRfp.notes.trim().startsWith('{')) {
+            try { currentNotesObj = JSON.parse(currentRfp.notes); } catch(e) {}
+          }
           if (Object.keys(extraData).length > 0) {
-            Object.assign(currentNotesObj, extraData);
+            const normalizedExtra = { ...extraData };
+            if (extraData.is_completed !== undefined) normalizedExtra.isCompleted = Boolean(extraData.is_completed);
+            if (extraData.is_delivered !== undefined) normalizedExtra.isDelivered = Boolean(extraData.is_delivered);
+            if (extraData.is_closed !== undefined) normalizedExtra.isClosed = Boolean(extraData.is_closed);
+            if (extraData.is_accepted !== undefined) normalizedExtra.isAccepted = Boolean(extraData.is_accepted);
+            if (extraData.is_shipped !== undefined) normalizedExtra.isShipped = Boolean(extraData.is_shipped);
+            if (extraData.tracking_number !== undefined) normalizedExtra.trackingNumber = extraData.tracking_number;
+            Object.assign(currentNotesObj, normalizedExtra);
           }
           if (isKnownPaid && currentNotesObj && typeof currentNotesObj === 'object') {
             currentNotesObj.escrowPaid = true;
             currentNotesObj.paymentStatus = 'paid_in_escrow';
-            currentNotesObj.isAccepted = true;
+            if (currentNotesObj.isCompleted !== true) {
+              currentNotesObj.isAccepted = true;
+            }
             if (cleanUpdate.escrow_paid === undefined) cleanUpdate.escrow_paid = true;
             if (cleanUpdate.payment_status === undefined) cleanUpdate.payment_status = 'paid_in_escrow';
           }
@@ -12809,7 +12862,6 @@
 
       const targetReq = (AppState.broadcastRequests || []).find(r => r && r.id === requestId);
       const isClient = Boolean(AppState.user && AppState.user.role === 'client');
-      const scopedCompleted = (typeof getScopedStorageKey === 'function' && localStorage.getItem(getScopedStorageKey('printforge_completed_' + requestId)) === 'true');
 
       // Verifica se la richiesta è terminata/in corso/o derivata da un'opera della vetrina
       const isFinishedOrTaken = Boolean(
@@ -12825,37 +12877,15 @@
             targetReq.status.includes('COMPLETAT') ||
             targetReq.status.includes('LAVORAZION') ||
             targetReq.status.includes('SVINCOLAT')
-          )) ||
-          scopedCompleted
+          ))
         )
       );
 
-      // CASO SPECIALE RICHIESTA FINITA / VETRINA ELIMINATA DAL CLIENTE (PULIZIA DELLO SCHERMO):
+      // CASO SPECIALE RICHIESTA FINITA / PRESA IN CARICO NASCOSTA DAL CLIENTE (PERSISTENZA SU SUPABASE):
       if (isClient && isFinishedOrTaken) {
         const workTitle = targetReq ? (targetReq.title || '') : '';
         const showcaseId = targetReq ? (targetReq.showcaseWorkId || '') : '';
 
-        // 1. Sigilla l'opera come VENDUTA/COMMISSIONATA in vetrina
-        try {
-          let hiddenWorks = JSON.parse(localStorage.getItem('printforge_hidden_showcase_works') || '[]');
-          if (showcaseId && !hiddenWorks.includes(showcaseId)) hiddenWorks.push(showcaseId);
-          localStorage.setItem('printforge_hidden_showcase_works', JSON.stringify(hiddenWorks));
-
-          if (workTitle) {
-            let soldTitles = JSON.parse(localStorage.getItem('printforge_sold_showcase_titles') || '[]');
-            const tKey = workTitle.trim().toLowerCase();
-            if (!soldTitles.includes(tKey)) soldTitles.push(tKey);
-            localStorage.setItem('printforge_sold_showcase_titles', JSON.stringify(soldTitles));
-          }
-
-          if (showcaseId) {
-            localStorage.setItem('printforge_work_accepted_' + showcaseId, 'true');
-            localStorage.setItem('printforge_work_sold_' + showcaseId, 'true');
-            localStorage.setItem('printforge_completed_work_' + showcaseId, 'true');
-          }
-        } catch(e) {}
-
-        // Aggiorna lo stato nell'array delle opere in memoria
         if (AppState.portfolioWorks) {
           AppState.portfolioWorks.forEach(w => {
             if (!w) return;
@@ -12865,45 +12895,39 @@
               w.isTaken = true;
               w.isAccepted = true;
               w.isCompleted = true;
+              if (typeof updateRequestInSupabase === 'function' && w.id) {
+                updateRequestInSupabase(w.id, { notes: JSON.stringify(w) });
+              }
             }
           });
-          try {
-            localStorage.setItem('printforge_portfolio_works', JSON.stringify(AppState.portfolioWorks));
-          } catch(e) {}
         }
 
-        // 3. Eliminazione PERMANENTE della commessa per il cliente (isolata per account)
+        // Persistenza su Supabase (così scompare per il Client su PC e smartphone preservando lo storico/guadagni del Creator)
         if (targetReq) {
           targetReq.deletedByClient = true;
           targetReq.hiddenForClient = true;
           targetReq.isCompleted = true;
-          targetReq.isDeleted = true;
         }
-        try {
-          recordDeletedRequestIds([requestId]);
-          if (typeof getScopedStorageKey === 'function') {
-            localStorage.setItem(getScopedStorageKey('printforge_client_hidden_req_' + requestId), 'true');
-          }
-          AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(r => r && r.id !== requestId);
-        } catch(e) {}
-        try {
-          await rawSupabaseRest("broadcast_requests?id=eq." + encodeURIComponent(requestId), 'DELETE');
-          await rawSupabaseRest("deal_chat_messages?request_id=eq." + encodeURIComponent(requestId), 'DELETE');
-        } catch(e) {}
-        if (supabaseClient && typeof supabaseClient.from === 'function') {
-          try {
-            await supabaseClient.from("broadcast_requests").delete().eq("id", requestId);
-          } catch(e) {}
+        if (typeof updateRequestInSupabase === 'function') {
+          await updateRequestInSupabase(requestId, {
+            notes: typeof buildNotesPayload === 'function'
+              ? buildNotesPayload(targetReq, { deletedByClient: true, hiddenForClient: true, isCompleted: true })
+              : JSON.stringify({ deletedByClient: true, hiddenForClient: true, isCompleted: true })
+          });
         }
+        recordDeletedRequestIds([requestId]);
+        AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(r => r && r.id !== requestId);
+        broadcastRealtimeEvent('request_status_change', { requestId: requestId, deletedByClient: true, hiddenForClient: true });
+
         renderBroadcastTable();
         if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
         if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
 
         const toastMsg = isEn 
-          ? `✓ Finished request #${requestId} cleared from your view.` 
+          ? `✓ Request #${requestId} cleared from your view across all devices.` 
           : isEs 
-          ? `✓ Solicitud terminada #${requestId} borrada de tu pantalla.` 
-          : `✓ Richiesta completata #${requestId} rimossa dal tuo schermo.`;
+          ? `✓ Solicitud #${requestId} ocultada en todos tus dispositivos.` 
+          : `✓ Richiesta #${requestId} rimossa dalla vista su tutti i tuoi dispositivi.`;
         showToast(toastMsg, 'success');
         return;
       }
@@ -20376,7 +20400,7 @@ END-ISO-10303-21;`;
     }
     window.parseAmountClean = parseAmountClean;
 
-    /* REQUISITO: Gli incassi del Creator sono calcolati matematicamente per ogni creator, privati e soggettivi */
+    /* REQUISITO: Gli incassi del Creator sono calcolati matematicamente dai soli record Supabase completati */
     function getCreatorTotalEarnings(creatorUser) {
       const user = creatorUser || AppState.user;
       if (!user || !user.isLoggedIn) return 0;
@@ -20389,24 +20413,7 @@ END-ISO-10303-21;`;
       let total = 0;
       const processedOrderIds = new Set();
 
-      // 1. Calcola dal registro privato locale del Creator
-      const creatorKey = (myEmail || myUid).replace(/[^a-z0-9]/g, '_');
-      const userKey = 'printforge_creator_earnings_ledger_' + creatorKey;
-      try {
-        const ledger = JSON.parse(localStorage.getItem(userKey) || '[]');
-        if (Array.isArray(ledger)) {
-          ledger.forEach(entry => {
-            if (!entry || !entry.id || processedOrderIds.has(entry.id)) return;
-            const amt = parseAmountClean(entry.amount || entry.price || entry.budget);
-            if (amt > 0) {
-              total += amt;
-              processedOrderIds.add(entry.id);
-            }
-          });
-        }
-      } catch(e) {}
-
-      // 2. Calcola matematicamente da tutte le commesse COMPLETATE assegnate a QUESTO specifico creator
+      // Calcola matematicamente da tutte le commesse COMPLETATE in Supabase assegnate a QUESTO specifico creator
       (AppState.broadcastRequests || []).forEach(r => {
         if (!r || !r.id || processedOrderIds.has(r.id)) return;
 
@@ -20414,8 +20421,7 @@ END-ISO-10303-21;`;
           r.isCompleted === true ||
           r.isDelivered === true ||
           r.isClosed === true ||
-          String(r.status || '').toUpperCase().includes('COMPLETAT') ||
-          (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_completed_' + r.id) === 'true')
+          String(r.status || '').toUpperCase().includes('COMPLETAT')
         );
         if (!isCompleted) return;
 
@@ -20466,36 +20472,13 @@ END-ISO-10303-21;`;
       const list = [];
       const processed = new Set();
 
-      const creatorKey = (myEmail || myUid).replace(/[^a-z0-9]/g, '_');
-      const userKey = 'printforge_creator_earnings_ledger_' + creatorKey;
-      try {
-        const ledger = JSON.parse(localStorage.getItem(userKey) || '[]');
-        if (Array.isArray(ledger)) {
-          ledger.forEach(entry => {
-            if (!entry || !entry.id || processed.has(entry.id)) return;
-            const amt = parseAmountClean(entry.amount || entry.price || entry.budget);
-            if (amt > 0) {
-              list.push({
-                id: entry.id,
-                title: entry.orderTitle || entry.title || 'Componente 3D Personalizzato',
-                clientName: entry.clientName || 'Cliente Verificato',
-                amount: amt,
-                dateStr: entry.completedAt ? new Date(entry.completedAt).toLocaleDateString([], { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'Completata'
-              });
-              processed.add(entry.id);
-            }
-          });
-        }
-      } catch(e) {}
-
       (AppState.broadcastRequests || []).forEach(r => {
         if (!r || !r.id || processed.has(r.id)) return;
         const isCompleted = Boolean(
           r.isCompleted === true ||
           r.isDelivered === true ||
           r.isClosed === true ||
-          String(r.status || '').toUpperCase().includes('COMPLETAT') ||
-          (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_completed_' + r.id) === 'true')
+          String(r.status || '').toUpperCase().includes('COMPLETAT')
         );
         if (!isCompleted) return;
 
@@ -20539,34 +20522,8 @@ END-ISO-10303-21;`;
     window.getCreatorCompletedOrdersList = getCreatorCompletedOrdersList;
 
     function recordCreatorEarningsPayout(orderId, orderBudget, makerEmail, makerUid, orderTitle, clientName) {
-      const email = (makerEmail || (AppState.user && AppState.user.email) || '').toLowerCase().trim();
-      const uid = (makerUid || (AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
-      if (!email && !uid) return;
-
-      const creatorKey = (email || uid).replace(/[^a-z0-9]/g, '_');
-      const userKey = 'printforge_creator_earnings_ledger_' + creatorKey;
-      const numAmt = parseAmountClean(orderBudget);
-      if (numAmt <= 0) return;
-
-      try {
-        let ledger = JSON.parse(localStorage.getItem(userKey) || '[]');
-        if (!Array.isArray(ledger)) ledger = [];
-        const exists = ledger.some(entry => entry && entry.id === orderId);
-        if (!exists) {
-          ledger.push({
-            id: orderId,
-            amount: numAmt,
-            price: '€ ' + numAmt.toFixed(2).replace('.', ','),
-            orderTitle: orderTitle || 'Commessa 3D',
-            clientName: clientName || 'Cliente',
-            completedAt: new Date().toISOString()
-          });
-          localStorage.setItem(userKey, JSON.stringify(ledger));
-          console.log('💰 [Creator Earnings Recorded]: Added', numAmt, 'to ledger', userKey);
-        }
-      } catch(e) {
-        console.warn('Error recording creator earnings:', e);
-      }
+      // Guadagni calcolati direttamente dai record completati su Supabase
+      if (typeof updateCreatorEarningsUI === 'function') updateCreatorEarningsUI();
     }
     window.recordCreatorEarningsPayout = recordCreatorEarningsPayout;
 
@@ -21520,8 +21477,8 @@ END-ISO-10303-21;`;
       const role = String(AppState.user.role || '').toLowerCase();
       if (role !== 'creator') return false;
 
-      // DOPO LA CONSEGNA: tutto rimane azzerato finché il creator non accetta una nuova richiesta
-      if (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_delivery_completed') === 'true') {
+      // DOPO LA CONSEGNA: rimane azzerato finché il creator non accetta una nuova richiesta da Supabase
+      if (AppState.isDelivered || AppState.stage4Completed) {
         if (!AppState.loadedRequestInStudio || !AppState.loadedRequestInStudio.isAccepted || AppState.loadedRequestInStudio.isCompleted || AppState.loadedRequestInStudio.isDelivered) {
           return false;
         }
@@ -21589,7 +21546,7 @@ END-ISO-10303-21;`;
     function hasActiveEscrowOrder() {
       if (!AppState.user || !AppState.user.isLoggedIn) return false;
       // Se lo stage 4 è completato o l'ordine è consegnato/svincolato, NESSUNO vede più la Escrow Room
-      if (AppState.stage4Completed || AppState.isDelivered || (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_stage4_completed') === 'true')) return false;
+      if (AppState.stage4Completed || AppState.isDelivered) return false;
 
       const isCreator = AppState.user.role === 'creator';
       const myEmail = (AppState.user.email || '').toLowerCase().trim();
@@ -23663,16 +23620,8 @@ END-ISO-10303-21;`;
         targetWork.commissionedBy = req.clientName || 'Cliente';
         targetWork.commissionedOrderId = req.id;
       }
-      if (idToHide) {
-        try {
-          let hiddenWorks = JSON.parse(localStorage.getItem('printforge_hidden_showcase_works') || '[]');
-          if (!hiddenWorks.includes(idToHide)) {
-            hiddenWorks.push(idToHide);
-            localStorage.setItem('printforge_hidden_showcase_works', JSON.stringify(hiddenWorks));
-          }
-          localStorage.setItem('printforge_work_accepted_' + idToHide, 'true');
-          localStorage.setItem('printforge_portfolio_works', JSON.stringify(AppState.portfolioWorks));
-        } catch(e) {}
+      if (idToHide && targetWork && typeof updateRequestInSupabase === 'function') {
+        updateRequestInSupabase(idToHide, { notes: JSON.stringify(targetWork) });
       }
 
       // 2. Persist on Supabase with strict maker_id (zero unscoped localStorage)
@@ -25485,16 +25434,8 @@ const warnBox = document.getElementById('budgetWarningBox');
       AppState.isShipped = false;
       AppState.stage2Completed = false;
 
-      try {
-        localStorage.removeItem('printforge_stage4_completed');
-        if (activeOrderId) {
-          if (typeof getScopedStorageKey === 'function') localStorage.setItem(getScopedStorageKey('printforge_completed_' + activeOrderId), 'true');
-        }
-        localStorage.removeItem('printforge_active_escrow_order');
-        localStorage.removeItem('printforge_cad_qc_files');
-      } catch(e) {}
-
       if (activeOrderId) {
+        let completedTarget = null;
         (AppState.broadcastRequests || []).forEach(r => {
           if (r && (r.id === activeOrderId || r.isAccepted || (typeof r.status === 'string' && r.status.includes('LAVORAZION')))) {
             r.status = 'COMPLETATO';
@@ -25503,20 +25444,16 @@ const warnBox = document.getElementById('budgetWarningBox');
             r.isClosed = true;
             r.isAccepted = false;
             if (!r.budget || r.budget === '€ 0,00' || r.budget === '€ 0') { r.budget = r.itemBudget || r.escrowTotal || '€ 0,00'; }
+            if (r.id === activeOrderId) completedTarget = r;
           }
         });
-        try {
-          localStorage.removeItem('printforge_broadcast_requests');
-        } catch(e) {}
 
         if (typeof updateRequestInSupabase === 'function') {
           updateRequestInSupabase(activeOrderId, {
             status: 'COMPLETATO',
-            is_completed: true,
-            is_delivered: true,
-            is_closed: true,
-            is_accepted: false,
-            /* budget preserved */
+            notes: completedTarget && typeof buildNotesPayload === 'function'
+              ? buildNotesPayload(completedTarget, { isCompleted: true, isDelivered: true, isClosed: true, isAccepted: false })
+              : undefined
           });
         }
         if (typeof broadcastRealtimeEvent === 'function') {
@@ -25783,24 +25720,28 @@ const warnBox = document.getElementById('budgetWarningBox');
         activeReq.trackingNumber = trackingCode;
 
         if (!activeReq.messages) activeReq.messages = [];
-        activeReq.messages.push({
+        const shipMsg = {
           id: 'msg-ship-' + Date.now(),
+          requestId: activeReq.id,
           senderRole: 'system',
           senderName: 'LOGISTICA & SPEDIZIONE',
+          createdAt: new Date().toISOString(),
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           text: isEn 
             ? `📦 Package shipped and handed over to courier (${activeReq.shippingCarrier || 'UPS Standard'}, Tracking: ${trackingCode}). Escrow release active upon courier transit scan.` 
             : `📦 Pacco sigillato e affidato al corriere (${activeReq.shippingCarrier || 'UPS Standard'}, Tracking: ${trackingCode}). Protocollo svincolo fondi Escrow attivato alla presa in carico.`
-        });
+        };
+        activeReq.messages.push(shipMsg);
 
-        try {
-          localStorage.removeItem('printforge_broadcast_requests');
-        } catch(e) {}
-
+        if (typeof persistDealChatMessage === 'function') {
+          persistDealChatMessage(activeReq, shipMsg);
+        }
         if (typeof updateRequestInSupabase === 'function') {
           updateRequestInSupabase(activeReq.id, {
             status: activeReq.status,
-            tracking_number: trackingCode
+            notes: typeof buildNotesPayload === 'function'
+              ? buildNotesPayload(activeReq, { isShipped: true, shippedAt: activeReq.shippedAt, trackingNumber: trackingCode })
+              : undefined
           });
         }
       }
@@ -25888,8 +25829,9 @@ const warnBox = document.getElementById('budgetWarningBox');
                              AppState.activeDealRfpId ||
                              (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id);
 
-      // 1. Mantieni storico richiesta completata senza marcare is_deleted (persiste stato completato)
+      // 1. Mantieni storico richiesta completata persistito su Supabase
       if (completedReqId) {
+        let doneReqObj = null;
         AppState.broadcastRequests.forEach(r => {
           if (r && r.id === completedReqId) {
             r.status = 'COMPLETATO';
@@ -25897,19 +25839,20 @@ const warnBox = document.getElementById('budgetWarningBox');
             r.isDelivered = true;
             r.isClosed = true;
             r.isAccepted = false;
+            doneReqObj = r;
           }
         });
-        try {
-          localStorage.removeItem('printforge_broadcast_requests');
-        } catch(e) {}
 
         if (typeof updateRequestInSupabase === 'function') {
           updateRequestInSupabase(completedReqId, {
             status: 'COMPLETATO',
-            is_delivered: true,
-            is_closed: true,
-            is_completed: true
+            notes: doneReqObj && typeof buildNotesPayload === 'function'
+              ? buildNotesPayload(doneReqObj, { isCompleted: true, isDelivered: true, isClosed: true, isAccepted: false })
+              : undefined
           });
+        }
+        if (typeof broadcastRealtimeEvent === 'function') {
+          broadcastRealtimeEvent('request_status_change', { requestId: completedReqId, status: 'COMPLETATO', isCompleted: true });
         }
       }
 
@@ -26032,24 +25975,25 @@ const warnBox = document.getElementById('budgetWarningBox');
       // 1. Elimina recensioni REV- e imposta la specifica commessa come COMPLETATO (preservando altri lavori multipli)
       const completedReqId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id);
       AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(r => r && !String(r.id).startsWith('REV-') && !(r.title && String(r.title).startsWith('CREATOR_REVIEW:')));
+      let completedReqObj = null;
       AppState.broadcastRequests.forEach(r => {
         if (r && completedReqId && r.id === completedReqId) {
           r.status = 'COMPLETATO';
           r.isCompleted = true;
           r.isDelivered = true;
+          r.isClosed = true;
+          r.isAccepted = false;
           if (!r.budget || r.budget === '€ 0,00' || r.budget === '€ 0') { r.budget = r.itemBudget || r.escrowTotal || '€ 0,00'; }
+          completedReqObj = r;
         }
       });
-      try {
-        localStorage.removeItem('printforge_broadcast_requests');
-      } catch(e) {}
 
       if (completedReqId && typeof updateRequestInSupabase === 'function') {
         updateRequestInSupabase(completedReqId, {
           status: 'COMPLETATO',
-          is_delivered: true,
-          is_completed: true,
-          is_closed: true
+          notes: completedReqObj && typeof buildNotesPayload === 'function'
+            ? buildNotesPayload(completedReqObj, { isCompleted: true, isDelivered: true, isClosed: true, isAccepted: false })
+            : undefined
         });
       }
 
@@ -26091,17 +26035,7 @@ const warnBox = document.getElementById('budgetWarningBox');
         });
       } catch(e) {}
 
-      // DIFFERENZIAZIONE SUL DISPOSITIVO LOCALE: AZZERA TUTTO DOPO LA CONSEGNA
-      try {
-        localStorage.setItem('printforge_delivery_completed', 'true');
-        localStorage.removeItem('printforge_stage4_completed');
-        if (completedReqId) {
-          if (typeof getScopedStorageKey === 'function') localStorage.setItem(getScopedStorageKey('printforge_completed_' + completedReqId), 'true');
-        }
-        localStorage.removeItem('printforge_active_escrow_order');
-        localStorage.removeItem('printforge_cad_qc_files');
-      } catch(e) {}
-
+      // STATO COMPLETAMENTO CONSEGNA: Aggiorna memoria applicativa (fonte di verità unica su Supabase)
       AppState.activeEscrowOrder = null;
       AppState.loadedRequestInStudio = null;
       AppState.activeDealRfpId = null;
@@ -26527,11 +26461,9 @@ const warnBox = document.getElementById('budgetWarningBox');
         return;
       }
 
-      // STATO SPECIFICO DI QUESTO ORDINE (ISOLAMENTO PER-ORDINE E PERSISTENZA UNIVERSALE!)
-      const orderId = activeReq ? activeReq.id : '';
-      const isLocallyApproved = Boolean(orderId && localStorage.getItem('printforge_qc_approved_' + orderId) === 'true');
-      const isOrderApproved = Boolean(activeReq && (activeReq.clientApprovedQc === true || activeReq.qcStatus === 'approvato_dal_cliente' || isLocallyApproved));
-      const isOrderRevision = Boolean(activeReq && (activeReq.qcStatus === 'revisione_richiesta' || (orderId && localStorage.getItem('printforge_qc_status_' + orderId) === 'revisione_richiesta')) && !isOrderApproved);
+      // STATO SPECIFICO DI QUESTO ORDINE DA SUPABASE
+      const isOrderApproved = Boolean(activeReq && (activeReq.clientApprovedQc === true || activeReq.qcStatus === 'approvato_dal_cliente'));
+      const isOrderRevision = Boolean(activeReq && activeReq.qcStatus === 'revisione_richiesta' && !isOrderApproved);
 
       // Mantieni allineati activeReq e AppState
       if (activeReq) {
@@ -26750,23 +26682,15 @@ const warnBox = document.getElementById('budgetWarningBox');
         activeReq.qcStatus = 'approvato_dal_cliente';
         activeReq.clientApprovedAt = new Date().toISOString();
 
-        // SALVATAGGIO INDELEBILE PER-ORDINE
-        try {
-          if (typeof getScopedStorageKey === 'function') localStorage.setItem(getScopedStorageKey('printforge_qc_approved_' + activeReq.id), 'true');
-          if (typeof getScopedStorageKey === 'function') localStorage.setItem(getScopedStorageKey('printforge_qc_status_' + activeReq.id), 'approvato_dal_cliente');
-        } catch(e) {}
-
         if (AppState.activeEscrowOrder) {
           AppState.activeEscrowOrder.clientApprovedQc = true;
           AppState.activeEscrowOrder.qcStatus = 'approvato_dal_cliente';
         }
-        try {
-          localStorage.removeItem('printforge_broadcast_requests');
-        } catch(e) {}
         
         if (typeof updateRequestInSupabase === 'function') {
           updateRequestInSupabase(activeReq.id, {
-            notes: buildNotesPayload(activeReq, { clientApprovedQc: true, qcStatus: 'approvato_dal_cliente' })
+            status: 'IN PRODUZIONE (QC APPROVATO)',
+            notes: buildNotesPayload(activeReq, { clientApprovedQc: true, qcStatus: 'approvato_dal_cliente', clientApprovedAt: activeReq.clientApprovedAt })
           });
         }
 
@@ -26832,27 +26756,27 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (activeReq) {
         activeReq.clientApprovedQc = false;
         activeReq.qcStatus = 'revisione_richiesta';
-        try {
-          localStorage.removeItem('printforge_qc_approved_' + activeReq.id);
-          if (typeof getScopedStorageKey === 'function') localStorage.setItem(getScopedStorageKey('printforge_qc_status_' + activeReq.id), 'revisione_richiesta');
-        } catch(e) {}
         if (AppState.activeEscrowOrder) {
           AppState.activeEscrowOrder.clientApprovedQc = false;
           AppState.activeEscrowOrder.qcStatus = 'revisione_richiesta';
         }
         if (!activeReq.messages) activeReq.messages = [];
-        activeReq.messages.push({
+        const revMsg = {
           id: 'msg-rev-' + Date.now(),
+          requestId: activeReq.id,
           senderRole: 'client',
           senderName: AppState.user?.name || 'Cliente',
+          senderEmail: (AppState.user && AppState.user.email) ? AppState.user.email.toLowerCase().trim() : '',
+          senderUserId: (AppState.user && (AppState.user.id || AppState.user.userId)) ? String(AppState.user.id || AppState.user.userId).toLowerCase().trim() : '',
+          createdAt: new Date().toISOString(),
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           text: '⚠️ Richiesta revisione collaudo: ' + reason
-        });
-        
-        try {
-          localStorage.removeItem('printforge_broadcast_requests');
-        } catch(e) {}
+        };
+        activeReq.messages.push(revMsg);
 
+        if (typeof persistDealChatMessage === 'function') {
+          persistDealChatMessage(activeReq, revMsg);
+        }
         if (typeof updateRequestInSupabase === 'function') {
           updateRequestInSupabase(activeReq.id, {
             notes: buildNotesPayload(activeReq, { clientApprovedQc: false, qcStatus: 'revisione_richiesta', revisionReason: reason })
@@ -26968,31 +26892,28 @@ const warnBox = document.getElementById('budgetWarningBox');
         activeReq.isClosed = true;
         activeReq.isAccepted = false;
         activeReq.status = 'COMPLETATO';
-        try {
-          if (typeof getScopedStorageKey === 'function') localStorage.setItem(getScopedStorageKey('printforge_completed_' + activeReq.id), 'true');
-          localStorage.removeItem('printforge_broadcast_requests');
-        } catch(e) {}
 
-        // Aggiorna anche l'opera correlata nel portfolio come completata
+        // Aggiorna anche l'opera correlata nel portfolio come completata su Supabase
         const linkedWork = (AppState.portfolioWorks || []).find(w => w && (w.id === activeReq.showcaseWorkId || (w.title && activeReq.title && w.title.trim().toLowerCase() === activeReq.title.trim().toLowerCase())));
         if (linkedWork) {
           linkedWork.isCompleted = true;
           linkedWork.isDelivered = true;
           linkedWork.status = 'COMPLETATO';
-          try {
-            localStorage.setItem('printforge_completed_work_' + linkedWork.id, 'true');
-            localStorage.setItem('printforge_portfolio_works', JSON.stringify(AppState.portfolioWorks));
-          } catch(e) {}
+          if (typeof updateRequestInSupabase === 'function' && linkedWork.id) {
+            updateRequestInSupabase(linkedWork.id, { notes: JSON.stringify(linkedWork) });
+          }
         }
 
         if (typeof updateRequestInSupabase === 'function') {
           updateRequestInSupabase(activeReq.id, {
             status: 'COMPLETATO',
-            is_delivered: true,
-            is_completed: true,
-            is_closed: true,
-            is_accepted: false
+            notes: typeof buildNotesPayload === 'function'
+              ? buildNotesPayload(activeReq, { isCompleted: true, isDelivered: true, isClosed: true, isAccepted: false })
+              : undefined
           });
+        }
+        if (typeof broadcastRealtimeEvent === 'function') {
+          broadcastRealtimeEvent('request_status_change', { requestId: activeReq.id, status: 'COMPLETATO', isCompleted: true });
         }
       }
 
@@ -27006,12 +26927,6 @@ const warnBox = document.getElementById('budgetWarningBox');
       AppState.stage2Completed = false;
       AppState.stage4Completed = true;
       AppState.step4Confirmed = true;
-      try {
-        localStorage.removeItem('printforge_stage4_completed');
-        if (activeReq && activeReq.id) {
-          if (typeof getScopedStorageKey === 'function') localStorage.setItem(getScopedStorageKey('printforge_completed_' + activeReq.id), 'true');
-        }
-      } catch(e) {}
 
       // Azzera Escrow Room e aggiorna UI
       if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
@@ -27071,7 +26986,7 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
 
       // Se non vi sono commesse attive o se lo stage 4 è terminato, non caricare alcun ordine in escrow
-      if (!activeReq || AppState.stage4Completed || AppState.isDelivered || (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_stage4_completed') === 'true')) {
+      if (!activeReq || AppState.stage4Completed || AppState.isDelivered) {
         AppState.activeEscrowOrder = null;
         AppState.loadedRequestInStudio = null;
         AppState.cadQcFiles = [];
@@ -27079,17 +26994,8 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
 
       if (activeReq) {
-        // Recupera foto di collaudo: prima dalla richiesta, poi dal localStorage persistente
-        let photos = (activeReq.qcPhotos && Array.isArray(activeReq.qcPhotos) && activeReq.qcPhotos.length > 0) ? activeReq.qcPhotos : null;
-        if (!photos) {
-          try {
-            const storedQc = localStorage.getItem('printforge_qc_photos_' + activeReq.id);
-            if (storedQc) {
-              const parsed = JSON.parse(storedQc);
-              if (Array.isArray(parsed) && parsed.length > 0) photos = parsed;
-            }
-          } catch(e) {}
-        }
+        // Recupera foto di collaudo esclusivamente dai metadati Supabase dell'ordine
+        const photos = (activeReq.qcPhotos && Array.isArray(activeReq.qcPhotos) && activeReq.qcPhotos.length > 0) ? activeReq.qcPhotos : null;
 
         if (photos && photos.length > 0) {
           activeReq.qcPhotos = photos;
@@ -27109,7 +27015,7 @@ const warnBox = document.getElementById('budgetWarningBox');
         if (activeReq.isShipped || (activeReq.status && activeReq.status.includes('SPEDIT'))) {
           AppState.isShipped = true;
         }
-        if (activeReq.isDelivered || activeReq.isCompleted || (activeReq.status && (activeReq.status.includes('CONSEGNAT') || activeReq.status.includes('COMPLETAT'))) || (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_completed_' + activeReq.id) === 'true')) {
+        if (activeReq.isDelivered || activeReq.isCompleted || (activeReq.status && (activeReq.status.includes('CONSEGNAT') || activeReq.status.includes('COMPLETAT')))) {
           AppState.isDelivered = true;
           AppState.stage4Completed = true;
           AppState.activeEscrowOrder = null;
@@ -27675,19 +27581,12 @@ const warnBox = document.getElementById('budgetWarningBox');
         // 1. Elimina qualsiasi record recensione REV- da broadcastRequests
         AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(r => r && !String(r.id).startsWith('REV-') && !(r.title && String(r.title).startsWith('CREATOR_REVIEW:')));
 
-        // 2. Imposta la commessa attiva come COMPLETATO
+        // 2. Imposta la commessa attiva come COMPLETATO su Supabase
         const completedReqId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id);
         AppState.stage4Completed = true;
         AppState.isDelivered = true;
-        try {
-          localStorage.removeItem('printforge_stage4_completed');
-          if (completedReqId) {
-            if (typeof getScopedStorageKey === 'function') localStorage.setItem(getScopedStorageKey('printforge_completed_' + completedReqId), 'true');
-          }
-          localStorage.removeItem('printforge_active_escrow_order');
-          localStorage.removeItem('printforge_cad_qc_files');
-        } catch(e) {}
 
+        let simDoneReq = null;
         AppState.broadcastRequests.forEach(r => {
           if (r && completedReqId && r.id === completedReqId) {
             r.status = 'COMPLETATO';
@@ -27696,20 +27595,16 @@ const warnBox = document.getElementById('budgetWarningBox');
             r.isClosed = true;
             r.isAccepted = false;
             if (!r.budget || r.budget === '€ 0,00' || r.budget === '€ 0') { r.budget = r.itemBudget || r.escrowTotal || '€ 0,00'; }
+            simDoneReq = r;
           }
         });
-        try {
-          localStorage.removeItem('printforge_broadcast_requests');
-        } catch(e) {}
 
         if (completedReqId && typeof updateRequestInSupabase === 'function') {
           updateRequestInSupabase(completedReqId, {
             status: 'COMPLETATO',
-            is_delivered: true,
-            is_completed: true,
-            is_closed: true,
-            is_accepted: false,
-            /* budget preserved */
+            notes: simDoneReq && typeof buildNotesPayload === 'function'
+              ? buildNotesPayload(simDoneReq, { isCompleted: true, isDelivered: true, isClosed: true, isAccepted: false })
+              : undefined
           });
         }
         if (completedReqId && typeof broadcastRealtimeEvent === 'function') {
@@ -27816,24 +27711,22 @@ const warnBox = document.getElementById('budgetWarningBox');
     }
     window.generateUserIdForAccount = generateUserIdForAccount;
 
+    // Lista cancellazioni gestita solo in memoria durante l'operazione DB + ID demo statici (zero localStorage)
     function getDeletedRequestIds() {
-      try {
-        const key = (typeof getScopedStorageKey === 'function') ? getScopedStorageKey('printforge_deleted_request_ids') : 'printforge_deleted_request_ids';
-        const raw = localStorage.getItem(key);
-        if (raw) return new Set(JSON.parse(raw));
-      } catch(e) {}
-      return new Set();
+      const set = new Set(['RFP-4120', 'RFP-1044', 'RFP-3891', 'RFP-6482', 'RFP-9821', 'TEST-PING-1']);
+      if (window.__pfDeletingRequestIds instanceof Set) {
+        window.__pfDeletingRequestIds.forEach(id => { if (id) set.add(id); });
+      }
+      return set;
     }
     window.getDeletedRequestIds = getDeletedRequestIds;
 
     function recordDeletedRequestIds(ids) {
       if (!Array.isArray(ids) || ids.length === 0) return;
-      try {
-        const key = (typeof getScopedStorageKey === 'function') ? getScopedStorageKey('printforge_deleted_request_ids') : 'printforge_deleted_request_ids';
-        const set = getDeletedRequestIds();
-        ids.forEach(id => { if (id) set.add(id); });
-        localStorage.setItem(key, JSON.stringify(Array.from(set)));
-      } catch(e) {}
+      if (!(window.__pfDeletingRequestIds instanceof Set)) {
+        window.__pfDeletingRequestIds = new Set();
+      }
+      ids.forEach(id => { if (id) window.__pfDeletingRequestIds.add(id); });
     }
     window.recordDeletedRequestIds = recordDeletedRequestIds;
 
@@ -31865,12 +31758,10 @@ const warnBox = document.getElementById('budgetWarningBox');
         if (String(r.id).startsWith("REV-") || (r.title && String(r.title).startsWith("CREATOR_REVIEW:")) || r.status === "CERTIFIED_REVIEW") return false;
         if (isCreatorRole) return false;
 
-        const scopedHidden = (typeof getScopedStorageKey === 'function' && localStorage.getItem(getScopedStorageKey("printforge_client_hidden_req_" + r.id)) === "true");
         const isDeletedPermanently = Boolean(
           r.deletedByClient ||
           r.hiddenForClient ||
           r.isDeleted ||
-          scopedHidden ||
           (typeof getDeletedRequestIds === "function" && getDeletedRequestIds().has(r.id))
         );
         if (isDeletedPermanently) return false;
@@ -31907,7 +31798,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           (r.stripePaymentIntentId && String(r.stripePaymentIntentId).startsWith('pi_')) || paidSetRef.has(r.id)) &&
           r.paymentStatus !== 'refunded'
         );
-        return `${r.id}:${r.status}:${Boolean(r.isAccepted)}:${paidNow}:${Boolean(r.isCompleted)}:${r.budget}:${r.maker || ''}:${unreadCnt}`;
+        return `${r.id}:${r.status}:${Boolean(r.isAccepted)}:${paidNow}:${Boolean(r.isCompleted)}:${Boolean(r.isShipped)}:${Boolean(r.clientApprovedQc)}:${r.qcStatus || ''}:${r.budget}:${r.maker || ''}:${unreadCnt}`;
       }).join(';')}`;
       if (container.dataset && container.dataset.lastRenderSig === tableSig) {
         return;
@@ -31953,16 +31844,15 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
 
       const cardsHtml = visibleRequests.map((r, idx) => {
-        const scopedCompleted = (typeof getScopedStorageKey === 'function' && localStorage.getItem(getScopedStorageKey('printforge_completed_' + r.id)) === 'true');
         const isCompleted = Boolean(
           r.isCompleted === true ||
           r.isDelivered === true ||
+          r.isClosed === true ||
           (typeof r.status === 'string' && (
             r.status.toUpperCase().includes('COMPLETAT') ||
             r.status.toUpperCase().includes('CONSEGNAT') ||
             r.status.toUpperCase().includes('SVINCOLAT')
-          )) ||
-          scopedCompleted
+          ))
         );
 
         let statusBadge = '';
@@ -32203,8 +32093,6 @@ const warnBox = document.getElementById('budgetWarningBox');
       const activeCreatorJobs = (AppState.broadcastRequests || []).filter(r => {
         if (!r || !r.id || r.id.startsWith('USER-PROFILE-') || r.isRejected || r.isDeleted) return false;
         if (r.isCompleted || r.isDelivered || r.isClosed || (typeof r.status === 'string' && r.status.toUpperCase().includes('COMPLETAT'))) return false;
-        const scopedCompleted = (typeof getScopedStorageKey === 'function' && localStorage.getItem(getScopedStorageKey('printforge_completed_' + r.id)) === 'true');
-        if (scopedCompleted) return false;
 
         const isAcc = r.isAccepted === true || (typeof r.status === 'string' && (r.status.toUpperCase().includes('ACCETTAT') || r.status.toUpperCase().includes('LAVORAZION')));
         if (!isAcc) return false;
@@ -32948,7 +32836,7 @@ function renderDealChat(rfpId) {
 
       const msgs = Array.isArray(rfp && rfp.messages) ? rfp.messages : [];
       const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
-      const renderSig = `${rfp ? rfp.id : ''}|${msgs.length}|${lastMsg ? (lastMsg.time || '') + ':' + (lastMsg.text || '') : ''}|${(AppState.user && AppState.user.role) || ''}|${typeof currentLang !== 'undefined' ? currentLang : 'it'}`;
+      const renderSig = `${rfp ? rfp.id : ''}|${msgs.length}|${lastMsg ? (lastMsg.id || '') + ':' + (lastMsg.time || '') + ':' + (lastMsg.text || '') : ''}|${(AppState.user && AppState.user.role) || ''}|${typeof currentLang !== 'undefined' ? currentLang : 'it'}`;
       if (container.dataset.lastRenderSig === renderSig) {
         return;
       }
@@ -33104,6 +32992,7 @@ function renderDealChat(rfpId) {
         senderName: senderName,
         senderEmail: ((AppState.user && AppState.user.email) || '').toLowerCase().trim(),
         senderUserId: ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim(),
+        createdAt: new Date().toISOString(),
         time: timeStr,
         text: text
       };
@@ -33277,17 +33166,38 @@ function renderDealChat(rfpId) {
         ? `🔒 ¡ACUERDO DEFINITIVO FIRMADO CON ÉXITO! 5 Cláusulas técnicas bloqueadas (Tolerancia ±0.05mm, 3 Fotos Calibre QC, Relleno ${rfp.infill}, Envío Packlink PRO 48h). Fondos ${rfp.budget} asegurados en custodia de Stripe Escrow. Pedido enviado a producción.` 
         : `🔒 ACCORDO DEFINITIVO SIGLATO CON SUCCESSO! 5 Clausole tecniche congelate (Tolleranza ±0.05mm, Collaudo 3 Foto Calibro, Infill ${rfp.infill}, Spedizione Packlink PRO 48h). Fondi ${rfp.budget} allocati in custodia Stripe Escrow. Ordine inviato alla produzione.`;
 
-      rfp.messages.push({
-        id: 'msg-' + Date.now(),
+      const agreeMsg = {
+        id: 'msg-seal-' + Date.now(),
+        requestId: rfp.id,
         senderRole: 'system',
         senderName: 'ESCROW PROTOCOL',
+        createdAt: new Date().toISOString(),
         time: timeStr,
         text: legalNotice
-      });
+      };
+      if (!rfp.messages) rfp.messages = [];
+      rfp.messages.push(agreeMsg);
 
-      // Update Escrow Room
+      // Update Escrow Room & Persist immediately to Supabase across devices
       rfp.isAccepted = true;
+      rfp.dealAgreed = true;
       AppState.loadedRequestInStudio = rfp;
+
+      if (typeof persistDealChatMessage === 'function') {
+        persistDealChatMessage(rfp, agreeMsg);
+      }
+      if (typeof updateRequestInSupabase === 'function') {
+        updateRequestInSupabase(rfp.id, {
+          status: rfp.status,
+          notes: typeof buildNotesPayload === 'function'
+            ? buildNotesPayload(rfp, { isAccepted: true, dealAgreed: true, agreements: rfp.agreements })
+            : undefined
+        });
+      }
+      if (typeof broadcastRealtimeEvent === 'function') {
+        broadcastRealtimeEvent('deal_chat_msg', { rfpId: rfp.id, requestId: rfp.id, message: agreeMsg });
+        broadcastRealtimeEvent('request_status_change', { requestId: rfp.id, status: rfp.status, dealAgreed: true });
+      }
       updateNavigationTabs();
 
       AppState.activeEscrowOrder = {
@@ -33629,11 +33539,8 @@ function renderDealChat(rfpId) {
         const activeReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted));
         if (activeReq) {
           activeReq.qcPhotos = AppState.cadQcFiles;
-        try {
-          localStorage.setItem('printforge_qc_photos_' + activeReq.id, JSON.stringify(AppState.cadQcFiles));
-        } catch(e) {}
           updateRequestInSupabase(activeReq.id, {
-            notes: buildNotesPayload(activeReq, { qcPhotos: AppState.cadQcFiles })
+            notes: buildNotesPayload(activeReq, { qcPhotos: AppState.cadQcFiles, hasQcPhotos: AppState.cadQcFiles.length > 0 })
           });
           broadcastRealtimeEvent('qc_photos_sync', {
             rfpId: activeReq.id,
@@ -33945,10 +33852,21 @@ function renderDealChat(rfpId) {
       };
 
       AppState.stage2Completed = true;
-      try {
-        localStorage.setItem('printforge_stage2_completed', 'true');
-        localStorage.setItem('printforge_qc_completed_' + activeReq.id, 'true');
-      } catch(e) {}
+
+      if (typeof updateRequestInSupabase === 'function') {
+        updateRequestInSupabase(activeReq.id, {
+          status: activeReq.status,
+          notes: typeof buildNotesPayload === 'function'
+            ? buildNotesPayload(activeReq, { hasQcPhotos: true, qcPhotos: AppState.cadQcFiles, qcStatus: activeReq.qcStatus || 'in_attesa_collaudo' })
+            : undefined
+        });
+      }
+      if (typeof broadcastRealtimeEvent === 'function') {
+        broadcastRealtimeEvent('qc_photos_sync', {
+          rfpId: activeReq.id,
+          photos: AppState.cadQcFiles
+        });
+      }
 
       updateCadQcStatusUI();
       syncPipelineUI();
@@ -34148,27 +34066,44 @@ function renderDealChat(rfpId) {
         lucide.createIcons();
       }
 
-      // Update matching RFP status and audit trail
+      // Update matching RFP status and persist dispute directly to Supabase
       const activeOrderId = AppState.activeEscrowOrder?.id || AppState.activeDealRfpId;
       if (activeOrderId) {
         const rfp = AppState.broadcastRequests.find(r => r && r.id === activeOrderId);
         if (rfp) {
+          rfp.isDisputed = true;
+          rfp.disputeReason = disputeReason;
           rfp.status = isEn ? 'Disputa attiva · Arbitrato aperto' : isEs ? 'Disputa activa · Arbitraje' : 'In contestazione · Arbitrato aperto';
           if (!rfp.messages) rfp.messages = [];
-          rfp.messages.push({
+          const disputeMsg = {
             id: 'm-dispute-' + Date.now(),
+            requestId: rfp.id,
             senderRole: 'system',
             senderName: 'PrintForge Mediation Bot',
+            createdAt: new Date().toISOString(),
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             text: isEn 
               ? `System Alert: Client opened a dispute for "${escapeHtml(disputeReason)}". Escrow release procedure frozen. Mediator assigned for inspection review.` 
               : isEs 
               ? `Alerta del Sistema: El cliente abrió una disputa por "${escapeHtml(disputeReason)}". Procedimiento de liberación escrow congelado. Mediador asignado para revisión de inspección.` 
               : `Alert di Sistema: Il cliente ha aperto una contestazione per "${escapeHtml(disputeReason)}". Procedura di svincolo escrow bloccata. Arbitrato assegnato al perito PrintForge.`
-          });
-          try {
-            localStorage.removeItem('printforge_broadcast_requests');
-          } catch (e) {}
+          };
+          rfp.messages.push(disputeMsg);
+          if (typeof persistDealChatMessage === 'function') {
+            persistDealChatMessage(rfp, disputeMsg);
+          }
+          if (typeof updateRequestInSupabase === 'function') {
+            updateRequestInSupabase(rfp.id, {
+              status: rfp.status,
+              notes: typeof buildNotesPayload === 'function'
+                ? buildNotesPayload(rfp, { isDisputed: true, disputeReason: disputeReason })
+                : undefined
+            });
+          }
+          if (typeof broadcastRealtimeEvent === 'function') {
+            broadcastRealtimeEvent('deal_chat_msg', { rfpId: rfp.id, requestId: rfp.id, message: disputeMsg });
+            broadcastRealtimeEvent('request_status_change', { requestId: rfp.id, status: rfp.status, isDisputed: true });
+          }
           renderBroadcastTable();
           renderCreatorRequestsFeed();
         }
@@ -35472,16 +35407,9 @@ function renderDealChat(rfpId) {
     (function purgeAllCreatorWorksForever() {
       try {
         AppState.portfolioWorks = [];
-        localStorage.setItem('printforge_portfolio_works', '[]');
-        localStorage.setItem('printforge_showcase_purged', 'true');
         if (window.AppState) window.AppState.portfolioWorks = [];
-      } catch(e) {}
-
-      // Preserva le richieste attive con il creator
-      try {
         if (!AppState.broadcastRequests || AppState.broadcastRequests.length === 0) {
           AppState.broadcastRequests = JSON.parse(JSON.stringify(PRESET_DEMO_REQUESTS));
-          localStorage.removeItem('printforge_broadcast_requests');
         }
       } catch(e) {}
     })();
@@ -35665,10 +35593,6 @@ function renderDealChat(rfpId) {
       if (!AppState.portfolioWorks) AppState.portfolioWorks = [];
       AppState.portfolioWorks.unshift(workObj);
 
-      try {
-        localStorage.setItem('printforge_portfolio_works', JSON.stringify(AppState.portfolioWorks));
-      } catch(err) {}
-
       // Sincronizzazione Cloud Supabase (se attivo)
       if (supabaseClient) {
         try {
@@ -35770,21 +35694,11 @@ function renderDealChat(rfpId) {
       if (event && event.stopPropagation) event.stopPropagation();
       if (!workId) return;
       if (!confirm('Sei sicuro di voler eliminare questa opera per tutti e per sempre?')) return;
-      
-      try {
-        let deletedIds = JSON.parse(localStorage.getItem('printforge_deleted_work_ids') || '[]');
-        if (!deletedIds.includes(workId)) {
-          deletedIds.push(workId);
-          localStorage.setItem('printforge_deleted_work_ids', JSON.stringify(deletedIds));
-        }
-      } catch(e) {}
 
       AppState.portfolioWorks = (AppState.portfolioWorks || []).filter(w => w && w.id !== workId);
-      try {
-        localStorage.setItem('printforge_portfolio_works', JSON.stringify(AppState.portfolioWorks));
-      } catch(e) {}
       
-      // Delete from Supabase
+      // Delete definitively from Supabase
+      try { await rawSupabaseRest(`broadcast_requests?id=eq.${encodeURIComponent(workId)}`, 'DELETE'); } catch(e) {}
       if (typeof supabaseClient !== 'undefined' && supabaseClient) {
         try {
           await supabaseClient.from('broadcast_requests').delete().eq('id', workId);
@@ -35801,7 +35715,7 @@ function renderDealChat(rfpId) {
           });
         } catch(e) {}
       }
-      showToast('✓ Opera eliminata definitivamente per sempre!', 'success');
+      showToast('✓ Opera eliminata definitivamente dal database per tutti i dispositivi!', 'success');
       if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
       if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
     }
@@ -35821,17 +35735,9 @@ function renderDealChat(rfpId) {
       }
       const filter = (currentExploreFilter || 'all').toLowerCase();
 
-      // Recupera gli ID e i titoli delle opere accettate/commissionate/vendute salvate in localStorage
-      let hiddenWorkIds = [];
-      let soldTitles = [];
-      try {
-        hiddenWorkIds = JSON.parse(localStorage.getItem('printforge_hidden_showcase_works') || '[]');
-        soldTitles = JSON.parse(localStorage.getItem('printforge_sold_showcase_titles') || '[]');
-      } catch(e) {}
-
-      // Identifica qualsiasi opera associata a una commessa già accettata, in lavorazione, completata o archiviata
-      const takenWorkIds = new Set(hiddenWorkIds);
-      const takenWorkTitles = new Set(soldTitles.map(t => String(t).trim().toLowerCase()));
+      // Identifica qualsiasi opera associata a una commessa su Supabase già accettata, in lavorazione o completata
+      const takenWorkIds = new Set();
+      const takenWorkTitles = new Set();
 
       (AppState.broadcastRequests || []).forEach(r => {
         if (!r || !r.id || r.isRejected) return;
@@ -35846,8 +35752,7 @@ function renderDealChat(rfpId) {
             r.status.toUpperCase().includes('COMPLETAT') ||
             r.status.toUpperCase().includes('CONSEGNAT') ||
             r.status.toUpperCase().includes('SVINCOLAT')
-          )) ||
-          (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_completed_' + r.id) === 'true')
+          ))
         );
         if (isTakenOrDone) {
           if (r.showcaseWorkId) takenWorkIds.add(r.showcaseWorkId);
@@ -35860,15 +35765,8 @@ function renderDealChat(rfpId) {
 
         // REGOLA ASSOLUTA: NON MOSTRARE MAI AI CLIENTI OPERE GIA' COMMISSIONATE / ACCETTATE / VENDUTE
         if (w.isAccepted || w.isCommissioned || w.isTaken || w.isSold || w.isCompleted) return false;
-        if (hiddenWorkIds.includes(w.id)) return false;
         if (takenWorkIds.has(w.id)) return false;
         if (w.title && takenWorkTitles.has(w.title.trim().toLowerCase())) return false;
-        if (w.title && soldTitles.includes(w.title.trim().toLowerCase())) return false;
-        if (typeof localStorage !== 'undefined' && (
-          localStorage.getItem('printforge_work_accepted_' + w.id) === 'true' ||
-          localStorage.getItem('printforge_work_sold_' + w.id) === 'true' ||
-          localStorage.getItem('printforge_completed_work_' + w.id) === 'true'
-        )) return false;
 
         // FILTRO PER CATEGORIA D'USO (all, mechanics, prototypes, design, cosplay)
         if (filter === 'all' || filter === 'ALL') return true;
@@ -36001,27 +35899,6 @@ function renderDealChat(rfpId) {
           if (r.workPhotoUrl && (r.workPhotoUrl.includes('/images/') || !isUserUploadedPhoto(r.workPhotoUrl))) r.workPhotoUrl = null;
         }
       });
-      try {
-        localStorage.removeItem('printforge_broadcast_requests');
-      } catch(e) {}
-        if (typeof localStorage !== 'undefined') {
-          let pWorks = JSON.parse(localStorage.getItem('printforge_portfolio_works') || '[]');
-          pWorks.forEach(w => {
-            if (w && !isUserUploadedPhoto(w.photoUrl)) {
-              w.photoUrl = null;
-            }
-          });
-          const originalLen = pWorks.length;
-          pWorks = pWorks.filter(w => !w || !phantomPatterns.some(pt => (w.title || '').toLowerCase().includes(pt)));
-          if (pWorks.length !== originalLen) {
-            localStorage.setItem('printforge_portfolio_works', JSON.stringify(pWorks));
-          }
-          let deletedIds = JSON.parse(localStorage.getItem('printforge_deleted_work_ids') || '[]');
-          ['work_papapap', 'papapap', 'work_comp_mecc'].forEach(id => {
-            if (!deletedIds.includes(id)) deletedIds.push(id);
-          });
-          localStorage.setItem('printforge_deleted_work_ids', JSON.stringify(deletedIds));
-        }
         if (window.AppState && AppState.portfolioWorks) {
           AppState.portfolioWorks = AppState.portfolioWorks.filter(w => !w || !phantomPatterns.some(pt => (w.title || '').toLowerCase().includes(pt)));
         }
@@ -36076,7 +35953,7 @@ function renderDealChat(rfpId) {
       if (stripeBtn) {
         const isStripeConnected = Boolean(
           (AppState.user && (AppState.user.stripeConnected === true || AppState.user.stripeAccountId)) ||
-          (typeof localStorage !== 'undefined' && localStorage.getItem('printforge_stripe_connected') === 'true')
+          isConfigured
         );
         if (isStripeConnected) {
           stripeBtn.style.display = 'none';
@@ -36091,17 +35968,10 @@ function renderDealChat(rfpId) {
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
-      // Purge any phantom completed test works
-      let deletedIds = [];
-      try {
-        deletedIds = JSON.parse(localStorage.getItem('printforge_deleted_work_ids') || '[]');
-      } catch(e) {}
-
       const phantomPatterns = ['papapap', 'componente meccanico', 'componente mecánico', 'viagra'];
 
       AppState.portfolioWorks = (AppState.portfolioWorks || []).filter(w => {
         if (!w || !w.id) return false;
-        if (deletedIds.includes(w.id)) return false;
         const titleLow = (w.title || '').toLowerCase().trim();
         if (phantomPatterns.some(p => titleLow.includes(p)) && (w.isCompleted || w.isSold)) return false;
         return true;
@@ -36123,7 +35993,6 @@ function renderDealChat(rfpId) {
       // Mostra SOLO ed ESCLUSIVAMENTE le opere caricate per la vetrina dal creator (MAI ordini commissionati da lui come cliente!)
       const myWorks = works.filter(w => {
         if (!w || !w.id) return false;
-        if (deletedIds.includes(w.id)) return false;
         const tLow = (w.title || '').toLowerCase().trim();
         if (tLow.includes('viagra') || tLow.includes('papapap')) return false;
 
@@ -36272,15 +36141,7 @@ function renderDealChat(rfpId) {
       if (!confirm(confirmMsg)) return;
 
       AppState.portfolioWorks = (AppState.portfolioWorks || []).filter(w => w && w.id !== workId);
-      try {
-        localStorage.setItem('printforge_portfolio_works', JSON.stringify(AppState.portfolioWorks));
-      } catch(e) {}
-
-      try {
-        const deletedIds = JSON.parse(localStorage.getItem('printforge_deleted_work_ids') || '[]');
-        if (!deletedIds.includes(workId)) deletedIds.push(workId);
-        localStorage.setItem('printforge_deleted_work_ids', JSON.stringify(deletedIds));
-      } catch(e) {}
+      try { await rawSupabaseRest(`broadcast_requests?id=eq.${encodeURIComponent(workId)}`, 'DELETE'); } catch(e) {}
 
       if (typeof supabaseClient !== 'undefined' && supabaseClient) {
         try {
@@ -36747,11 +36608,8 @@ function renderDealChat(rfpId) {
       const speed = parseInt(document.getElementById('ratingValSpeed')?.value || '5', 10);
       const comment = (document.getElementById('reviewComment')?.value || '').trim();
 
-      let submitted = [];
-      try {
-        submitted = JSON.parse(localStorage.getItem('printforge_reviewed_orders') || '[]');
-      } catch(e) {}
-      if (orderId && submitted.includes(orderId)) {
+      const alreadyReviewed = Boolean(orderId && (AppState.certifiedReviews || []).some(rv => rv && rv.orderId === orderId));
+      if (alreadyReviewed) {
         showToast('Hai già inviato una recensione per questo ordine verificato.', 'warning');
         closeLeaveReviewModal();
         return;
@@ -36777,12 +36635,6 @@ function renderDealChat(rfpId) {
       if (typeof broadcastRealtimeEvent === 'function') {
         broadcastRealtimeEvent('review_created', { review: reviewObj });
       }
-
-      try {
-        submitted.push(orderId);
-        localStorage.setItem('printforge_reviewed_orders', JSON.stringify(submitted));
-        localStorage.setItem('printforge_certified_reviews', JSON.stringify(AppState.certifiedReviews));
-      } catch(e) {}
 
       // Sincronizzazione Cloud su Supabase per persistenza universale tra tutti i dispositivi
       if (supabaseClient) {
@@ -37385,14 +37237,6 @@ function renderDealChat(rfpId) {
       } catch(e) {}
 
       try {
-        const blacklist = ["RFP-4120", "RFP-1044", "RFP-3891", "RFP-6482", "RFP-9821", "TEST-PING-1"];
-        recordDeletedRequestIds(blacklist);
-        blacklist.forEach(id => {
-          if (typeof getScopedStorageKey === 'function') {
-            localStorage.setItem(getScopedStorageKey("printforge_client_hidden_req_" + id), "true");
-            localStorage.removeItem(getScopedStorageKey("printforge_completed_" + id));
-          }
-        });
         if (typeof AppState !== "undefined") {
           AppState.broadcastRequests = [];
           AppState.loadedRequestInStudio = null;
@@ -37443,17 +37287,8 @@ function renderDealChat(rfpId) {
         }
       } catch(e) {}
 
-      // Vetrina 2D & Portfolio: epurazione totale opere demo
-      try {
-        const storedWorks = localStorage.getItem('printforge_portfolio_works');
-        if (storedWorks) {
-          const pWorks = JSON.parse(storedWorks);
-          if (Array.isArray(pWorks)) {
-            AppState.portfolioWorks = [];
-            localStorage.setItem('printforge_portfolio_works', '[]');
-          }
-        }
-      } catch(e) {}
+      // Vetrina 2D & Portfolio caricati solo da Supabase
+      AppState.portfolioWorks = [];
 
       try { initLaptopFounderAccess(); } catch (e) { console.warn('Founder access:', e); }
       try { initVerticalFlagTouch(); } catch (e) { console.warn('Flag touch:', e); }
