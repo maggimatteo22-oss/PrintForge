@@ -57,11 +57,40 @@ AS $$
   );
 $$;
 
--- 3. Aggiornamento tabella public.broadcast_requests con request_id, client_id, maker_id
+-- 3. Aggiornamento tabella public.broadcast_requests con request_id, client_id, maker_id e stato pagamento Escrow permanente
 ALTER TABLE public.broadcast_requests
   ADD COLUMN IF NOT EXISTS request_id TEXT,
   ADD COLUMN IF NOT EXISTS client_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
-  ADD COLUMN IF NOT EXISTS maker_id UUID REFERENCES auth.users(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS maker_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS escrow_paid BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'awaiting_maker',
+  ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
+
+-- Backfill stato pagamento Escrow permanente sui record già pagati
+DO $$
+BEGIN
+  UPDATE public.broadcast_requests b
+  SET
+    escrow_paid = TRUE,
+    payment_status = 'paid_in_escrow',
+    paid_at = COALESCE(b.paid_at, b.created_at)
+  WHERE b.escrow_paid = FALSE
+    AND COALESCE(b.status, '') !~* 'RIMBORSAT'
+    AND (
+      UPPER(COALESCE(b.status, '')) LIKE '%PAGATA IN ESCROW%'
+      OR (b.stripe_payment_intent_id IS NOT NULL AND b.stripe_payment_intent_id LIKE 'pi_%')
+      OR (
+        b.notes IS NOT NULL
+        AND BTRIM(b.notes) LIKE '{%'
+        AND (
+          COALESCE(b.notes::jsonb ->> 'escrowPaid', '') = 'true'
+          OR COALESCE(b.notes::jsonb ->> 'paymentStatus', '') = 'paid_in_escrow'
+        )
+      )
+    );
+EXCEPTION WHEN OTHERS THEN
+  NULL;
+END $$;
 
 -- Popola request_id sui record esistenti e aggiungi vincolo di unicità per singolo lavoro
 UPDATE public.broadcast_requests

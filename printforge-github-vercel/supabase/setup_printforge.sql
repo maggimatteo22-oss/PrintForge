@@ -86,13 +86,19 @@ CREATE TABLE IF NOT EXISTS public.broadcast_requests (
   tracking_number TEXT,
   shipping_carrier TEXT DEFAULT 'UPS Standard',
   stripe_payment_intent_id TEXT,
+  escrow_paid BOOLEAN NOT NULL DEFAULT FALSE,
+  payment_status TEXT NOT NULL DEFAULT 'awaiting_maker',
+  paid_at TIMESTAMPTZ,
   shipping_address JSONB
 );
 
 ALTER TABLE public.broadcast_requests
   ADD COLUMN IF NOT EXISTS request_id TEXT,
   ADD COLUMN IF NOT EXISTS client_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
-  ADD COLUMN IF NOT EXISTS maker_id UUID REFERENCES auth.users(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS maker_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS escrow_paid BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'awaiting_maker',
+  ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
 
 UPDATE public.broadcast_requests SET request_id = id WHERE request_id IS NULL;
 

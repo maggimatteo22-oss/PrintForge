@@ -9464,6 +9464,42 @@
     }
     window.getScopedStorageKey = getScopedStorageKey;
 
+    function getPaidEscrowIds() {
+      try {
+        const key = getScopedStorageKey('printforge_paid_escrow_ids');
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return new Set(parsed.filter(Boolean));
+        }
+      } catch(e) {}
+      return new Set();
+    }
+    window.getPaidEscrowIds = getPaidEscrowIds;
+
+    function recordPaidEscrowId(rfpId) {
+      if (!rfpId) return;
+      try {
+        const key = getScopedStorageKey('printforge_paid_escrow_ids');
+        const set = getPaidEscrowIds();
+        set.add(String(rfpId).trim());
+        localStorage.setItem(key, JSON.stringify(Array.from(set)));
+      } catch(e) {}
+    }
+    window.recordPaidEscrowId = recordPaidEscrowId;
+
+    function removePaidEscrowId(rfpId) {
+      if (!rfpId) return;
+      try {
+        const key = getScopedStorageKey('printforge_paid_escrow_ids');
+        const set = getPaidEscrowIds();
+        if (set.delete(String(rfpId).trim())) {
+          localStorage.setItem(key, JSON.stringify(Array.from(set)));
+        }
+      } catch(e) {}
+    }
+    window.removePaidEscrowId = removePaidEscrowId;
+
     async function getSupabaseAuthContext() {
       const creds = (typeof getSupabaseCredentials === 'function')
         ? getSupabaseCredentials()
@@ -9666,6 +9702,10 @@
                     try { supabaseClient.removeChannel(supabaseRealtimeChannel); } catch (e) {}
                     supabaseRealtimeChannel = null;
                   }
+                  if (window._supabaseDbChangesChannel && supabaseClient) {
+                    try { supabaseClient.removeChannel(window._supabaseDbChangesChannel); } catch (e) {}
+                    window._supabaseDbChangesChannel = null;
+                  }
                   if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
                   if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
                   if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
@@ -9693,6 +9733,12 @@
                     AppState.user.userId = session.user.id;
                     try { localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user)); } catch(e) {}
                   }
+                  if (AppState.user && AppState.user.isLoggedIn) {
+                    if (!window._supabaseDbChangesChannel || !supabaseRealtimeChannel) {
+                      setupSupabaseRealtime();
+                    }
+                    loadRequestsFromSupabase();
+                  }
                   return;
                 }
                 await handleSupabaseAuthUser(session.user, {
@@ -9717,7 +9763,13 @@
                     AppState.user.email.toLowerCase().trim() === data.session.user.email.toLowerCase().trim() &&
                     (!data.session.user.id || AppState.user.id === data.session.user.id)
                   );
-                  if (alreadySameUser && !hasOAuthHash) return;
+                  if (alreadySameUser && !hasOAuthHash) {
+                    if (!window._supabaseDbChangesChannel || !supabaseRealtimeChannel) {
+                      setupSupabaseRealtime();
+                    }
+                    loadRequestsFromSupabase();
+                    return;
+                  }
                   await handleSupabaseAuthUser(data.session.user, {
                     isSilentRestore: !hasOAuthHash,
                     forceRedirect: hasOAuthHash
@@ -10047,8 +10099,21 @@
         : '';
 
       const clientUidVal = (rfp && (rfp.clientId || rfp.client_id || rfp.userId)) || (AppState.user && (AppState.user.id || AppState.user.userId)) || '';
+      const reqIdVal = (rfp && (rfp.requestId || rfp.id)) || '';
+      const isRefundUpdate = extra.paymentStatus === 'refunded' || extra.escrowPaid === false;
+      const alreadyPaidInEscrow = !isRefundUpdate && Boolean(
+        (extra.escrowPaid === true) ||
+        (extra.paymentStatus === 'paid_in_escrow') ||
+        (rfp && rfp.escrowPaid === true) ||
+        (rfp && rfp.paymentStatus === 'paid_in_escrow') ||
+        (rfp && rfp.stripePaymentIntentId && String(rfp.stripePaymentIntentId).startsWith('pi_') && rfp.paymentStatus !== 'refunded') ||
+        (reqIdVal && typeof getPaidEscrowIds === 'function' && getPaidEscrowIds().has(reqIdVal))
+      );
+      const resolvedPaymentStatus = isRefundUpdate
+        ? 'refunded'
+        : (alreadyPaidInEscrow ? 'paid_in_escrow' : (extra.paymentStatus || (rfp && rfp.paymentStatus) || (isAccepted ? 'awaiting_checkout' : 'awaiting_maker')));
       const payload = {
-        requestId: (rfp && (rfp.requestId || rfp.id)) || '',
+        requestId: reqIdVal,
         userNotes: existingNotes,
         userId: clientUidVal,
         client_id: isUuidString(clientUidVal) ? clientUidVal : undefined,
@@ -10058,11 +10123,11 @@
         messages: (rfp && Array.isArray(rfp.messages)) ? rfp.messages : [],
         qcPhotos: (AppState.cadQcFiles && AppState.cadQcFiles.length > 0) ? AppState.cadQcFiles : ((rfp && rfp.qcPhotos) || []),
         agreements: (rfp && rfp.agreements) || {},
-        isAccepted: isAccepted,
+        isAccepted: Boolean(isAccepted || alreadyPaidInEscrow),
         acceptedAt: (extra.acceptedAt !== undefined ? extra.acceptedAt : (rfp && rfp.acceptedAt)) || undefined,
         makerName: makerName,
-        escrowPaid: extra.escrowPaid !== undefined ? extra.escrowPaid : Boolean(rfp && rfp.escrowPaid === true),
-        paymentStatus: extra.paymentStatus || (rfp && rfp.paymentStatus) || (isAccepted ? 'awaiting_checkout' : 'awaiting_maker'),
+        escrowPaid: alreadyPaidInEscrow,
+        paymentStatus: resolvedPaymentStatus,
         paidAt: extra.paidAt !== undefined ? extra.paidAt : ((rfp && rfp.paidAt) || undefined),
         stripeCheckoutSessionId: extra.stripeCheckoutSessionId !== undefined ? extra.stripeCheckoutSessionId : ((rfp && rfp.stripeCheckoutSessionId) || undefined),
         stripePaymentIntentId: extra.stripePaymentIntentId !== undefined ? extra.stripePaymentIntentId : ((rfp && rfp.stripePaymentIntentId) || undefined),
@@ -10079,7 +10144,8 @@
         qcStatus: extra.qcStatus 
           || (rfp && rfp.qcStatus) 
           || 'in_attesa_collaudo',
-        ...extra
+        ...extra,
+        ...(alreadyPaidInEscrow ? { escrowPaid: true, paymentStatus: 'paid_in_escrow', isAccepted: true } : {})
       };
       return JSON.stringify(payload);
     }
@@ -10316,15 +10382,16 @@
         if (!r) return false;
         if (r.isCompleted || r.isDelivered || r.isClosed) return false;
         try {
-          if (localStorage.getItem('printforge_completed_' + r.id) === 'true') return false;
+          if (typeof getScopedStorageKey === 'function' && localStorage.getItem(getScopedStorageKey('printforge_completed_' + r.id)) === 'true') return false;
         } catch(e) {}
         const st = String(r.status || '').toUpperCase();
         if (st.includes('COMPLETAT') || st.includes('CONSEGNAT') || st.includes('ARCHIVIAT') || st.includes('FONDI SVINCOLATI')) return false;
         if (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(r)) return false;
 
+        const isPaid = Boolean(r.escrowPaid === true || r.paymentStatus === 'paid_in_escrow' || (typeof getPaidEscrowIds === 'function' && getPaidEscrowIds().has(r.id)));
         const isAccepted = Boolean(
           (r.isAccepted === true) ||
-          (r.escrowPaid === true) ||
+          isPaid ||
           (r.acceptedBy && r.acceptedBy.trim().length > 0 && r.acceptedBy !== 'PrintForge Maker Pool') ||
           (r.maker && r.maker.trim().length > 0 && r.maker !== 'PrintForge Maker Pool') ||
           (r.makerEmail && r.makerEmail.trim().length > 0) ||
@@ -10344,7 +10411,7 @@
         if (!r) return false;
         if (r.isCompleted || r.isDelivered || r.isClosed) return false;
         try {
-          if (localStorage.getItem('printforge_completed_' + r.id) === 'true') return false;
+          if (typeof getScopedStorageKey === 'function' && localStorage.getItem(getScopedStorageKey('printforge_completed_' + r.id)) === 'true') return false;
         } catch(e) {}
         const st = String(r.status || '').toUpperCase();
         if (st.includes('COMPLETAT') || st.includes('CONSEGNAT') || st.includes('ARCHIVIAT') || st.includes('FONDI SVINCOLATI')) return false;
@@ -10354,9 +10421,10 @@
         const isPresetDemo = (r.id === "RFP-3891" || r.id === "RFP-9821" || r.id === "RFP-4120" || r.id === "RFP-1044");
         if (isPresetDemo && !r.isAccepted) return false;
 
+        const isPaid = Boolean(r.escrowPaid === true || r.paymentStatus === 'paid_in_escrow' || (typeof getPaidEscrowIds === 'function' && getPaidEscrowIds().has(r.id)));
         const isAccepted = Boolean(
           (r.isAccepted === true) ||
-          (r.escrowPaid === true) ||
+          isPaid ||
           (r.acceptedBy && r.acceptedBy.trim().length > 0 && r.acceptedBy !== 'PrintForge Maker Pool') ||
           (r.maker && r.maker.trim().length > 0 && r.maker !== 'PrintForge Maker Pool') ||
           (r.makerEmail && r.makerEmail.trim().length > 0) ||
@@ -10819,9 +10887,162 @@
     }
     window.persistDealChatMessage = persistDealChatMessage;
 
-    async function loadRequestsFromSupabase() {
+    function normalizeBroadcastRowFromDb(dbR, prevMemReq) {
+      if (!dbR || !dbR.id) return null;
+      let meta = {};
       try {
-        const authCtx = await getSupabaseAuthContext();
+        if (dbR.notes && (dbR.notes.startsWith('{') || dbR.notes.startsWith('{"'))) {
+          meta = JSON.parse(dbR.notes);
+        }
+      } catch(e) {}
+
+      const orderIdVal = dbR.id;
+      const stUpperDb = String(dbR.status || '').toUpperCase();
+      const paidSet = (typeof getPaidEscrowIds === 'function') ? getPaidEscrowIds() : new Set();
+      const isRefunded = Boolean(
+        meta.paymentStatus === 'refunded' ||
+        dbR.payment_status === 'refunded' ||
+        stUpperDb.includes('RIMBORSAT')
+      );
+
+      if (isRefunded && typeof removePaidEscrowId === 'function') {
+        removePaidEscrowId(orderIdVal);
+      }
+
+      const isCompletedReq = Boolean(
+        dbR.status === 'COMPLETATO' ||
+        (typeof dbR.status === 'string' && (stUpperDb.includes('COMPLETAT') || stUpperDb.includes('CONSEGNAT') || stUpperDb.includes('SVINCOLAT'))) ||
+        meta.isCompleted === true ||
+        meta.isDelivered === true ||
+        meta.isClosed === true ||
+        (typeof localStorage !== 'undefined' && localStorage.getItem(`printforge_completed__${getUserStorageScope()}__${orderIdVal}`) === 'true')
+      );
+
+      const isEscrowPaidDb = !isRefunded && Boolean(
+        dbR.escrow_paid === true ||
+        dbR.payment_status === 'paid_in_escrow' ||
+        meta.escrowPaid === true ||
+        meta.paymentStatus === 'paid_in_escrow' ||
+        stUpperDb.includes('PAGATA IN ESCROW') ||
+        (dbR.stripe_payment_intent_id && String(dbR.stripe_payment_intent_id).startsWith('pi_'))
+      );
+
+      if (isEscrowPaidDb && typeof recordPaidEscrowId === 'function') {
+        recordPaidEscrowId(orderIdVal);
+      }
+
+      const isEscrowPaid = !isRefunded && Boolean(
+        isEscrowPaidDb ||
+        (prevMemReq && prevMemReq.escrowPaid === true) ||
+        paidSet.has(orderIdVal)
+      );
+
+      const isDirectOrder = Boolean(meta.isDirectShowcase || meta.isShowcaseOrder || meta.targetCreatorId || meta.targetCreatorName);
+      const isAcc = isCompletedReq
+        ? false
+        : (isEscrowPaid
+            ? true
+            : (isDirectOrder
+                ? Boolean(meta.isAccepted === true)
+                : Boolean(meta.isAccepted === true || (dbR.status && (String(dbR.status).toLowerCase() === 'accepted' || stUpperDb.includes('ACCETTAT') || stUpperDb.includes('PRESA IN CARICO') || stUpperDb.includes('LAVORAZION') || stUpperDb.includes('ESCROW'))))));
+
+      const parsedMessages = (meta.messages && Array.isArray(meta.messages)) ? meta.messages : [];
+      const parsedQcPhotos = (meta.qcPhotos && Array.isArray(meta.qcPhotos)) ? meta.qcPhotos : [];
+      const parsedAgreements = meta.agreements || { cadVerified: false, toleranceConfirmed: false, qcPhotosAgreed: false, orientationAgreed: false, shippingLocked: false };
+      const cleanNotes = meta.userNotes !== undefined ? meta.userNotes : dbR.notes;
+      const localQcApproved = localStorage.getItem(`printforge_qc_approved__${getUserStorageScope()}__${orderIdVal}`) === 'true';
+      const isQcApproved = Boolean(meta.clientApprovedQc === true || meta.qcStatus === 'approvato_dal_cliente' || localQcApproved);
+      const resolvedQcStatus = isQcApproved ? 'approvato_dal_cliente' : (meta.qcStatus || 'in_attesa_collaudo');
+
+      let finalMessages = parsedMessages;
+      if (prevMemReq && Array.isArray(prevMemReq.messages) && prevMemReq.messages.length > 0) {
+        const seenIds = new Set(parsedMessages.map(m => m && m.id));
+        finalMessages = [...parsedMessages];
+        prevMemReq.messages.forEach(pm => {
+          if (pm && pm.id && !seenIds.has(pm.id) && (!pm.requestId || pm.requestId === dbR.id)) {
+            finalMessages.push(pm);
+          }
+        });
+      }
+
+      return {
+        id: dbR.id,
+        requestId: dbR.request_id || meta.requestId || dbR.id,
+        clientId: dbR.client_id || meta.client_id || meta.userId || '',
+        makerId: (isAcc || isCompletedReq) ? (dbR.maker_id || meta.maker_id || meta.makerUserId || '') : '',
+        clientApprovedQc: isQcApproved,
+        qcStatus: resolvedQcStatus,
+        userId: dbR.client_id || meta.userId || '',
+        title: dbR.title,
+        clientName: dbR.client_name || 'Cliente Verificato',
+        clientCity: dbR.client_city || 'Italia',
+        clientEmail: dbR.client_email || dbR.clientEmail || '',
+        material: dbR.material || 'PETG',
+        color: dbR.color || 'Nero Opaco',
+        colorHex: dbR.color_hex || '#FFFFFF',
+        tolerance: dbR.tolerance || 'Alta Precisione ±0.05 mm',
+        infill: dbR.infill || '50%',
+        quantity: dbR.quantity || '1 pezzo',
+        dimensions: dbR.dimensions || '80 × 60 × 25 mm',
+        budget: (dbR.budget && dbR.budget !== '€ 0,00' && dbR.budget !== '€ 0' && dbR.budget !== '0') 
+          ? (String(dbR.budget).includes('€') ? dbR.budget : formatEuroClean(dbR.budget)) 
+          : (meta.originalBudget || meta.budget || meta.itemBudget || '€ 0,00'),
+        notes: cleanNotes,
+        rawUserNotes: cleanNotes,
+        deadline: meta.deadline || dbR.deadline || 'Standard 3-5 giorni',
+        status: isCompletedReq ? 'COMPLETATO' : (isRefunded ? 'RIMBORSATA' : (isEscrowPaid ? 'PAGATA IN ESCROW' : (isAcc ? (dbR.status || 'IN LAVORAZIONE (PRESA IN CARICO)') : 'APERTA (IN ATTESA CREATOR)'))),
+        escrowPaid: isEscrowPaid,
+        paymentStatus: isRefunded ? 'refunded' : (isEscrowPaid ? 'paid_in_escrow' : (meta.paymentStatus || (isAcc ? 'awaiting_checkout' : 'awaiting_maker'))),
+        paidAt: dbR.paid_at || meta.paidAt || null,
+        stripeCheckoutSessionId: meta.stripeCheckoutSessionId || null,
+        stripePaymentIntentId: dbR.stripe_payment_intent_id || meta.stripePaymentIntentId || null,
+        paymentMethod: meta.paymentMethod || null,
+        manufacturingEur: typeof meta.manufacturingEur === 'number' ? meta.manufacturingEur : undefined,
+        shippingEur: typeof meta.shippingEur === 'number' ? meta.shippingEur : (typeof meta.shippingPrice === 'number' ? meta.shippingPrice : 6.05),
+        shippingPrice: typeof meta.shippingEur === 'number' ? meta.shippingEur : (typeof meta.shippingPrice === 'number' ? meta.shippingPrice : 6.05),
+        stripeFeeEur: typeof meta.stripeFeeEur === 'number' ? meta.stripeFeeEur : undefined,
+        totalPaidEur: typeof meta.totalPaidEur === 'number' ? meta.totalPaidEur : undefined,
+        shippingStreet: meta.shippingStreet || '',
+        shippingCity: meta.shippingCity || dbR.client_city || 'Milano',
+        shippingCap: meta.shippingCap || '20121',
+        shippingProv: meta.shippingProv || 'MI',
+        shippingFull: meta.shippingFull || (meta.shippingStreet ? `${meta.shippingStreet}, ${meta.shippingCap || '20121'} ${meta.shippingCity || dbR.client_city || 'Milano'} (${meta.shippingProv || 'MI'})` : (dbR.client_city ? `${dbR.client_city}` : 'Via Dante 18, 20121 Milano (MI)')),
+        fileName: dbR.file_name || 'modello.stl',
+        maker: (isAcc || isCompletedReq) ? (dbR.maker_name || meta.makerName || 'Maker Certificato') : null,
+        makerEmail: (isAcc || isCompletedReq) ? (meta.makerEmail || '') : '',
+        makerUserId: (isAcc || isCompletedReq) ? (dbR.maker_id || meta.makerUserId || '') : '',
+        targetCreatorId: meta.targetCreatorId || null,
+        targetCreatorName: meta.targetCreatorName || null,
+        targetCreatorEmail: meta.targetCreatorEmail || null,
+        isDirectShowcase: Boolean(meta.isDirectShowcase || meta.isShowcaseOrder),
+        isShowcaseOrder: Boolean(meta.isShowcaseOrder || meta.isDirectShowcase),
+        workPhotoUrl: meta.workPhotoUrl || null,
+        aiImage: meta.aiImage || null,
+        showcaseWorkId: meta.showcaseWorkId || null,
+        isAccepted: isAcc,
+        isCompleted: isCompletedReq,
+        isDelivered: isCompletedReq,
+        isClosed: isCompletedReq,
+        isRejected: Boolean(dbR.status && dbR.status.includes('RIFIUTATA')),
+        messages: finalMessages,
+        agreements: parsedAgreements,
+        qcPhotos: parsedQcPhotos,
+        timestamp: 'Cloud Sync'
+      };
+    }
+    window.normalizeBroadcastRowFromDb = normalizeBroadcastRowFromDb;
+
+    let _pfLoadReqSeq = 0;
+    async function loadRequestsFromSupabase() {
+      const reqSeq = ++_pfLoadReqSeq;
+      try {
+        let authCtx = await getSupabaseAuthContext();
+        if (AppState.user && AppState.user.isLoggedIn && !authCtx.isAuthenticated && typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
+          await new Promise(r => setTimeout(r, 250));
+          authCtx = await getSupabaseAuthContext();
+        }
+        if (reqSeq !== _pfLoadReqSeq) return;
+
         const isLoggedIn = Boolean(AppState.user && AppState.user.isLoggedIn && (authCtx.authUid || AppState.user.id || AppState.user.userId || AppState.user.email));
         const myUidRaw = (authCtx.authUid || (AppState.user && (AppState.user.id || AppState.user.userId)) || '').trim();
         const myUid = myUidRaw.toLowerCase();
@@ -10841,6 +11062,8 @@
 
         // 1. Se NON autenticato: azzera richieste private e carica solo vetrina/recensioni
         let requestRows = [];
+        let querySucceeded = false;
+        const prevRlsFlag = Boolean(window.__pfHasRlsSchema);
         if (isLoggedIn) {
           if (isClient && isUuidString(myUidRaw)) {
             const clientRes = await rawSupabaseRest(
@@ -10849,11 +11072,12 @@
             if (!clientRes.error && Array.isArray(clientRes.data)) {
               requestRows = clientRes.data;
               window.__pfHasRlsSchema = true;
+              querySucceeded = true;
             } else if (clientRes.status === 400) {
-              // Fallback compatibile pre-migrazione SQL (filtrato rigorosamente sotto prima di entrare in AppState)
               const fallbackRes = await rawSupabaseRest('broadcast_requests?select=*&order=created_at.desc');
               if (!fallbackRes.error && Array.isArray(fallbackRes.data)) {
                 requestRows = fallbackRes.data;
+                querySucceeded = true;
               }
             }
           } else if (isCreator && isUuidString(myUidRaw)) {
@@ -10864,18 +11088,32 @@
             if (!makerRes.error && Array.isArray(makerRes.data)) {
               requestRows = makerRes.data;
               window.__pfHasRlsSchema = true;
+              querySucceeded = true;
             } else if (makerRes.status === 400) {
               const fallbackRes = await rawSupabaseRest('broadcast_requests?select=*&order=created_at.desc');
               if (!fallbackRes.error && Array.isArray(fallbackRes.data)) {
                 requestRows = fallbackRes.data;
+                querySucceeded = true;
               }
             }
           } else {
             const fallbackRes = await rawSupabaseRest('broadcast_requests?select=*&order=created_at.desc');
             if (!fallbackRes.error && Array.isArray(fallbackRes.data)) {
               requestRows = fallbackRes.data;
+              querySucceeded = true;
             }
           }
+        }
+
+        if (reqSeq !== _pfLoadReqSeq) return;
+        if (isLoggedIn && !authCtx.isAuthenticated && window.__pfHasRlsSchema && requestRows.length === 0 && (AppState.broadcastRequests || []).length > 0) {
+          // Non sovrascrivere la lista in memoria se la sessione JWT locale sta ancora completando il restore RLS
+          return;
+        }
+        if (!prevRlsFlag && window.__pfHasRlsSchema && isLoggedIn && typeof setupSupabaseRealtime === 'function') {
+          setTimeout(() => {
+            if (!window._supabaseDbChangesChannel) setupSupabaseRealtime();
+          }, 0);
         }
 
         // Unisci senza duplicati catalogo + richieste utente
@@ -11041,122 +11279,9 @@
           // Solo richieste reali caricate dal database condiviso Supabase
 
           AppState.broadcastRequests = actualRequests.map(dbR => {
-            let meta = {};
-            try {
-              if (dbR.notes && (dbR.notes.startsWith('{') || dbR.notes.startsWith('{"'))) {
-                meta = JSON.parse(dbR.notes);
-              }
-            } catch(e) {}
-
-            const clientNameVal = (dbR.client_name || '').trim().toLowerCase();
-            const makerFromMeta = (meta.makerName || '').trim();
-            const makerFromDb = (dbR.maker_name || '').trim();
-            const hasRealMaker = Boolean((makerFromMeta && makerFromMeta.toLowerCase() !== clientNameVal) || (makerFromDb && makerFromDb.toLowerCase() !== clientNameVal) || meta.makerUserId || meta.assigned_creator_id || dbR.assigned_creator_id);
-
-            const orderIdVal = dbR.id;
-            const stUpperDb = String(dbR.status || '').toUpperCase();
-            const isCompletedReq = Boolean(
-              dbR.status === 'COMPLETATO' ||
-              (typeof dbR.status === 'string' && (stUpperDb.includes('COMPLETAT') || stUpperDb.includes('CONSEGNAT') || stUpperDb.includes('SVINCOLAT'))) ||
-              meta.isCompleted === true ||
-              meta.isDelivered === true ||
-              meta.isClosed === true ||
-              (typeof localStorage !== 'undefined' && localStorage.getItem(`printforge_completed__${getUserStorageScope()}__${orderIdVal}`) === 'true')
-            );
-            const isEscrowPaid = Boolean(
-              meta.escrowPaid === true ||
-              meta.paymentStatus === 'paid_in_escrow' ||
-              stUpperDb.includes('PAGATA IN ESCROW') ||
-              (dbR.stripe_payment_intent_id && String(dbR.stripe_payment_intent_id).startsWith('pi_') && stUpperDb.includes('ESCROW'))
-            );
-            const isDirectOrder = Boolean(meta.isDirectShowcase || meta.isShowcaseOrder || meta.targetCreatorId || meta.targetCreatorName);
-            const isAcc = isCompletedReq ? false : (isDirectOrder ? Boolean(meta.isAccepted === true || isEscrowPaid) : Boolean(meta.isAccepted === true || isEscrowPaid || (dbR.status && (String(dbR.status).toLowerCase() === 'accepted' || stUpperDb.includes('ACCETTAT') || stUpperDb.includes('PRESA IN CARICO') || stUpperDb.includes('LAVORAZION') || stUpperDb.includes('ESCROW')))));
-
-            const parsedMessages = (meta.messages && Array.isArray(meta.messages)) ? meta.messages : [];
-            const parsedQcPhotos = (meta.qcPhotos && Array.isArray(meta.qcPhotos)) ? meta.qcPhotos : [];
-            const parsedAgreements = meta.agreements || { cadVerified: false, toleranceConfirmed: false, qcPhotosAgreed: false, orientationAgreed: false, shippingLocked: false };
-            const cleanNotes = meta.userNotes !== undefined ? meta.userNotes : dbR.notes;
-            const localQcApproved = localStorage.getItem(`printforge_qc_approved__${getUserStorageScope()}__${orderIdVal}`) === 'true';
-            const isQcApproved = Boolean(meta.clientApprovedQc === true || meta.qcStatus === 'approvato_dal_cliente' || localQcApproved);
-            const resolvedQcStatus = isQcApproved ? 'approvato_dal_cliente' : (meta.qcStatus || 'in_attesa_collaudo');
-
             const prevMemReq = (AppState.broadcastRequests || []).find(x => x && x.id === dbR.id);
-            let finalMessages = parsedMessages;
-            if (prevMemReq && Array.isArray(prevMemReq.messages) && prevMemReq.messages.length > 0) {
-              const seenIds = new Set(parsedMessages.map(m => m && m.id));
-              finalMessages = [...parsedMessages];
-              prevMemReq.messages.forEach(pm => {
-                if (pm && pm.id && !seenIds.has(pm.id) && (!pm.requestId || pm.requestId === dbR.id)) {
-                  finalMessages.push(pm);
-                }
-              });
-            }
-
-            return {
-              id: dbR.id,
-              requestId: dbR.request_id || meta.requestId || dbR.id,
-              clientId: dbR.client_id || meta.client_id || meta.userId || '',
-              makerId: (isAcc || isCompletedReq) ? (dbR.maker_id || meta.maker_id || meta.makerUserId || '') : '',
-              clientApprovedQc: isQcApproved,
-              qcStatus: resolvedQcStatus,
-              userId: dbR.client_id || meta.userId || '',
-              title: dbR.title,
-              clientName: dbR.client_name || 'Cliente Verificato',
-              clientCity: dbR.client_city || 'Italia',
-              clientEmail: dbR.client_email || dbR.clientEmail || '',
-              material: dbR.material || 'PETG',
-              color: dbR.color || 'Nero Opaco',
-              colorHex: dbR.color_hex || '#FFFFFF',
-              tolerance: dbR.tolerance || 'Alta Precisione ±0.05 mm',
-              infill: dbR.infill || '50%',
-              quantity: dbR.quantity || '1 pezzo',
-              dimensions: dbR.dimensions || '80 × 60 × 25 mm',
-              budget: (dbR.budget && dbR.budget !== '€ 0,00' && dbR.budget !== '€ 0' && dbR.budget !== '0') 
-                ? (String(dbR.budget).includes('€') ? dbR.budget : formatEuroClean(dbR.budget)) 
-                : (meta.originalBudget || meta.budget || meta.itemBudget || '€ 0,00'),
-              notes: cleanNotes,
-              rawUserNotes: cleanNotes,
-              deadline: meta.deadline || dbR.deadline || 'Standard 3-5 giorni',
-              status: isCompletedReq ? 'COMPLETATO' : (isEscrowPaid ? 'PAGATA IN ESCROW' : (isAcc ? (dbR.status || 'IN LAVORAZIONE (PRESA IN CARICO)') : 'APERTA (IN ATTESA CREATOR)')),
-              escrowPaid: isEscrowPaid,
-              paymentStatus: meta.paymentStatus || (isEscrowPaid ? 'paid_in_escrow' : (isAcc ? 'awaiting_checkout' : 'awaiting_maker')),
-              paidAt: meta.paidAt || null,
-              stripeCheckoutSessionId: meta.stripeCheckoutSessionId || null,
-              stripePaymentIntentId: dbR.stripe_payment_intent_id || meta.stripePaymentIntentId || null,
-              paymentMethod: meta.paymentMethod || null,
-              manufacturingEur: typeof meta.manufacturingEur === 'number' ? meta.manufacturingEur : undefined,
-              shippingEur: typeof meta.shippingEur === 'number' ? meta.shippingEur : (typeof meta.shippingPrice === 'number' ? meta.shippingPrice : 6.05),
-              shippingPrice: typeof meta.shippingEur === 'number' ? meta.shippingEur : (typeof meta.shippingPrice === 'number' ? meta.shippingPrice : 6.05),
-              stripeFeeEur: typeof meta.stripeFeeEur === 'number' ? meta.stripeFeeEur : undefined,
-              totalPaidEur: typeof meta.totalPaidEur === 'number' ? meta.totalPaidEur : undefined,
-              shippingStreet: meta.shippingStreet || '',
-              shippingCity: meta.shippingCity || dbR.client_city || 'Milano',
-              shippingCap: meta.shippingCap || '20121',
-              shippingProv: meta.shippingProv || 'MI',
-              shippingFull: meta.shippingFull || (meta.shippingStreet ? `${meta.shippingStreet}, ${meta.shippingCap || '20121'} ${meta.shippingCity || dbR.client_city || 'Milano'} (${meta.shippingProv || 'MI'})` : (dbR.client_city ? `${dbR.client_city}` : 'Via Dante 18, 20121 Milano (MI)')),
-              fileName: dbR.file_name || 'modello.stl',
-              maker: (isAcc || isCompletedReq) ? (dbR.maker_name || meta.makerName || 'Maker Certificato') : null,
-              makerEmail: (isAcc || isCompletedReq) ? (meta.makerEmail || '') : '',
-              makerUserId: (isAcc || isCompletedReq) ? (dbR.maker_id || meta.makerUserId || '') : '',
-              targetCreatorId: meta.targetCreatorId || null,
-              targetCreatorName: meta.targetCreatorName || null,
-              targetCreatorEmail: meta.targetCreatorEmail || null,
-              isDirectShowcase: Boolean(meta.isDirectShowcase || meta.isShowcaseOrder),
-              isShowcaseOrder: Boolean(meta.isShowcaseOrder || meta.isDirectShowcase),
-              workPhotoUrl: meta.workPhotoUrl || null,
-              aiImage: meta.aiImage || null,
-              showcaseWorkId: meta.showcaseWorkId || null,
-              isAccepted: isAcc,
-              isCompleted: isCompletedReq,
-              isDelivered: isCompletedReq,
-              isClosed: isCompletedReq,
-              isRejected: Boolean(dbR.status && dbR.status.includes('RIFIUTATA')),
-              messages: finalMessages,
-              agreements: parsedAgreements,
-              qcPhotos: parsedQcPhotos,
-              timestamp: 'Cloud Sync'
-            };
-          });
+            return normalizeBroadcastRowFromDb(dbR, prevMemReq);
+          }).filter(Boolean);
 
           try {
             localStorage.removeItem('printforge_broadcast_requests');
@@ -11222,7 +11347,11 @@
             } else {
               AppState.activeEscrowOrder = null;
             }
-            AppState.activeDealRfpId = activeOrderReq.id;
+            if (AppState.activeDealRfpId && !AppState.broadcastRequests.some(r => r && r.id === AppState.activeDealRfpId && !r.isDeleted)) {
+              AppState.activeDealRfpId = activeOrderReq.id;
+            } else if (!AppState.activeDealRfpId) {
+              AppState.activeDealRfpId = activeOrderReq.id;
+            }
             AppState.loadedRequestInStudio = activeOrderReq;
             const startupOrderApproved = Boolean(activeOrderReq.clientApprovedQc === true || activeOrderReq.qcStatus === 'approvato_dal_cliente' || (activeOrderReq.id && localStorage.getItem(`printforge_qc_approved__${activeScope}__${activeOrderReq.id}`) === 'true'));
             activeOrderReq.clientApprovedQc = startupOrderApproved;
@@ -11255,7 +11384,17 @@
           updateCadQcStatusUI();
           updateNavigationTabs();
           if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId) {
-            renderDealChat(AppState.activeDealRfpId);
+            const activeDealReq = AppState.broadcastRequests.find(r => r && r.id === AppState.activeDealRfpId);
+            if (activeDealReq && typeof loadDealChatMessages === 'function' && !activeDealReq._dealMessagesLoaded) {
+              activeDealReq._dealMessagesLoaded = true;
+              loadDealChatMessages(AppState.activeDealRfpId).then(() => {
+                if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId === activeDealReq.id) {
+                  renderDealChat(activeDealReq.id);
+                }
+              }).catch(() => {});
+            } else {
+              renderDealChat(AppState.activeDealRfpId);
+            }
           }
           const navCount = document.getElementById('navLiveRequestsCount');
           if (navCount) {
@@ -11463,18 +11602,33 @@
           }
         });
 
-        // 3b. Ascolto COMPLETAMENTO CHECKOUT STRIPE ESCROW (Sincronizzazione Realtime Client <-> Creator)
+        // 3b. Ascolto COMPLETAMENTO CHECKOUT STRIPE ESCROW (Sincronizzazione Realtime Client <-> Creator & Webhook)
         supabaseRealtimeChannel.on('broadcast', { event: 'escrow_payment_completed' }, ({ payload }) => {
           console.log('🛡️ [Realtime Escrow Payment Completed]:', payload);
           if (!payload || !payload.rfpId) return;
 
           const rfp = (AppState.broadcastRequests || []).find(r => r && r.id === payload.rfpId);
+          const isParticipant = Boolean(
+            (rfp && typeof isUserChatParticipant === 'function' && isUserChatParticipant(rfp)) ||
+            (AppState.user && AppState.user.isLoggedIn && (
+              (payload.clientId && String(payload.clientId).toLowerCase() === String(AppState.user.id || AppState.user.userId || '').toLowerCase()) ||
+              (payload.clientEmail && String(payload.clientEmail).toLowerCase() === String(AppState.user.email || '').toLowerCase()) ||
+              (payload.makerUserId && String(payload.makerUserId).toLowerCase() === String(AppState.user.id || AppState.user.userId || '').toLowerCase()) ||
+              (payload.makerEmail && String(payload.makerEmail).toLowerCase() === String(AppState.user.email || '').toLowerCase())
+            ))
+          );
+          if (!rfp && !isParticipant) return;
+
+          if (typeof recordPaidEscrowId === 'function' && isParticipant) {
+            recordPaidEscrowId(payload.rfpId);
+          }
+
           if (rfp) {
             rfp.isAccepted = true;
             rfp.escrowPaid = true;
             rfp.paymentStatus = 'paid_in_escrow';
             rfp.status = 'PAGATA IN ESCROW';
-            rfp.paidAt = payload.paidAt || new Date().toISOString();
+            rfp.paidAt = payload.paidAt || rfp.paidAt || new Date().toISOString();
             if (payload.paymentIntentId) rfp.stripePaymentIntentId = payload.paymentIntentId;
             if (payload.manufacturingEur && Number(payload.manufacturingEur) > 0) {
               rfp.manufacturingEur = Number(payload.manufacturingEur);
@@ -11484,6 +11638,11 @@
               rfp.shippingEur = Number(payload.shippingEur);
               rfp.shippingPrice = Number(payload.shippingEur);
             }
+          }
+
+          if (AppState.pendingOrderDraft && AppState.pendingOrderDraft.rfpId === payload.rfpId && typeof closeOrderReviewModal === 'function') {
+            AppState.pendingOrderDraft = null;
+            closeOrderReviewModal();
           }
 
           if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === payload.rfpId) {
@@ -11513,12 +11672,14 @@
             };
           }
 
+          const bTableEl = document.getElementById('broadcastTableContainer');
+          if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
           renderBroadcastTable();
           renderCreatorRequestsFeed();
           updateNavigationTabs();
           updateEscrowRoom();
 
-          if (rfp && typeof isUserChatParticipant === 'function' && isUserChatParticipant(rfp)) {
+          if (isParticipant) {
             showToast(`✅ Fondi custoditi in Stripe Escrow per #${payload.rfpId}!`, 'success');
           }
           if (typeof loadRequestsFromSupabase === 'function') {
@@ -11818,6 +11979,62 @@
           }
         });
 
+        // Helper condivisione aggiornamenti live DB Postgres Changes senza flicker
+        const handlePostgresBroadcastRequestChange = (payload) => {
+          if (!AppState.user || !AppState.user.isLoggedIn) return;
+          const dbRow = payload && payload.new ? payload.new : null;
+          if (dbRow && dbRow.id && !String(dbRow.id).startsWith('USER-PROFILE-') && typeof normalizeBroadcastRowFromDb === 'function') {
+            const existingIdx = (AppState.broadcastRequests || []).findIndex(x => x && x.id === dbRow.id);
+            const existing = existingIdx >= 0 ? AppState.broadcastRequests[existingIdx] : null;
+            const myUidLow = String(AppState.user.id || AppState.user.userId || '').toLowerCase().trim();
+            const myEmailLow = String(AppState.user.email || '').toLowerCase().trim();
+            const rowClientLow = String(dbRow.client_id || '').toLowerCase().trim();
+            const rowEmailLow = String(dbRow.client_email || '').toLowerCase().trim();
+            const rowMakerLow = String(dbRow.maker_id || '').toLowerCase().trim();
+            const belongsToUser = Boolean(
+              existing ||
+              (myUidLow && (rowClientLow === myUidLow || rowMakerLow === myUidLow)) ||
+              (!rowClientLow && myEmailLow && rowEmailLow === myEmailLow) ||
+              (AppState.user.role === 'creator' && String(dbRow.status || '').toLowerCase().trim() === 'open' && !dbRow.maker_id)
+            );
+            if (belongsToUser) {
+              const wasPaid = Boolean(existing && existing.escrowPaid);
+              const normalized = normalizeBroadcastRowFromDb(dbRow, existing);
+              if (normalized) {
+                if (existingIdx >= 0) {
+                  AppState.broadcastRequests[existingIdx] = normalized;
+                } else {
+                  AppState.broadcastRequests.unshift(normalized);
+                }
+                if (normalized.escrowPaid) {
+                  if (typeof recordPaidEscrowId === 'function') recordPaidEscrowId(normalized.id);
+                  if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === normalized.id) {
+                    AppState.activeEscrowOrder.escrowPaid = true;
+                    AppState.activeEscrowOrder.paymentStatus = 'paid_in_escrow';
+                    AppState.activeEscrowOrder.timestamp = 'Pagata in Stripe Escrow';
+                  }
+                  if (AppState.pendingOrderDraft && AppState.pendingOrderDraft.rfpId === normalized.id && typeof closeOrderReviewModal === 'function') {
+                    AppState.pendingOrderDraft = null;
+                    closeOrderReviewModal();
+                  }
+                  if (!wasPaid && AppState.user.role !== 'creator') {
+                    showToast(`✅ Pagamento Stripe Escrow confermato in tempo reale per #${normalized.id}!`, 'success');
+                  }
+                }
+                const bTableEl = document.getElementById('broadcastTableContainer');
+                if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
+                if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+                if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
+                if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+                if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+              }
+            }
+          }
+          if (typeof loadRequestsFromSupabase === 'function') {
+            loadRequestsFromSupabase();
+          }
+        };
+
         // 5. Postgres Changes (governati da RLS + filtro utente/ruolo autenticato per richieste e chat 1-a-1)
         try {
           const authUidRt = AppState.user && AppState.user.isLoggedIn && isUuidString(AppState.user.id) ? AppState.user.id : null;
@@ -11826,11 +12043,7 @@
             ? { event: '*', schema: 'public', table: 'broadcast_requests', filter: `client_id=eq.${authUidRt}` }
             : { event: '*', schema: 'public', table: 'broadcast_requests' };
 
-          supabaseRealtimeChannel.on('postgres_changes', reqPgConfig, () => {
-            if (AppState.user && AppState.user.isLoggedIn) {
-              loadRequestsFromSupabase();
-            }
-          });
+          supabaseRealtimeChannel.on('postgres_changes', reqPgConfig, handlePostgresBroadcastRequestChange);
 
           supabaseRealtimeChannel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'deal_chat_messages' }, (payload) => {
             const m = payload && payload.new ? payload.new : null;
@@ -11881,14 +12094,10 @@
             const dedConfig = (authUidDed && isClientDed && window.__pfHasRlsSchema)
               ? { event: '*', schema: 'public', table: 'broadcast_requests', filter: `client_id=eq.${authUidDed}` }
               : { event: '*', schema: 'public', table: 'broadcast_requests' };
+            window.__pfDbChannelKey = `${authUidDed || 'legacy'}_${isClientDed ? 'cli' : 'maker'}_${Boolean(window.__pfHasRlsSchema)}`;
             window._supabaseDbChangesChannel = supabaseClient.channel('db_changes_broadcast_requests_' + getUserStorageScope());
             window._supabaseDbChangesChannel
-              .on('postgres_changes', dedConfig, (payload) => {
-                console.log('⚡ [DB Postgres Change Event]:', payload.eventType, payload.new?.id || payload.old?.id);
-                if (typeof loadRequestsFromSupabase === 'function') {
-                  loadRequestsFromSupabase();
-                }
-              })
+              .on('postgres_changes', dedConfig, handlePostgresBroadcastRequestChange)
               .subscribe((st) => console.log('📡 [DB Changes Channel Status]:', st));
           }
         } catch(err) {
@@ -12184,7 +12393,7 @@
           'quantity', 'dimensions', 'budget', 'notes', 'status',
           'file_name', 'maker_name'
         ];
-        const STRICT_EXTRA_COLS = ['request_id', 'client_id', 'maker_id'];
+        const STRICT_EXTRA_COLS = ['request_id', 'client_id', 'maker_id', 'escrow_paid', 'payment_status', 'paid_at'];
         const cleanUpdate = {};
         const extraData = {};
         for (const [k, v] of Object.entries(updateData)) {
@@ -12194,19 +12403,36 @@
             extraData[k] = v;
           }
         }
-        // Se ci sono proprietà extra (es. is_completed, tracking_number), le includiamo in notes
-        if (Object.keys(extraData).length > 0) {
-          const currentRfp = (AppState.broadcastRequests || []).find(r => r && r.id === reqId);
+        const currentRfp = (AppState.broadcastRequests || []).find(r => r && r.id === reqId);
+        const isRefundPatch = Boolean(updateData.payment_status === 'refunded' || (cleanUpdate.status && String(cleanUpdate.status).toUpperCase().includes('RIMBORSAT')));
+        const isKnownPaid = !isRefundPatch && Boolean(
+          (currentRfp && (currentRfp.escrowPaid === true || currentRfp.paymentStatus === 'paid_in_escrow')) ||
+          (typeof getPaidEscrowIds === 'function' && getPaidEscrowIds().has(reqId))
+        );
+
+        // Protegge sempre lo stato pagato in Escrow contro sovrascritture accidentali durante chat/collaudo/spedizione
+        if (Object.keys(extraData).length > 0 || cleanUpdate.notes || isKnownPaid) {
           let currentNotesObj = {};
           try {
             if (cleanUpdate.notes) {
               currentNotesObj = JSON.parse(cleanUpdate.notes);
-            } else if (currentRfp && currentRfp.notes && typeof currentRfp.notes === 'string') {
+            } else if (currentRfp && currentRfp.notes && typeof currentRfp.notes === 'string' && currentRfp.notes.trim().startsWith('{')) {
               currentNotesObj = JSON.parse(currentRfp.notes);
             }
           } catch(e) {}
-          Object.assign(currentNotesObj, extraData);
-          cleanUpdate.notes = JSON.stringify(currentNotesObj);
+          if (Object.keys(extraData).length > 0) {
+            Object.assign(currentNotesObj, extraData);
+          }
+          if (isKnownPaid && currentNotesObj && typeof currentNotesObj === 'object') {
+            currentNotesObj.escrowPaid = true;
+            currentNotesObj.paymentStatus = 'paid_in_escrow';
+            currentNotesObj.isAccepted = true;
+            if (cleanUpdate.escrow_paid === undefined) cleanUpdate.escrow_paid = true;
+            if (cleanUpdate.payment_status === undefined) cleanUpdate.payment_status = 'paid_in_escrow';
+          }
+          if (Object.keys(currentNotesObj).length > 0 || cleanUpdate.notes) {
+            cleanUpdate.notes = JSON.stringify(currentNotesObj);
+          }
         }
 
         let res = await rawSupabaseRest(`broadcast_requests?id=eq.${encodeURIComponent(reqId)}`, 'PATCH', cleanUpdate);
@@ -25603,20 +25829,27 @@ const warnBox = document.getElementById('budgetWarningBox');
                              AppState.activeDealRfpId ||
                              (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id);
 
-      // 1. Elimina la richiesta dal broadcast del cliente e dal database
+      // 1. Mantieni storico richiesta completata senza marcare is_deleted (persiste stato completato)
       if (completedReqId) {
-        AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(r => r && r.id !== completedReqId && !r.isCompleted && !r.isDelivered && !r.isClosed);
+        AppState.broadcastRequests.forEach(r => {
+          if (r && r.id === completedReqId) {
+            r.status = 'COMPLETATO';
+            r.isCompleted = true;
+            r.isDelivered = true;
+            r.isClosed = true;
+            r.isAccepted = false;
+          }
+        });
         try {
           localStorage.removeItem('printforge_broadcast_requests');
         } catch(e) {}
 
         if (typeof updateRequestInSupabase === 'function') {
           updateRequestInSupabase(completedReqId, {
-            status: 'Consegnato · Fondi svincolati',
+            status: 'COMPLETATO',
             is_delivered: true,
             is_closed: true,
-            is_completed: true,
-            is_deleted: true
+            is_completed: true
           });
         }
       }
@@ -25737,11 +25970,11 @@ const warnBox = document.getElementById('budgetWarningBox');
         console.warn('Errore trigger Step 4 Modulo 5:', e);
       }
 
-      // 1. Elimina recensioni REV- e imposta la commessa come COMPLETATO
+      // 1. Elimina recensioni REV- e imposta la specifica commessa come COMPLETATO (preservando altri lavori multipli)
       const completedReqId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id);
       AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(r => r && !String(r.id).startsWith('REV-') && !(r.title && String(r.title).startsWith('CREATOR_REVIEW:')));
       AppState.broadcastRequests.forEach(r => {
-        if (r && (r.id === completedReqId || r.isAccepted || (typeof r.status === 'string' && r.status.includes('LAVORAZION')))) {
+        if (r && completedReqId && r.id === completedReqId) {
           r.status = 'COMPLETATO';
           r.isCompleted = true;
           r.isDelivered = true;
@@ -27397,7 +27630,7 @@ const warnBox = document.getElementById('budgetWarningBox');
         } catch(e) {}
 
         AppState.broadcastRequests.forEach(r => {
-          if (r && (r.id === completedReqId || r.isAccepted || (typeof r.status === 'string' && r.status.includes('LAVORAZION')))) {
+          if (r && completedReqId && r.id === completedReqId) {
             r.status = 'COMPLETATO';
             r.isCompleted = true;
             r.isDelivered = true;
@@ -30287,7 +30520,21 @@ const warnBox = document.getElementById('budgetWarningBox');
         return;
       }
 
-      if (req.escrowPaid === true || req.paymentStatus === 'paid_in_escrow' || String(req.status || '').toUpperCase().includes('PAGATA IN ESCROW')) {
+      const isAlreadyPaid = Boolean(
+        req.escrowPaid === true ||
+        req.paymentStatus === 'paid_in_escrow' ||
+        String(req.status || '').toUpperCase().includes('PAGATA IN ESCROW') ||
+        (req.stripePaymentIntentId && String(req.stripePaymentIntentId).startsWith('pi_') && req.paymentStatus !== 'refunded') ||
+        (typeof getPaidEscrowIds === 'function' && getPaidEscrowIds().has(req.id))
+      );
+      if (isAlreadyPaid) {
+        req.escrowPaid = true;
+        req.paymentStatus = 'paid_in_escrow';
+        if (typeof renderBroadcastTable === 'function') {
+          const bTableEl = document.getElementById('broadcastTableContainer');
+          if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
+          renderBroadcastTable();
+        }
         showToast(
           isEn ? 'This request is already paid in Stripe Escrow.' : 'Questa richiesta risulta già pagata in Stripe Escrow.',
           'info'
@@ -30723,12 +30970,17 @@ const warnBox = document.getElementById('budgetWarningBox');
       btn.innerHTML = `<span class="animate-spin inline-block mr-2 font-mono">⟳</span> <span>${t.authorizing}</span>`;
 
       try {
+        const authCtx = (typeof getSupabaseAuthContext === 'function') ? await getSupabaseAuthContext() : {};
+        const reqHeaders = { 'Content-Type': 'application/json' };
+        if (authCtx && authCtx.isAuthenticated && authCtx.accessToken) {
+          reqHeaders['Authorization'] = 'Bearer ' + authCtx.accessToken;
+        }
         const res = await fetch('/api/stripe/checkout', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: reqHeaders,
           body: JSON.stringify({
             orderId: draft.rfpId,
-            clientId: draft.userId || (AppState.user && (AppState.user.userId || AppState.user.id)) || '',
+            clientId: (authCtx && authCtx.authUid) || draft.userId || (AppState.user && (AppState.user.userId || AppState.user.id)) || '',
             clientEmail: draft.clientEmail || (AppState.user && AppState.user.email) || '',
             makerName: draft.makerName || '',
             makerEmail: draft.makerEmail || '',
@@ -30746,6 +30998,24 @@ const warnBox = document.getElementById('budgetWarningBox');
         });
 
         const data = await res.json().catch(() => ({}));
+        if (res.status === 409 && data && data.alreadyPaid) {
+          if (typeof recordPaidEscrowId === 'function') recordPaidEscrowId(draft.rfpId);
+          const paidReqObj = (AppState.broadcastRequests || []).find(r => r && r.id === draft.rfpId);
+          if (paidReqObj) {
+            paidReqObj.isAccepted = true;
+            paidReqObj.escrowPaid = true;
+            paidReqObj.paymentStatus = 'paid_in_escrow';
+            paidReqObj.status = 'PAGATA IN ESCROW';
+          }
+          AppState.pendingOrderDraft = null;
+          closeOrderReviewModal();
+          const bTableEl = document.getElementById('broadcastTableContainer');
+          if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
+          if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+          showToast('Questa richiesta risulta già pagata in Stripe Escrow.', 'info');
+          openEscrowForRequest(draft.rfpId);
+          return;
+        }
         if (!res.ok || !data || !data.checkoutUrl) {
           throw new Error((data && data.error) || ('Errore Checkout Stripe (HTTP ' + res.status + ')'));
         }
@@ -31523,6 +31793,7 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       // REQUISITO PRIVACY: Se l'utente non è autenticato, non mostrare ordini privati
       if (!AppState.user || !AppState.user.isLoggedIn) {
+        if (container.dataset) container.dataset.lastRenderSig = '';
         if (countBadge) countBadge.innerText = isEn ? '0 Active Requests' : '0 Richieste Attive';
         container.innerHTML = `
           <div class="p-6 sm:p-8 text-center rounded-2xl bg-[#0E0E12] border border-white/10 space-y-3">
@@ -31592,6 +31863,21 @@ const warnBox = document.getElementById('budgetWarningBox');
         navLiveReq.innerText = visibleRequests.filter(r => !r.isAccepted && !r.isRejected).length;
       }
 
+      const paidSetRef = (typeof getPaidEscrowIds === 'function') ? getPaidEscrowIds() : new Set();
+      const tableSig = `${userId}|${currentLang}|${visibleRequests.map(r => {
+        const unreadCnt = (AppState.unreadDealMessages && AppState.unreadDealMessages[r.id]) || 0;
+        const paidNow = Boolean(
+          (r.escrowPaid === true || r.paymentStatus === 'paid_in_escrow' || String(r.status || '').toUpperCase().includes('PAGATA IN ESCROW') ||
+          (r.stripePaymentIntentId && String(r.stripePaymentIntentId).startsWith('pi_')) || paidSetRef.has(r.id)) &&
+          r.paymentStatus !== 'refunded'
+        );
+        return `${r.id}:${r.status}:${Boolean(r.isAccepted)}:${paidNow}:${Boolean(r.isCompleted)}:${r.budget}:${r.maker || ''}:${unreadCnt}`;
+      }).join(';')}`;
+      if (container.dataset && container.dataset.lastRenderSig === tableSig) {
+        return;
+      }
+      if (container.dataset) container.dataset.lastRenderSig = tableSig;
+
       if (visibleRequests.length === 0) {
         const emptyHead = isEn 
           ? '0 Requests Submitted by Your Account' 
@@ -31631,7 +31917,6 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
 
       const cardsHtml = visibleRequests.map((r, idx) => {
-        const isAcc = Boolean(r.isAccepted === true);
         const scopedCompleted = (typeof getScopedStorageKey === 'function' && localStorage.getItem(getScopedStorageKey('printforge_completed_' + r.id)) === 'true');
         const isCompleted = Boolean(
           r.isCompleted === true ||
@@ -31645,12 +31930,16 @@ const warnBox = document.getElementById('budgetWarningBox');
         );
 
         let statusBadge = '';
-        const isEscrowPaid = Boolean(
+        const isRefunded = Boolean(r.paymentStatus === 'refunded' || String(r.status || '').toUpperCase().includes('RIMBORSAT'));
+        const isEscrowPaid = !isRefunded && Boolean(
           r.escrowPaid === true ||
           r.paymentStatus === 'paid_in_escrow' ||
-          (typeof r.status === 'string' && r.status.toUpperCase().includes('PAGATA IN ESCROW'))
+          (typeof r.status === 'string' && r.status.toUpperCase().includes('PAGATA IN ESCROW')) ||
+          (r.stripePaymentIntentId && String(r.stripePaymentIntentId).startsWith('pi_')) ||
+          paidSetRef.has(r.id)
         );
-        const isPendingTakingCharge = !isCompleted && (!isAcc || r.isAccepted === false);
+        const isAcc = Boolean(r.isAccepted === true || isEscrowPaid);
+        const isPendingTakingCharge = !isCompleted && !isAcc;
 
         if (isCompleted) {
           statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold flex items-center gap-1.5 border border-emerald-500/30 shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ' + (isEn ? 'COMPLETED' : isEs ? 'COMPLETADO' : 'COMPLETATO') + '</span>';
@@ -36962,7 +37251,6 @@ function renderDealChat(rfpId) {
 
     window.addEventListener('DOMContentLoaded', () => {
       try { initTheme(); } catch (e) { console.warn('Theme init:', e); }
-      try { initSupabase(); } catch (e) { console.warn('Supabase init:', e); }
       initInteractiveBackground();
       initCardSpotlights();
       initKowalskiButtons();
@@ -36970,7 +37258,7 @@ function renderDealChat(rfpId) {
       const urlParams = new URLSearchParams(window.location.search);
       let sessionRestored = false;
 
-      // Ripristino istantaneo via Link Sincronizzazione Smartphone (?pf_sync=...)
+      // Ripristino istantaneo via Link Sincronizzazione Smartphone (?pf_sync=...) PRIMA di initSupabase()
       try {
         const syncToken = urlParams.get('pf_sync');
         if (syncToken) {
@@ -37040,6 +37328,9 @@ function renderDealChat(rfpId) {
       if (savedViewState && savedViewState.creatorMobileTab) {
         window._creatorMobileActiveTab = savedViewState.creatorMobileTab;
       }
+
+      // Inizializza Supabase SOLO dopo avere idratato AppState.user e activeDealRfpId così Realtime & loadRequests partire subito con l'account corretto
+      try { initSupabase(); } catch (e) { console.warn('Supabase init:', e); }
 
       // Pulizia cache email/richieste demo isolata per account corrente
       try {
@@ -37330,13 +37621,29 @@ function renderDealChat(rfpId) {
           } catch (e) {}
 
           try {
+            const authCtx = (typeof getSupabaseAuthContext === 'function') ? await getSupabaseAuthContext() : {};
+            const fetchHeaders = {};
+            if (authCtx && authCtx.isAuthenticated && authCtx.accessToken) {
+              fetchHeaders['Authorization'] = 'Bearer ' + authCtx.accessToken;
+            }
             const q = '/api/stripe/checkout?session_id=' + encodeURIComponent(stripeReturnSessionId) +
               (stripeReturnRfpId ? ('&rfp_id=' + encodeURIComponent(stripeReturnRfpId)) : '');
-            const verifyRes = await fetch(q, { cache: 'no-store' });
+            const verifyRes = await fetch(q, { cache: 'no-store', headers: fetchHeaders });
             const verifyData = await verifyRes.json().catch(() => ({}));
 
             if (verifyRes.ok && verifyData && verifyData.paid) {
               const paidId = verifyData.orderId || stripeReturnRfpId;
+              if (paidId && typeof recordPaidEscrowId === 'function') {
+                recordPaidEscrowId(paidId);
+              }
+              if (verifyData.row && verifyData.row.id && typeof normalizeBroadcastRowFromDb === 'function') {
+                const existingIdx = (AppState.broadcastRequests || []).findIndex(r => r && r.id === verifyData.row.id);
+                const normalizedPaid = normalizeBroadcastRowFromDb(verifyData.row, existingIdx >= 0 ? AppState.broadcastRequests[existingIdx] : null);
+                if (normalizedPaid) {
+                  if (existingIdx >= 0) AppState.broadcastRequests[existingIdx] = normalizedPaid;
+                  else AppState.broadcastRequests.unshift(normalizedPaid);
+                }
+              }
               if (typeof loadRequestsFromSupabase === 'function') {
                 await loadRequestsFromSupabase();
               }
@@ -37374,6 +37681,11 @@ function renderDealChat(rfpId) {
                 };
               }
 
+              if (AppState.pendingOrderDraft && AppState.pendingOrderDraft.rfpId === paidId && typeof closeOrderReviewModal === 'function') {
+                AppState.pendingOrderDraft = null;
+                closeOrderReviewModal();
+              }
+
               if (typeof broadcastRealtimeEvent === 'function' && paidId) {
                 broadcastRealtimeEvent('escrow_payment_completed', {
                   rfpId: paidId,
@@ -37381,11 +37693,16 @@ function renderDealChat(rfpId) {
                   amountTotalCents: verifyData.amountTotalCents || null,
                   makerName: paidReq ? paidReq.maker : '',
                   makerEmail: paidReq ? paidReq.makerEmail : '',
+                  makerUserId: paidReq ? paidReq.makerUserId : '',
+                  clientId: paidReq ? (paidReq.clientId || paidReq.userId || '') : '',
+                  clientEmail: paidReq ? paidReq.clientEmail : '',
                   manufacturingEur: paidReq ? paidReq.manufacturingEur : undefined,
                   shippingEur: paidReq ? paidReq.shippingEur : undefined
                 });
               }
 
+              const bTableEl = document.getElementById('broadcastTableContainer');
+              if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
               if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
               if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
               if (typeof updateEscrowRoom === 'function') updateEscrowRoom();

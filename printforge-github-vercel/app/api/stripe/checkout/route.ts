@@ -187,14 +187,20 @@ export async function POST(req: NextRequest) {
       }
 
       const alreadyPaid = Boolean(
-        meta.escrowPaid === true ||
+        (broadcastReq.escrow_paid === true ||
+          broadcastReq.payment_status === 'paid_in_escrow' ||
+          meta.escrowPaid === true ||
           meta.paymentStatus === 'paid_in_escrow' ||
-          stUpper.includes('PAGATA IN ESCROW')
+          stUpper.includes('PAGATA IN ESCROW') ||
+          (broadcastReq.stripe_payment_intent_id &&
+            String(broadcastReq.stripe_payment_intent_id).startsWith('pi_'))) &&
+          meta.paymentStatus !== 'refunded' &&
+          !stUpper.includes('RIMBORSAT')
       );
 
       if (alreadyPaid) {
         return NextResponse.json(
-          { error: 'Questa richiesta risulta già pagata in Escrow.' },
+          { error: 'Questa richiesta risulta già pagata in Escrow.', alreadyPaid: true },
           { status: 409 }
         );
       }

@@ -258,6 +258,47 @@ export async function findMakerStripeAccount(params: {
   }
 }
 
+async function broadcastEscrowPaidRealtime(payload: {
+  rfpId: string;
+  paymentIntentId?: string | null;
+  amountTotalCents?: number | null;
+  paidAt: string;
+  makerName?: string;
+  makerEmail?: string;
+  makerUserId?: string;
+  clientId?: string;
+  clientEmail?: string;
+  manufacturingEur?: number;
+  shippingEur?: number;
+}): Promise<void> {
+  try {
+    const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+    if (!supabaseUrl || !serviceKey) return;
+
+    await fetch(`${supabaseUrl}/realtime/v1/api/broadcast`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messages: [
+          {
+            topic: 'printforge_global_sync',
+            event: 'escrow_payment_completed',
+            payload,
+          },
+        ],
+      }),
+      signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(2500) : undefined,
+    });
+  } catch {
+    // Non-blocking best-effort broadcast alongside Postgres Changes
+  }
+}
+
 export async function markBroadcastRequestPaidInEscrow(params: {
   orderId: string;
   sessionId?: string | null;
@@ -321,13 +362,15 @@ export async function markBroadcastRequestPaidInEscrow(params: {
   const effectiveMakerEmail =
     existingMeta.makerEmail || params.makerEmail || undefined;
   const effectiveMakerUserId =
-    existingMeta.makerUserId || params.makerUserId || undefined;
+    row.maker_id || existingMeta.maker_id || existingMeta.makerUserId || params.makerUserId || undefined;
+  const paidAtIso = existingMeta.paidAt || row.paid_at || new Date().toISOString();
 
   const mergedNotes = serializeMergedBroadcastNotes(row.notes, {
+    requestId: row.request_id || row.id,
     isAccepted: true,
     escrowPaid: true,
     paymentStatus: 'paid_in_escrow',
-    paidAt: existingMeta.paidAt || new Date().toISOString(),
+    paidAt: paidAtIso,
     stripeCheckoutSessionId:
       params.sessionId || existingMeta.stripeCheckoutSessionId || undefined,
     stripePaymentIntentId:
@@ -346,33 +389,79 @@ export async function markBroadcastRequestPaidInEscrow(params: {
     makerName: effectiveMakerName,
     makerEmail: effectiveMakerEmail,
     makerUserId: effectiveMakerUserId,
+    maker_id: isUuid(effectiveMakerUserId) ? effectiveMakerUserId : undefined,
   });
 
-  const updatePayload: Record<string, any> = {
+  const baseUpdatePayload: Record<string, any> = {
     status: 'PAGATA IN ESCROW',
     notes: mergedNotes,
   };
 
   if (params.paymentIntentId) {
-    updatePayload.stripe_payment_intent_id = params.paymentIntentId;
+    baseUpdatePayload.stripe_payment_intent_id = params.paymentIntentId;
   }
   if (effectiveMakerName && !row.maker_name) {
-    updatePayload.maker_name = effectiveMakerName;
+    baseUpdatePayload.maker_name = effectiveMakerName;
+  }
+  if (isUuid(effectiveMakerUserId) && !row.maker_id) {
+    baseUpdatePayload.maker_id = effectiveMakerUserId;
   }
   if (mfgEur > 0) {
-    updatePayload.budget = '€ ' + mfgEur.toFixed(2).replace('.', ',');
+    baseUpdatePayload.budget = '€ ' + mfgEur.toFixed(2).replace('.', ',');
   }
 
-  const { data: updatedRow, error: updateErr } = await supabaseAdmin
+  const strictUpdatePayload: Record<string, any> = {
+    ...baseUpdatePayload,
+    escrow_paid: true,
+    payment_status: 'paid_in_escrow',
+    paid_at: paidAtIso,
+  };
+
+  let { data: updatedRow, error: updateErr } = await supabaseAdmin
     .from('broadcast_requests')
-    .update(updatePayload)
+    .update(strictUpdatePayload)
     .eq('id', orderId)
     .select('*')
     .maybeSingle();
 
   if (updateErr) {
+    const errMsg = String(updateErr.message || '');
+    if (
+      errMsg.includes('escrow_paid') ||
+      errMsg.includes('payment_status') ||
+      errMsg.includes('paid_at') ||
+      errMsg.includes('maker_id') ||
+      String(updateErr.code || '') === 'PGRST204' ||
+      String(updateErr.code || '') === '42703'
+    ) {
+      const legacyPayload = { ...baseUpdatePayload };
+      if (errMsg.includes('maker_id')) delete legacyPayload.maker_id;
+      ({ data: updatedRow, error: updateErr } = await supabaseAdmin
+        .from('broadcast_requests')
+        .update(legacyPayload)
+        .eq('id', orderId)
+        .select('*')
+        .maybeSingle());
+    }
+  }
+
+  if (updateErr) {
     return { found: true, updated: false, error: updateErr.message };
   }
+
+  await broadcastEscrowPaidRealtime({
+    rfpId: orderId,
+    paymentIntentId: params.paymentIntentId || row.stripe_payment_intent_id || null,
+    amountTotalCents: params.amountTotalCents || null,
+    paidAt: paidAtIso,
+    makerName: effectiveMakerName || '',
+    makerEmail: effectiveMakerEmail || '',
+    makerUserId: effectiveMakerUserId ? String(effectiveMakerUserId) : '',
+    clientId: String(row.client_id || existingMeta.client_id || existingMeta.userId || ''),
+    clientEmail: String(row.client_email || existingMeta.clientEmail || params.clientEmail || ''),
+    manufacturingEur: mfgEur > 0 ? Number(mfgEur.toFixed(2)) : undefined,
+    shippingEur: Number(shipEur.toFixed(2)),
+  });
 
   return { found: true, updated: true, row: updatedRow };
 }
@@ -411,13 +500,25 @@ export async function markBroadcastRequestRefunded(params: {
     refundedAt: new Date().toISOString(),
   });
 
-  const { error } = await supabaseAdmin
+  let { error } = await supabaseAdmin
     .from('broadcast_requests')
     .update({
       status: 'RIMBORSATA',
+      escrow_paid: false,
+      payment_status: 'refunded',
       notes: mergedNotes,
     })
     .eq('id', row.id);
+
+  if (error) {
+    ({ error } = await supabaseAdmin
+      .from('broadcast_requests')
+      .update({
+        status: 'RIMBORSATA',
+        notes: mergedNotes,
+      })
+      .eq('id', row.id));
+  }
 
   if (error) {
     return { found: true, updated: false, error: error.message };
