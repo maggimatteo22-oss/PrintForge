@@ -3199,7 +3199,7 @@
         padding-bottom: 32px !important;
       }
 
-      /* Mobile Navigation Bar: fit all 4-5 tabs comfortably on one line on any phone */
+      /* Mobile Navigation Bar: fit all tabs comfortably on one line on any phone without wrapping or cutting */
       #mobileNavBar {
         min-height: 44px !important;
         padding: 5px 6px !important;
@@ -3210,19 +3210,34 @@
       }
       #mobileNavBar button,
       #mobileNavBar a {
-        padding: 5px 7px !important;
-        font-size: 10.5px !important;
+        padding: 5px 6px !important;
+        font-size: 10px !important;
         font-weight: 600 !important;
         min-height: 32px !important;
-        gap: 4px !important;
-        letter-spacing: -0.01em !important;
-        flex: 1 1 auto !important;
+        gap: 3.5px !important;
+        letter-spacing: -0.015em !important;
+        flex: 1 0 auto !important;
+        min-width: max-content !important;
+        white-space: nowrap !important;
         justify-content: center !important;
       }
       #mobileNavBar svg {
         width: 12px !important;
         height: 12px !important;
         flex-shrink: 0 !important;
+      }
+      #mobileNavBar.pf-nav-5tabs {
+        padding: 4px 5px !important;
+        gap: 2.5px !important;
+      }
+      #mobileNavBar.pf-nav-5tabs button {
+        padding: 4.5px 5.5px !important;
+        font-size: 9.4px !important;
+        gap: 2.5px !important;
+      }
+      #mobileNavBar.pf-nav-5tabs svg {
+        width: 10.5px !important;
+        height: 10.5px !important;
       }
 
       /* Home Brand Hero Elements */
@@ -3349,6 +3364,25 @@
       }
     }
 
+    @media (max-width: 479px) {
+      #mobileNavBar.pf-nav-5tabs {
+        padding: 4px 4px !important;
+        gap: 2px !important;
+      }
+      #mobileNavBar.pf-nav-5tabs button,
+      #mobileNavBar.pf-nav-5tabs a {
+        padding: 4px 4.5px !important;
+        font-size: 9px !important;
+        gap: 2px !important;
+        letter-spacing: -0.02em !important;
+        min-height: 30px !important;
+      }
+      #mobileNavBar.pf-nav-5tabs svg {
+        width: 10px !important;
+        height: 10px !important;
+      }
+    }
+
     @media (max-width: 400px) {
       #mobileNavBar {
         padding: 4px 4px !important;
@@ -3364,6 +3398,47 @@
       #mobileNavBar svg {
         width: 11px !important;
         height: 11px !important;
+      }
+      #mobileNavBar.pf-nav-5tabs {
+        padding: 4px 3px !important;
+        gap: 1.5px !important;
+      }
+      #mobileNavBar.pf-nav-5tabs button,
+      #mobileNavBar.pf-nav-5tabs a {
+        padding: 3.5px 3.5px !important;
+        font-size: 8.35px !important;
+        gap: 2px !important;
+        letter-spacing: -0.025em !important;
+      }
+      #mobileNavBar.pf-nav-5tabs svg {
+        width: 9.5px !important;
+        height: 9.5px !important;
+      }
+    }
+
+    @media (max-width: 355px) {
+      #mobileNavBar.pf-nav-5tabs button,
+      #mobileNavBar.pf-nav-5tabs a {
+        padding: 3.5px 3px !important;
+        font-size: 8.2px !important;
+      }
+      #mobileNavBar.pf-nav-5tabs svg {
+        display: none !important;
+      }
+    }
+
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      #mainNavBar.pf-desktop-5tabs {
+        gap: 3px !important;
+      }
+      #mainNavBar.pf-desktop-5tabs button {
+        padding: 5px 8px !important;
+        font-size: 10.5px !important;
+        gap: 4px !important;
+      }
+      #mainNavBar.pf-desktop-5tabs svg {
+        width: 12px !important;
+        height: 12px !important;
       }
     }
 
@@ -4012,12 +4087,12 @@
   <!-- NAVBAR (CHAKRA PETCH + ORBITRON · NOTIFICATION DRAWER · CLOUD)-->
   <!-- ========================================================================= -->
     <header id="mainAppHeader" class="header-sticky-home sticky top-0 z-50 bg-[#060608]/95 backdrop-blur-xl border-b border-white/[0.08] transition-all duration-200">
-    <div class="w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 h-13 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2.5 lg:gap-4 min-w-0">
+    <div class="w-full max-w-7xl mx-auto px-2 sm:px-4 xl:px-6 h-13 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2 xl:gap-4 min-w-0">
       
       <!-- Brand & Navigation -->
-      <div class="flex items-center gap-1.5 sm:gap-2.5 lg:gap-3 min-w-0 flex-1 select-none">
+      <div class="flex items-center gap-1.5 sm:gap-2 xl:gap-3 min-w-0 flex-1 select-none">
         <!-- Navbar Brand: Full PrintForge Wordmark (Never truncated on mobile) -->
-        <a href="#home" onclick="navigateTo('home'); return false;" class="flex items-center shrink-0 group cursor-pointer select-none py-1 mr-1 transition-transform active:scale-95" title="PrintForge - Home">
+        <a href="#home" onclick="navigateTo('home'); return false;" class="flex items-center shrink-0 group cursor-pointer select-none py-1 mr-0.5 xl:mr-1 transition-transform active:scale-95" title="PrintForge - Home">
           <span class="font-display font-black text-base sm:text-lg tracking-tight select-none pf-brand-text notranslate whitespace-nowrap shrink-0" translate="no">Print<span class="pf-brand-sub font-bold">Forge</span></span>
         </a>
 
@@ -4101,7 +4176,7 @@
           <button type="button" 
                   id="officialLangBtn"
                   onclick="cycleAppLanguage(event)"
-                  class="h-8 px-2.5 sm:px-3 rounded-full bg-[#101014] border border-white/20 hover:border-white/50 text-white flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer select-none group"
+                  class="h-8 px-2 xl:px-3 rounded-full bg-[#101014] border border-white/20 hover:border-white/50 text-white flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer select-none group"
                   title="Cambia lingua: Italiano ⇄ English">
             <span id="currentLangFlag" class="flex items-center shrink-0">
               <div class="w-4 h-3 rounded-xs overflow-hidden shadow-sm border border-white/30 flex shrink-0">
@@ -4110,8 +4185,8 @@
                 <div class="w-1/3 h-full bg-[#ce2b37]"></div>
               </div>
             </span>
-            <span id="currentLangName" class="text-xs font-mono font-bold hidden sm:inline">Italiano</span>
-            <span class="text-[10px] text-zinc-400 group-hover:text-emerald-400 transition-colors ml-0.5 hidden sm:inline">⇄</span>
+            <span id="currentLangName" class="text-[11px] xl:text-xs font-mono font-bold hidden sm:inline">Italiano</span>
+            <span class="text-[10px] text-zinc-400 group-hover:text-emerald-400 transition-colors ml-0.5 hidden xl:inline">⇄</span>
           </button>
         </div>
 
@@ -4127,7 +4202,7 @@
     </div>
 
     <!-- MINIMAL MOBILE TOP BAR (BARRA MINIMAL IN ALTISSIMO DA TELEFONO) -->
-    <nav class="flex lg:hidden items-center justify-between gap-1 px-1.5 py-1 border-t border-white/[0.06] bg-[#07070A]/95 overflow-x-auto no-scrollbar min-w-0 flex-nowrap" id="mobileNavBar">
+    <nav class="flex lg:hidden items-center justify-between md:justify-center gap-1 md:gap-2 px-1.5 py-1 border-t border-white/[0.06] bg-[#07070A]/95 overflow-x-auto no-scrollbar min-w-0 flex-nowrap" id="mobileNavBar">
       <!-- Populated dynamically by updateNavigationTabs() -->
     </nav>
   </header>
@@ -11567,6 +11642,13 @@
           if (typeof applyRoleGatingForLabelDownload === 'function') applyRoleGatingForLabelDownload();
           if (typeof syncPipelineUI === 'function') syncPipelineUI();
           updateNavigationTabs();
+
+          if (AppState.user && String(AppState.user.role || '').toLowerCase() === 'creator' && (AppState.currentView === 'activity' || AppState.currentView === 'studio')) {
+            const hasActiveNow = Boolean((typeof getCreatorAcceptedActiveJobs === 'function' && getCreatorAcceptedActiveJobs().length > 0) || (typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()));
+            if (!hasActiveNow) {
+              navigateTo('creator-requests', { isRestoring: true });
+            }
+          }
 
           if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId) {
             const activeDealReq = AppState.broadcastRequests.find(r => r && r.id === AppState.activeDealRfpId);
@@ -21121,29 +21203,46 @@ END-ISO-10303-21;`;
     }
     window.getCreatorOpenBroadcastRequests = getCreatorOpenBroadcastRequests;
 
-    function getCreatorAcceptedActiveJobs() {
-      if (!AppState.user || !AppState.user.isLoggedIn) return [];
+    function isCreatorJobActivelyAccepted(r) {
+      if (!r || !r.id || !AppState.user || !AppState.user.isLoggedIn) return false;
+      const role = String(AppState.user.role || '').toLowerCase();
+      if (role !== 'creator') return false;
+
+      const idStr = String(r.id);
+      const blk = ['RFP-4120', 'RFP-1044', 'RFP-3891', 'RFP-6482', 'RFP-9821', 'TEST-PING-1'];
+      if (blk.includes(idStr) || idStr.startsWith('USER-PROFILE-') || idStr.startsWith('REV-') || idStr.startsWith('WORK-')) return false;
+
+      const st = String(r.status || '').toUpperCase();
+      if (st === 'PORTFOLIO_WORK' || st === 'CERTIFIED_REVIEW' || st === 'SYSTEM_USER_PROFILE' || String(r.title || '').startsWith('CREATOR_REVIEW:')) return false;
+      if (r.isRejected || r.isDeleted || r.isCompleted || r.isDelivered || r.isClosed) return false;
+      if (st.includes('COMPLETAT') || st.includes('CONSEGNAT') || st.includes('SVINCOLAT') || st.includes('ARCHIVIAT') || st.includes('RIMBORSAT') || st.includes('CANCELLAT') || st.includes('DELETED') || st.includes('RIFIUTAT') || st.includes('REJECTED')) {
+        return false;
+      }
+
+      const isAcc = r.isAccepted === true || st.includes('ACCETTAT') || st.includes('LAVORAZION') || st.includes('PAGATA IN ESCROW');
+      if (!isAcc) return false;
+
       const myMakerEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
       const myMakerUid = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
       const myMakerName = ((AppState.user && AppState.user.name) || '').toLowerCase().trim();
       const isMakerUuid = typeof isUuidString === 'function' && isUuidString(myMakerUid);
-      return (AppState.broadcastRequests || []).filter(r => {
-        if (!r || !r.id || r.id.startsWith('USER-PROFILE-') || String(r.id).startsWith('REV-') || r.isRejected || r.isDeleted) return false;
-        if (r.isCompleted || r.isDelivered || r.isClosed || (typeof r.status === 'string' && r.status.toUpperCase().includes('COMPLETAT'))) return false;
 
-        const isAcc = r.isAccepted === true || (typeof r.status === 'string' && (r.status.toUpperCase().includes('ACCETTAT') || r.status.toUpperCase().includes('LAVORAZION')));
-        if (!isAcc) return false;
+      const assignedUid = (r.maker_id || r.makerUserId || r.assigned_creator_id || '').toLowerCase().trim();
+      const assignedEmail = (r.makerEmail || r.creatorEmail || '').toLowerCase().trim();
+      const assignedName = (r.maker || r.maker_name || r.acceptedBy || '').toLowerCase().trim();
 
-        const assignedUid = (r.maker_id || r.makerUserId || r.assigned_creator_id || '').toLowerCase().trim();
-        const assignedEmail = (r.makerEmail || '').toLowerCase().trim();
-        const assignedName = (r.maker || r.maker_name || r.acceptedBy || '').toLowerCase().trim();
-        if (isMakerUuid && assignedUid) {
-          return assignedUid === myMakerUid;
-        }
-        return (myMakerUid && assignedUid && assignedUid === myMakerUid) ||
-               (myMakerEmail && assignedEmail && assignedEmail === myMakerEmail) ||
-               (!assignedUid && !assignedEmail && myMakerName && assignedName && assignedName === myMakerName);
-      });
+      if (isMakerUuid && typeof isUuidString === 'function' && isUuidString(assignedUid)) {
+        return assignedUid === myMakerUid;
+      }
+      return (myMakerUid && assignedUid && assignedUid === myMakerUid) ||
+             (myMakerEmail && assignedEmail && assignedEmail === myMakerEmail) ||
+             (!assignedUid && !assignedEmail && myMakerName && assignedName && (assignedName === myMakerName || assignedName.includes(myMakerName) || myMakerName.includes(assignedName)));
+    }
+    window.isCreatorJobActivelyAccepted = isCreatorJobActivelyAccepted;
+
+    function getCreatorAcceptedActiveJobs() {
+      if (!AppState.user || !AppState.user.isLoggedIn) return [];
+      return (AppState.broadcastRequests || []).filter(isCreatorJobActivelyAccepted);
     }
     window.getCreatorAcceptedActiveJobs = getCreatorAcceptedActiveJobs;
 
@@ -21803,75 +21902,33 @@ END-ISO-10303-21;`;
     let toastTimer = null;
     let notificationDrawerOpen = false;
 
-    /* Helper: Verifica se esiste una richiesta per l'area Attività */
+    /* Helper: Verifica se esiste una richiesta attiva presa in carico per l'area Attività */
     function hasAcceptedRequest() {
-      if (!AppState.user) return false;
+      if (!AppState.user || !AppState.user.isLoggedIn) return false;
       const role = String(AppState.user.role || '').toLowerCase();
       if (role !== 'creator') return false;
 
-      // DOPO LA CONSEGNA: rimane azzerato finché il creator non accetta una nuova richiesta da Supabase
-      if (AppState.isDelivered || AppState.stage4Completed) {
-        if (!AppState.loadedRequestInStudio || !AppState.loadedRequestInStudio.isAccepted || AppState.loadedRequestInStudio.isCompleted || AppState.loadedRequestInStudio.isDelivered) {
-          return false;
-        }
-      }
-
-      const blacklistCheck = ["RFP-4120", "RFP-1044", "RFP-3891", "RFP-6482", "RFP-9821", "TEST-PING-1"];
-      if (AppState.loadedRequestInStudio && (blacklistCheck.includes(AppState.loadedRequestInStudio.id) || AppState.loadedRequestInStudio.isCompleted || AppState.loadedRequestInStudio.isDelivered || AppState.loadedRequestInStudio.isClosed)) {
+      if (AppState.loadedRequestInStudio && !isCreatorJobActivelyAccepted(AppState.loadedRequestInStudio)) {
         AppState.loadedRequestInStudio = null;
       }
-      if (AppState.activeEscrowOrder && (blacklistCheck.includes(AppState.activeEscrowOrder.id) || AppState.activeEscrowOrder.isCompleted || AppState.activeEscrowOrder.isDelivered || AppState.activeEscrowOrder.isClosed)) {
+      if (AppState.activeEscrowOrder && !isCreatorJobActivelyAccepted(AppState.activeEscrowOrder)) {
         AppState.activeEscrowOrder = null;
       }
 
-      // Se in memoria vi è un ordine attivo realmente accettato, non consegnato e assegnato a QUESTO maker
-      const myMakerNameCheck = (AppState.user.name || '').toLowerCase().trim();
-      const myMakerEmailCheck = (AppState.user.email || '').toLowerCase().trim();
-      const myMakerUidCheck = ((AppState.user.userId || AppState.user.id) || '').toLowerCase().trim();
-
-      function isAssignedToMe(ord) {
-        if (!ord || !ord.isAccepted) return false;
-        if (blacklistCheck.includes(ord.id) || ord.isCompleted || ord.isDelivered || ord.isClosed) return false;
-        const assignedUid = (ord.assigned_creator_id || ord.makerUserId || '').toLowerCase().trim();
-        const assignedEmail = (ord.makerEmail || ord.creatorEmail || '').toLowerCase().trim();
-        const assignedName = (ord.maker || ord.maker_name || ord.acceptedBy || '').toLowerCase().trim();
-        if (myMakerUidCheck && assignedUid && assignedUid === myMakerUidCheck) return true;
-        if (myMakerEmailCheck && assignedEmail && assignedEmail === myMakerEmailCheck) return true;
-        if (myMakerNameCheck && assignedName && (assignedName === myMakerNameCheck || assignedName.includes(myMakerNameCheck) || myMakerNameCheck.includes(assignedName))) return true;
-        return false;
-      }
-
-      if (AppState.loadedRequestInStudio && isAssignedToMe(AppState.loadedRequestInStudio)) {
+      if (AppState.loadedRequestInStudio && isCreatorJobActivelyAccepted(AppState.loadedRequestInStudio)) {
         return true;
       }
-      if (AppState.activeEscrowOrder && isAssignedToMe(AppState.activeEscrowOrder)) {
+      if (AppState.activeEscrowOrder && isCreatorJobActivelyAccepted(AppState.activeEscrowOrder)) {
         return true;
       }
 
-      const myMakerName = (AppState.user.name || '').toLowerCase().trim();
-      const myMakerEmail = (AppState.user.email || '').toLowerCase().trim();
-      const myMakerUid = ((AppState.user.userId || AppState.user.id) || '').toLowerCase().trim();
-      const myAcceptedJob = (AppState.broadcastRequests || []).find(r => {
-        if (!r || !r.id || String(r.id).startsWith('USER-PROFILE-') || ['RFP-3891', 'RFP-6482', 'RFP-9821', 'TEST-PING-1'].includes(r.id) || r.isDeleted || r.isRejected) return false;
-        if (r.isCompleted || r.isClosed || r.isDelivered) return false;
-        if (r.isAccepted !== true) return false;
-
-        const assignedUid = (r.assigned_creator_id || r.makerUserId || '').toLowerCase().trim();
-        const assignedEmail = (r.makerEmail || r.creatorEmail || '').toLowerCase().trim();
-        const assignedName = (r.maker || r.maker_name || r.acceptedBy || '').toLowerCase().trim();
-
-        if (myMakerUid && assignedUid && assignedUid === myMakerUid) return true;
-        if (myMakerEmail && assignedEmail && assignedEmail === myMakerEmail) return true;
-        if (myMakerName && assignedName && assignedName === myMakerName) return true;
-        return false;
-      });
-
-      if (myAcceptedJob) {
-        AppState.loadedRequestInStudio = myAcceptedJob;
-        AppState.activeDealRfpId = myAcceptedJob.id;
+      const activeJobs = getCreatorAcceptedActiveJobs();
+      if (activeJobs.length > 0) {
+        AppState.loadedRequestInStudio = activeJobs[0];
+        AppState.activeDealRfpId = activeJobs[0].id;
         return true;
       }
-      return false; // Se non c'è un incarico accettato, restituisce RIGOROSAMENTE false
+      return false; // Se non c'è almeno un incarico accettato attivo, restituisce RIGOROSAMENTE false
     }
     window.hasAcceptedRequest = hasAcceptedRequest;
 
@@ -21983,28 +22040,31 @@ END-ISO-10303-21;`;
       let mobileHtml = '';
 
       const v = AppState.currentView || 'client-home';
-      const activeClass = "btn-kowalski-secondary px-2.5 xl:px-3 py-1.5 rounded-full text-white border-white/30 font-semibold text-[11.5px] xl:text-xs flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0";
-      const inactiveClass = "px-2.5 xl:px-3 py-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.04] text-[11.5px] xl:text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition";
+      const activeClass = "btn-kowalski-secondary px-2 xl:px-3 py-1.5 rounded-full text-white border-white/30 font-semibold text-[11px] xl:text-xs flex items-center gap-1 xl:gap-1.5 shadow-sm whitespace-nowrap shrink-0";
+      const inactiveClass = "px-2 xl:px-3 py-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.04] text-[11px] xl:text-xs font-medium flex items-center gap-1 xl:gap-1.5 whitespace-nowrap shrink-0 transition";
       const mActive = "btn-kowalski-secondary px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-full text-white border-white/30 font-semibold text-[10px] sm:text-xs flex items-center justify-center gap-1 sm:gap-1.5 shadow-sm whitespace-nowrap shrink-0 min-h-[30px] sm:min-h-[34px]";
       const mInactive = "px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-full text-zinc-300 hover:text-white text-[10px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 min-h-[30px] sm:min-h-[34px]";
 
       const isHome = (v === 'client-home' || v === 'home');
 
-      // Traduzioni dinamiche: PrintForge, HOME ed ESCROW ROOM restano fissi; VETRINA, RICHIESTE e ATTIVITÀ seguono la lingua
+      // Traduzioni dinamiche: PrintForge, HOME ed ESCROW ROOM restano fissi; VETRINA 2D, RICHIESTE e ATTIVITÀ seguono la lingua
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
       const showcaseLabel = isEn ? 'SHOWCASE' : isEs ? 'VITRINA' : 'VETRINA 2D';
-      const mShowcaseLabel = isEn ? 'SHOWCASE' : isEs ? 'VITRINA' : 'VETRINA';
+      const mShowcaseLabel = isEn ? 'SHOWCASE' : isEs ? 'VITRINA' : 'VETRINA 2D';
 
       const requestsLabel = isEn ? 'REQUESTS' : isEs ? 'SOLICITUDES' : 'RICHIESTE';
       const mRequestsLabel = isEn ? 'REQUESTS' : isEs ? 'SOLICITUDES' : 'RICHIESTE';
       const activityLabel = isEn ? 'ACTIVITY' : isEs ? 'ACTIVIDAD' : 'ATTIVITÀ';
       const mActivityLabel = isEn ? 'ACTIVITY' : isEs ? 'ACTIVIDAD' : 'ATTIVITÀ';
 
+      let creatorTabCount = 0;
+
       if (isCreator) {
-        // --- NAVBAR CREATOR (Desktop & Mobile): HOME -> VETRINA 2D -> RICHIESTE (sempre visibile) -> ATTIVITÀ -> ESCROW ROOM ---
+        // --- NAVBAR CREATOR (Desktop & Mobile): HOME -> VETRINA 2D -> RICHIESTE (sempre visibile) -> [ATTIVITÀ se incarico attivo] -> [ESCROW ROOM dopo collaudo 3 foto] ---
         // 1. HOME
+        creatorTabCount++;
         html += `
           <button onclick="navigateTo('client-home')" id="navHomeBtn" class="${isHome ? activeClass : inactiveClass}">
             <i data-lucide="home" class="w-3.5 h-3.5 shrink-0 ${isHome ? 'text-white' : 'text-zinc-400'}"></i>
@@ -22018,7 +22078,8 @@ END-ISO-10303-21;`;
           </button>
         `;
 
-        // 2. VETRINA 2D (Mobile: VETRINA)
+        // 2. VETRINA 2D
+        creatorTabCount++;
         const isExp = (v === 'explore' || v === 'esplora' || v === 'showcase-order');
         html += `
           <button onclick="navigateTo('esplora')" id="navExploreBtn" class="${isExp ? activeClass : inactiveClass}">
@@ -22034,8 +22095,11 @@ END-ISO-10303-21;`;
         `;
 
         // 3. RICHIESTE (Bacheca Richieste dei Clienti — SEMPRE VISIBILE, mai sostituita da Attività!)
+        creatorTabCount++;
         const activeCreatorJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
-        const activeCreatorReq = (typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()) ? (AppState.loadedRequestInStudio || activeCreatorJobs[0] || null) : (activeCreatorJobs[0] || null);
+        const hasAccepted = typeof hasAcceptedRequest === 'function' ? hasAcceptedRequest() : false;
+        const activeCreatorReq = hasAccepted ? (AppState.loadedRequestInStudio || activeCreatorJobs[0] || null) : (activeCreatorJobs[0] || null);
+        const hasActiveActivity = Boolean(activeCreatorJobs.length > 0 || hasAccepted);
         const pendingCount = typeof getCreatorOpenBroadcastRequests === 'function' ? getCreatorOpenBroadcastRequests().length : 0;
         const isReqs = (v === 'creator-requests');
         const badgeCls = pendingCount > 0
@@ -22057,28 +22121,31 @@ END-ISO-10303-21;`;
           </button>
         `;
 
-        // 4. ATTIVITÀ (Lavorazione & Collaudo 3 foto — sempre raggiungibile accanto a Richieste)
-        const isAct = (v === 'activity' || v === 'studio');
-        const activeCount = activeCreatorJobs.length || (activeCreatorReq ? 1 : 0);
-        html += `
-          <button onclick="navigateTo('activity')" id="navActiveRequestBtn" class="${isAct ? activeClass : inactiveClass}" title="${isEn ? 'Workshop & 3-Photo QC' : 'Lavorazione e Collaudo 3 Foto'}">
-            <i data-lucide="cpu" class="w-3.5 h-3.5 shrink-0 ${isAct ? 'text-white' : 'text-zinc-400'}"></i>
-            <span>${activityLabel}</span>
-            ${activeCount > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>` : ''}
-            ${activeCount > 1 ? `<span class="px-1 py-0 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-mono font-bold leading-tight">${activeCount}</span>` : ''}
-          </button>
-        `;
-        mobileHtml += `
-          <button onclick="navigateTo('activity')" class="${isAct ? mActive : mInactive}">
-            <i data-lucide="cpu" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${isAct ? 'text-white' : 'text-zinc-400'}"></i>
-            <span>${mActivityLabel}</span>
-            ${activeCount > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>` : ''}
-          </button>
-        `;
+        // 4. ATTIVITÀ (Visibile ESCLUSIVAMENTE dopo la presa in carico di almeno una richiesta, accanto a Richieste)
+        if (hasActiveActivity) {
+          creatorTabCount++;
+          const isAct = (v === 'activity' || v === 'studio');
+          const activeCount = activeCreatorJobs.length || (activeCreatorReq ? 1 : 0);
+          html += `
+            <button onclick="navigateTo('activity')" id="navActiveRequestBtn" class="${isAct ? activeClass : inactiveClass}" title="${isEn ? 'Workshop & 3-Photo QC' : 'Lavorazione e Collaudo 3 Foto'}">
+              <i data-lucide="cpu" class="w-3.5 h-3.5 shrink-0 ${isAct ? 'text-white' : 'text-zinc-400'}"></i>
+              <span>${activityLabel}</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+              ${activeCount > 1 ? `<span class="px-1 py-0 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-mono font-bold leading-tight">${activeCount}</span>` : ''}
+            </button>
+          `;
+          mobileHtml += `
+            <button onclick="navigateTo('activity')" class="${isAct ? mActive : mInactive}">
+              <i data-lucide="cpu" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${isAct ? 'text-white' : 'text-zinc-400'}"></i>
+              <span>${mActivityLabel}</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+            </button>
+          `;
+        }
 
-        // 5. ESCROW ROOM (Sbloccata accanto alle altre voci quando il flusso avanza dopo il collaudo delle 3 foto)
+        // 5. ESCROW ROOM (Sbloccata accanto alle altre voci solo con commessa attiva e dopo il collaudo delle 3 foto)
         const hasAnyJobWith3Photos = activeCreatorJobs.some(j => j && (j.hasQcPhotos || (j.qcPhotos && j.qcPhotos.length >= 3) || j.clientApprovedQc));
-        const has3QcPhotos = Boolean(
+        const has3QcPhotos = hasActiveActivity && Boolean(
           (AppState.cadQcFiles && AppState.cadQcFiles.length >= 3) ||
           AppState.stage2Completed ||
           hasAnyJobWith3Photos ||
@@ -22090,6 +22157,7 @@ END-ISO-10303-21;`;
         );
 
         if (has3QcPhotos) {
+          creatorTabCount++;
           const isEscrow = (v === 'order-room' || v === 'escrow');
           html += `
             <button onclick="navigateTo('order-room')" id="navEscrowRoomBtn" class="${isEscrow ? activeClass : inactiveClass}">
@@ -22101,7 +22169,7 @@ END-ISO-10303-21;`;
           mobileHtml += `
             <button onclick="navigateTo('order-room')" class="${isEscrow ? mActive : mInactive}">
               <i data-lucide="shield-check" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${isEscrow ? 'text-white' : 'text-emerald-400'}"></i>
-              <span class="notranslate" translate="no">ESCROW<span class="hidden min-[420px]:inline"> ROOM</span></span>
+              <span class="notranslate" translate="no">ESCROW ROOM</span>
               <span class="hidden sm:inline-block px-1 py-0 rounded-full bg-emerald-500/20 text-emerald-300 text-[8.5px] font-mono font-bold">3/3</span>
             </button>
           `;
@@ -22179,8 +22247,15 @@ END-ISO-10303-21;`;
         }
       }
 
-      if (nav) nav.innerHTML = html;
-      if (mobileNav) mobileNav.innerHTML = mobileHtml;
+      if (nav) {
+        nav.innerHTML = html;
+        nav.classList.toggle('pf-desktop-5tabs', isCreator && creatorTabCount >= 5);
+      }
+      if (mobileNav) {
+        mobileNav.innerHTML = mobileHtml;
+        mobileNav.classList.toggle('pf-nav-5tabs', isCreator && creatorTabCount >= 5);
+        mobileNav.classList.toggle('pf-nav-4tabs', isCreator && creatorTabCount === 4);
+      }
       if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
     }
 
@@ -22299,7 +22374,7 @@ END-ISO-10303-21;`;
                 ${escapeHtml(userInitial)}
               </div>
               <!-- Nome Utente (Truncate dinamico: visibile sia su mobile che desktop) -->
-              <span class="text-white font-medium text-[11px] sm:text-xs truncate max-w-[50px] sm:max-w-[100px] md:max-w-[130px] tracking-tight">
+              <span class="text-white font-medium text-[11px] sm:text-xs truncate max-w-[50px] sm:max-w-[95px] lg:max-w-[74px] xl:max-w-[130px] tracking-tight">
                 ${escapeHtml(AppState.user.name)}
               </span>
               <!-- Ruolo Badge Subdolo (Visibile da tablet/desktop) -->
@@ -22365,10 +22440,12 @@ END-ISO-10303-21;`;
                     <i data-lucide="inbox" class="w-3.5 h-3.5 text-zinc-400"></i>
                     <span class="font-medium">${shortcutRequests}</span>
                   </button>
-                  <button type="button" onclick="navigateTo('order-room'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
+                  ${((typeof getCreatorAcceptedActiveJobs === 'function' && getCreatorAcceptedActiveJobs().length > 0) || (typeof hasAcceptedRequest === 'function' && hasAcceptedRequest())) ? `
+                  <button type="button" onclick="navigateCreatorActiveWork(); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
                     <i data-lucide="box" class="w-3.5 h-3.5 text-zinc-400"></i>
                     <span class="font-medium">${shortcutCad}</span>
                   </button>
+                  ` : ''}
                   <div class="pt-1 mt-1 border-t border-white/[0.08]">
                     ${isPayoutReady ? `
                       <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-mono">
@@ -24071,6 +24148,7 @@ END-ISO-10303-21;`;
       // 2. Re-render feed so the rejected request is immediately removed
       renderCreatorRequestsFeed();
       renderBroadcastTable();
+      updateNavigationTabs();
 
       const toastMsg = isEn 
         ? `Request #${req.id} declined and removed from available jobs.` 
@@ -27265,25 +27343,40 @@ const warnBox = document.getElementById('budgetWarningBox');
         }
       }
 
-      // Reset totale stato commessa per il Creator
-      AppState.activeEscrowOrder = null;
-      AppState.loadedRequestInStudio = null;
-      AppState.cadQcFiles = [];
-      AppState.clientApprovedQc = false;
-      AppState.isShipped = false;
-      AppState.isDelivered = true;
-      AppState.stage2Completed = false;
-      AppState.stage4Completed = true;
-      AppState.step4Confirmed = true;
+      // Verifica se restano altre commesse attive in parallelo per il Creator
+      const remainingCreatorJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
+      if (remainingCreatorJobs.length > 0) {
+        AppState.activeEscrowOrder = null;
+        AppState.loadedRequestInStudio = remainingCreatorJobs[0];
+        AppState.activeDealRfpId = remainingCreatorJobs[0].id;
+        AppState.cadQcFiles = [];
+        AppState.clientApprovedQc = false;
+        AppState.isShipped = false;
+        AppState.isDelivered = false;
+        AppState.stage2Completed = false;
+        AppState.stage4Completed = false;
+        AppState.step4Confirmed = false;
+      } else {
+        // Reset totale stato commessa quando il Creator ha concluso l'ultimo incarico attivo
+        AppState.activeEscrowOrder = null;
+        AppState.loadedRequestInStudio = null;
+        AppState.cadQcFiles = [];
+        AppState.clientApprovedQc = false;
+        AppState.isShipped = false;
+        AppState.isDelivered = true;
+        AppState.stage2Completed = false;
+        AppState.stage4Completed = true;
+        AppState.step4Confirmed = true;
+      }
 
       // Azzera Escrow Room e aggiorna UI
       if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
 
-      // Aggiorna navbar: ATTIVITÀ scompare e torna RICHIESTE!
+      // Aggiorna navbar: ATTIVITÀ scompare se 0 incarichi attivi, mantenendo Richieste sempre visibile
       updateNavigationTabs();
 
-      // Torna alla schermata HOME (mostrando Progetti, Home e Richieste) come se non avesse confermato alcun lavoro
-      navigateTo('client-home');
+      // Torna alla Bacheca Richieste / Home se non ci sono più incarichi attivi
+      navigateTo(remainingCreatorJobs.length > 0 ? 'creator-requests' : 'client-home');
 
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
@@ -29957,12 +30050,32 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
       if (viewId === 'activity' || viewId === 'studio') {
         if (!AppState.user || !AppState.user.isLoggedIn || AppState.user.role !== 'creator') {
-          navigateTo('client-home');
+          if (!isRestoring) {
+            const isEn = currentLang === 'en';
+            const isEs = currentLang === 'es';
+            showToast(isEn ? 'Please sign in as Creator to access this area.' : isEs ? 'Inicia sesión como Creador para acceder a esta área.' : 'Accedi come Creator per accedere all\'area di lavorazione.', 'warning');
+          }
+          navigateTo(AppState.user && AppState.user.isLoggedIn ? 'client-home' : 'login-gate');
           return;
         }
-        // Carica automaticamente l'eventuale commessa attiva se nessuna è selezionata, restando sempre apribile in Standby
-        if (!AppState.loadedRequestInStudio && typeof hasAcceptedRequest === 'function') {
-          hasAcceptedRequest();
+        const activeCreatorJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
+        const hasAcceptedJob = Boolean((typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()) || activeCreatorJobs.length > 0);
+        const waitingInitialCloudSync = Boolean(isRestoring && !window.__pfInitialRequestsLoaded);
+        if (!hasAcceptedJob && !waitingInitialCloudSync) {
+          if (!isRestoring) {
+            const isEn = currentLang === 'en';
+            const isEs = currentLang === 'es';
+            showToast(
+              isEn
+                ? 'Accept a client request first to unlock the Activity tab.'
+                : isEs
+                ? 'Acepta primero una solicitud de cliente para desbloquear Actividad.'
+                : 'Accetta prima una richiesta dalla Bacheca Clienti per sbloccare la scheda Attività.',
+              'warning'
+            );
+          }
+          navigateTo('creator-requests', navOptions);
+          return;
         }
       }
       if (viewId === 'explore') {
@@ -30014,7 +30127,23 @@ const warnBox = document.getElementById('budgetWarningBox');
         const isCreator = AppState.user && AppState.user.role === 'creator';
 
         if (isCreator) {
-          const activeCreatorReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => (r.isAccepted === true || (typeof r.status === 'string' && (r.status.includes('LAVORAZION') || r.status.includes('APPROVAT')))) && !r.isCompleted && !r.isClosed && !r.isDeleted));
+          const activeCreatorJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
+          const hasAcceptedForEscrow = Boolean((typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()) || activeCreatorJobs.length > 0);
+          if (!hasAcceptedForEscrow) {
+            if (!isRestoring) {
+              showToast(
+                isEn
+                  ? 'The Escrow Room opens only after accepting a client request.'
+                  : isEs
+                  ? 'La sala Escrow se abre únicamente tras aceptar una solicitud de cliente.'
+                  : 'La pagina Escrow Room si attiva dopo aver preso in carico una richiesta e completato il collaudo 3 foto.',
+                'warning'
+              );
+            }
+            navigateTo('creator-requests', navOptions);
+            return;
+          }
+          const activeCreatorReq = AppState.loadedRequestInStudio || activeCreatorJobs[0] || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => (r.isAccepted === true || (typeof r.status === 'string' && (r.status.includes('LAVORAZION') || r.status.includes('APPROVAT')))) && !r.isCompleted && !r.isClosed && !r.isDeleted));
           const has3QcPhotos = Boolean(
             (AppState.cadQcFiles && AppState.cadQcFiles.length >= 3) ||
             AppState.stage2Completed ||
@@ -30068,18 +30197,6 @@ const warnBox = document.getElementById('budgetWarningBox');
           if (AppState.currentView !== redirectView) {
             navigateTo(redirectView);
           }
-          return;
-        }
-      }
-
-      if (viewId === 'studio' || viewId === 'activity') {
-        if (!AppState.user || !AppState.user.isLoggedIn || AppState.user.role !== 'creator') {
-          if (!isRestoring) {
-            const isEn = currentLang === 'en';
-            const isEs = currentLang === 'es';
-            showToast(isEn ? 'Please sign in as Creator to access this area.' : isEs ? 'Inicia sesión como Creador para acceder a esta área.' : 'Accedi come Creator per accedere all\'area di lavorazione.', 'warning');
-          }
-          navigateTo('login-gate');
           return;
         }
       }
@@ -33644,11 +33761,23 @@ function renderDealChat(rfpId) {
       AppState.loadedRequestInStudio = req;
       AppState.activeDealRfpId = req.id;
       const defaultMaker = isEn ? 'PrintForge Certified Maker' : isEs ? 'Creador Certificado PrintForge' : 'Maker Certificato PrintForge';
+      const curMakerName = AppState.user.name || defaultMaker;
+      const curMakerEmail = (AppState.user.email || '').toLowerCase().trim();
+      const curMakerUid = AppState.user.userId || AppState.user.id || '';
+      req.maker = req.maker || curMakerName;
+      req.acceptedBy = req.acceptedBy || curMakerName;
+      if (!req.makerEmail && curMakerEmail) req.makerEmail = curMakerEmail;
+      if (!req.makerUserId && curMakerUid) req.makerUserId = curMakerUid;
+      if (!req.maker_id && typeof isUuidString === 'function' && isUuidString(curMakerUid)) req.maker_id = curMakerUid;
       AppState.activeEscrowOrder = {
         id: req.id,
         title: req.title,
         budget: req.budget,
-        maker: AppState.user.name || defaultMaker,
+        maker: curMakerName,
+        makerEmail: req.makerEmail || curMakerEmail,
+        makerUserId: req.makerUserId || curMakerUid,
+        maker_id: req.maker_id || null,
+        isAccepted: true,
         timestamp: isEn ? 'Just now' : isEs ? 'Ahora' : 'Adesso'
       };
       updateEscrowRoom();
