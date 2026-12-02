@@ -1,10 +1,137 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { isValidEmail, parseBroadcastNotes, toProfileRowId } from '@/lib/stripe/escrowState';
+import {
+  isValidEmail,
+  isValidLiveStripeAccountId,
+  parseBroadcastNotes,
+  toProfileRowId,
+} from '@/lib/stripe/escrowState';
+import {
+  validateAccountHolderMatchesCreator,
+  validateIbanStrict,
+} from '@/lib/stripe/ibanValidator';
 
 function normalizeRole(role: unknown): 'client' | 'creator' {
   const r = String(role || '').toLowerCase().trim();
   return r === 'creator' || r === 'maker' ? 'creator' : 'client';
+}
+
+function sanitizeCreatorDataWithValidatedIban(
+  rawCreatorData: unknown,
+  existingCreatorData: unknown
+): { creatorData: Record<string, any> | null; error?: string; code?: string } {
+  if (!rawCreatorData || typeof rawCreatorData !== 'object') {
+    return {
+      creatorData:
+        existingCreatorData && typeof existingCreatorData === 'object'
+          ? (existingCreatorData as Record<string, any>)
+          : null,
+    };
+  }
+  const merged = {
+    ...(existingCreatorData && typeof existingCreatorData === 'object'
+      ? (existingCreatorData as Record<string, any>)
+      : {}),
+    ...(rawCreatorData as Record<string, any>),
+  };
+
+  if (typeof merged.iban === 'string' && merged.iban.trim()) {
+    const ibanCheck = validateIbanStrict(merged.iban);
+    if (!ibanCheck.valid) {
+      return {
+        creatorData: null,
+        error: ibanCheck.errorMessage || 'Codice IBAN non valido.',
+        code: ibanCheck.errorCode || 'invalid_iban',
+      };
+    }
+    merged.iban = ibanCheck.normalized;
+    merged.ibanMasked = ibanCheck.masked;
+    merged.ibanCountry = ibanCheck.country;
+  }
+
+  return { creatorData: merged };
+}
+
+function sanitizeIncomingPayoutConfig(params: {
+  rawPayoutConfig: unknown;
+  existingMeta: Record<string, any>;
+  registeredName: string;
+  email: string;
+  creatorData?: Record<string, any> | null;
+}): { payoutConfig: Record<string, any> | null; error?: string; code?: string } {
+  const existingPayout = params.existingMeta?.payoutConfig || null;
+  if (!params.rawPayoutConfig || typeof params.rawPayoutConfig !== 'object') {
+    return { payoutConfig: existingPayout };
+  }
+
+  const incoming = params.rawPayoutConfig as Record<string, any>;
+  const ibanRaw = String(incoming.iban || '').trim();
+  if (!ibanRaw) {
+    return { payoutConfig: existingPayout };
+  }
+
+  const ibanCheck = validateIbanStrict(ibanRaw);
+  if (!ibanCheck.valid) {
+    return {
+      payoutConfig: null,
+      error: ibanCheck.errorMessage || 'Codice IBAN non valido.',
+      code: ibanCheck.errorCode || 'invalid_iban',
+    };
+  }
+
+  const holderCheck = validateAccountHolderMatchesCreator({
+    accountHolder: incoming.accountHolder,
+    registeredFullName: params.registeredName,
+    registeredEmail: params.email,
+    registeredBusinessName:
+      params.creatorData?.businessName ||
+      params.creatorData?.companyName ||
+      params.existingMeta?.creatorData?.businessName,
+    creatorData: params.creatorData || params.existingMeta?.creatorData || null,
+  });
+
+  if (!holderCheck.valid) {
+    return {
+      payoutConfig: null,
+      error: holderCheck.errorMessage || 'Intestatario del conto non valido.',
+      code: holderCheck.errorCode || 'holder_mismatch',
+    };
+  }
+
+  // Server-authoritative verification flags ONLY (clients can never self-approve KYC/payouts)
+  const serverStripeId = isValidLiveStripeAccountId(params.existingMeta?.stripeAccountId)
+    ? String(params.existingMeta.stripeAccountId).trim()
+    : isValidLiveStripeAccountId(existingPayout?.stripeAccountId)
+    ? String(existingPayout.stripeAccountId).trim()
+    : null;
+
+  const sameIbanAsVerified =
+    Boolean(existingPayout?.iban) && existingPayout.iban === ibanCheck.normalized;
+  const keepVerified =
+    Boolean(serverStripeId) &&
+    sameIbanAsVerified &&
+    Boolean(params.existingMeta?.payoutVerified) &&
+    Boolean(params.existingMeta?.payoutsEnabled);
+
+  return {
+    payoutConfig: {
+      ...(existingPayout || {}),
+      accountHolder: holderCheck.normalizedHolder,
+      iban: ibanCheck.normalized,
+      ibanFormatted: ibanCheck.formatted,
+      ibanMasked: ibanCheck.masked,
+      country: ibanCheck.country,
+      taxId: incoming.taxId ? String(incoming.taxId).toUpperCase().trim() : null,
+      stripeAccountId: serverStripeId,
+      payout_verified: keepVerified,
+      payouts_enabled: keepVerified,
+      charges_enabled: keepVerified ? Boolean(params.existingMeta?.chargesEnabled) : false,
+      details_submitted: keepVerified ? Boolean(params.existingMeta?.detailsSubmitted) : false,
+      verificationStatus: keepVerified ? 'verified' : 'pending_stripe_kyc',
+      configuredAt: existingPayout?.configuredAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+  };
 }
 
 async function upsertUserRoleBestEffort(params: {
@@ -45,6 +172,48 @@ async function upsertSafeCloudProfile(params: {
     .maybeSingle();
 
   const existingMeta = existing?.notes ? parseBroadcastNotes(existing.notes).meta : {};
+
+  let profileStripeState: Record<string, any> = {};
+  try {
+    const { data: prof } = await supabaseAdmin
+      .from('profiles')
+      .select('stripe_account_id, payout_verified, stripe_payouts_enabled, stripe_charges_enabled, stripe_details_submitted')
+      .eq('id', params.userId)
+      .maybeSingle();
+    if (prof) profileStripeState = prof;
+  } catch {
+    // profiles table may not exist or lack columns yet
+  }
+
+  const verifiedStripeAccountId =
+    (isValidLiveStripeAccountId(profileStripeState?.stripe_account_id) &&
+      String(profileStripeState.stripe_account_id).trim()) ||
+    (isValidLiveStripeAccountId(existingMeta?.stripeAccountId) &&
+      String(existingMeta.stripeAccountId).trim()) ||
+    (isValidLiveStripeAccountId(params.payoutConfig?.stripeAccountId) &&
+      String(params.payoutConfig?.stripeAccountId).trim()) ||
+    null;
+
+  const payoutsEnabled = Boolean(
+    verifiedStripeAccountId &&
+      (profileStripeState?.stripe_payouts_enabled === true ||
+        (profileStripeState?.stripe_payouts_enabled === undefined &&
+          existingMeta?.payoutsEnabled === true))
+  );
+  const detailsSubmitted = Boolean(
+    verifiedStripeAccountId &&
+      (profileStripeState?.stripe_details_submitted === true ||
+        (profileStripeState?.stripe_details_submitted === undefined &&
+          existingMeta?.detailsSubmitted === true))
+  );
+  const chargesEnabled = Boolean(
+    verifiedStripeAccountId &&
+      (profileStripeState?.stripe_charges_enabled === true ||
+        (profileStripeState?.stripe_charges_enabled === undefined &&
+          existingMeta?.chargesEnabled === true))
+  );
+  const payoutVerified = Boolean(verifiedStripeAccountId && payoutsEnabled && detailsSubmitted);
+
   const sanitizedNotesObj: Record<string, any> = {
     ...existingMeta,
     id: params.userId,
@@ -54,7 +223,12 @@ async function upsertSafeCloudProfile(params: {
     name: params.name || existingMeta.name || params.email.split('@')[0],
     email: params.email,
     avatar: (params.name ? params.name.charAt(0) : params.email.charAt(0)).toUpperCase(),
-    stripeConnected: true,
+    stripeAccountId: verifiedStripeAccountId,
+    stripeConnected: payoutVerified,
+    payoutVerified,
+    payoutsEnabled,
+    chargesEnabled,
+    detailsSubmitted,
     creatorData: params.creatorData ?? existingMeta.creatorData ?? null,
     payoutConfig: params.payoutConfig ?? existingMeta.payoutConfig ?? null,
     syncedAt: new Date().toISOString(),
@@ -110,6 +284,14 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const regCreatorRes = sanitizeCreatorDataWithValidatedIban(body?.creatorData, null);
+      if (regCreatorRes.error) {
+        return NextResponse.json(
+          { error: regCreatorRes.error, code: regCreatorRes.code || 'invalid_iban' },
+          { status: 400 }
+        );
+      }
+
       const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
         email,
         password,
@@ -142,7 +324,7 @@ export async function POST(req: NextRequest) {
         email,
         name,
         role,
-        creatorData: body?.creatorData || null,
+        creatorData: regCreatorRes.creatorData,
       });
 
       return NextResponse.json({
@@ -261,6 +443,40 @@ export async function POST(req: NextRequest) {
             : existingMeta.role === 'client'
             ? 'client'
             : null;
+        let profRow: any = null;
+        try {
+          const { data } = await supabaseAdmin
+            .from('profiles')
+            .select('stripe_account_id, payout_verified, stripe_payouts_enabled, stripe_charges_enabled, stripe_details_submitted')
+            .eq('id', authUser.id)
+            .maybeSingle();
+          profRow = data;
+        } catch {
+          // profiles table or columns optional in legacy setup
+        }
+        const stripeAccountId =
+          (isValidLiveStripeAccountId(profRow?.stripe_account_id) &&
+            String(profRow.stripe_account_id).trim()) ||
+          (isValidLiveStripeAccountId(existingMeta?.stripeAccountId) &&
+            String(existingMeta.stripeAccountId).trim()) ||
+          null;
+        const payoutsEnabled = Boolean(
+          stripeAccountId &&
+            (profRow?.stripe_payouts_enabled === true ||
+              (profRow?.stripe_payouts_enabled === undefined && existingMeta?.payoutsEnabled === true))
+        );
+        const detailsSubmitted = Boolean(
+          stripeAccountId &&
+            (profRow?.stripe_details_submitted === true ||
+              (profRow?.stripe_details_submitted === undefined && existingMeta?.detailsSubmitted === true))
+        );
+        const chargesEnabled = Boolean(
+          stripeAccountId &&
+            (profRow?.stripe_charges_enabled === true ||
+              (profRow?.stripe_charges_enabled === undefined && existingMeta?.chargesEnabled === true))
+        );
+        const payoutVerified = Boolean(stripeAccountId && payoutsEnabled && detailsSubmitted);
+
         return NextResponse.json({
           success: true,
           profile: existing
@@ -270,6 +486,22 @@ export async function POST(req: NextRequest) {
                 userId: authUser.id,
                 email,
                 role: metaRole,
+                stripeAccountId,
+                payoutVerified,
+                payoutsEnabled,
+                chargesEnabled,
+                detailsSubmitted,
+                stripeConnected: payoutVerified,
+                payoutConfig: existingMeta?.payoutConfig
+                  ? {
+                      ...existingMeta.payoutConfig,
+                      stripeAccountId,
+                      payout_verified: payoutVerified,
+                      payouts_enabled: payoutsEnabled,
+                      charges_enabled: chargesEnabled,
+                      details_submitted: detailsSubmitted,
+                    }
+                  : null,
               }
             : null,
         });
@@ -279,11 +511,46 @@ export async function POST(req: NextRequest) {
       const name =
         String(
           body?.name ||
+            body?.fullName ||
             authUser.user_metadata?.full_name ||
             authUser.user_metadata?.name ||
             existingMeta.name ||
             email.split('@')[0]
         ).trim();
+
+      const sanitizedCreatorRes = sanitizeCreatorDataWithValidatedIban(
+        body?.creatorData,
+        existingMeta.creatorData
+      );
+      if (sanitizedCreatorRes.error) {
+        return NextResponse.json(
+          { error: sanitizedCreatorRes.error, code: sanitizedCreatorRes.code || 'invalid_iban' },
+          { status: 400 }
+        );
+      }
+
+      // Identity source of truth for validating bank account holder: existing auth/profile identity
+      const authoritativeRegisteredName =
+        String(
+          authUser.user_metadata?.full_name ||
+            authUser.user_metadata?.name ||
+            existingMeta.name ||
+            name
+        ).trim();
+
+      const sanitizedPayoutRes = sanitizeIncomingPayoutConfig({
+        rawPayoutConfig: body?.payoutConfig,
+        existingMeta,
+        registeredName: authoritativeRegisteredName,
+        email,
+        creatorData: sanitizedCreatorRes.creatorData,
+      });
+      if (sanitizedPayoutRes.error) {
+        return NextResponse.json(
+          { error: sanitizedPayoutRes.error, code: sanitizedPayoutRes.code || 'invalid_payout' },
+          { status: 400 }
+        );
+      }
 
       await supabaseAdmin.auth.admin.updateUserById(authUser.id, {
         user_metadata: {
@@ -306,8 +573,8 @@ export async function POST(req: NextRequest) {
         email,
         name,
         role,
-        creatorData: body?.creatorData ?? existingMeta.creatorData ?? null,
-        payoutConfig: body?.payoutConfig ?? existingMeta.payoutConfig ?? null,
+        creatorData: sanitizedCreatorRes.creatorData,
+        payoutConfig: sanitizedPayoutRes.payoutConfig,
       });
 
       return NextResponse.json({
@@ -317,6 +584,9 @@ export async function POST(req: NextRequest) {
           email,
           name,
           role,
+          payoutVerified: Boolean(sanitizedPayoutRes.payoutConfig?.payout_verified),
+          payoutsEnabled: Boolean(sanitizedPayoutRes.payoutConfig?.payouts_enabled),
+          stripeAccountId: sanitizedPayoutRes.payoutConfig?.stripeAccountId || existingMeta?.stripeAccountId || null,
         },
       });
     }

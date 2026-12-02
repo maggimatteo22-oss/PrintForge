@@ -1,3 +1,4 @@
+import type Stripe from 'stripe';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { stripe } from '@/lib/stripe/stripeClient';
 
@@ -136,16 +137,297 @@ export function calculatePlatformFeeRate(grossEur: number): number {
   return 0.07;
 }
 
+export interface CreatorStripeConnectSummary {
+  stripeAccountId: string | null;
+  payoutVerified: boolean;
+  payoutsEnabled: boolean;
+  chargesEnabled: boolean;
+  detailsSubmitted: boolean;
+  transfersActive: boolean;
+  requirementsDue: string[];
+  disabledReason: string | null;
+  externalAccountLast4: string | null;
+  bankName: string | null;
+}
+
+export function isValidLiveStripeAccountId(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('acct_')) return false;
+  if (trimmed.startsWith('acct_test_') || trimmed.includes('mock') || trimmed.includes('fake')) {
+    return false;
+  }
+  return trimmed.length >= 10;
+}
+
+export function summarizeStripeConnectAccount(account: Stripe.Account): CreatorStripeConnectSummary {
+  const payoutsEnabled = Boolean(account.payouts_enabled);
+  const chargesEnabled = Boolean(account.charges_enabled);
+  const detailsSubmitted = Boolean(account.details_submitted);
+  const transfersCapabilityActive = account.capabilities?.transfers === 'active';
+  const payoutVerified = Boolean(payoutsEnabled && detailsSubmitted);
+  const transfersActive = Boolean(payoutVerified && (transfersCapabilityActive || chargesEnabled));
+  const requirementsDue = Array.isArray(account.requirements?.currently_due)
+    ? account.requirements!.currently_due
+    : [];
+  const disabledReason = account.requirements?.disabled_reason || null;
+
+  let externalAccountLast4: string | null = null;
+  let bankName: string | null = null;
+  const firstExt = account.external_accounts?.data?.[0] as any;
+  if (firstExt) {
+    if (firstExt.last4) externalAccountLast4 = String(firstExt.last4);
+    if (firstExt.bank_name) bankName = String(firstExt.bank_name);
+  }
+
+  return {
+    stripeAccountId: account.id,
+    payoutVerified,
+    payoutsEnabled,
+    chargesEnabled,
+    detailsSubmitted,
+    transfersActive,
+    requirementsDue,
+    disabledReason,
+    externalAccountLast4,
+    bankName,
+  };
+}
+
+export async function persistCreatorStripeConnectState(params: {
+  stripeAccountId: string;
+  userId?: string | null;
+  email?: string | null;
+  summary: CreatorStripeConnectSummary;
+  accountHolder?: string | null;
+  ibanNormalized?: string | null;
+  ibanFormatted?: string | null;
+  ibanMasked?: string | null;
+  ibanCountry?: string | null;
+  taxId?: string | null;
+}): Promise<{ resolvedEmail: string | null; resolvedUserId: string | null }> {
+  const cleanAccountId = params.stripeAccountId.trim();
+  let resolvedEmail = isValidEmail(params.email) ? params.email!.toLowerCase().trim() : null;
+  let resolvedUserId = isUuid(params.userId) ? params.userId!.trim() : null;
+
+  // 1. Resolve matching profile record by userId / stripeAccountId / email
+  try {
+    let profRow: any = null;
+    if (resolvedUserId) {
+      const { data } = await supabaseAdmin
+        .from('profiles')
+        .select('id, email, full_name, stripe_account_id')
+        .eq('id', resolvedUserId)
+        .maybeSingle();
+      profRow = data;
+    }
+    if (!profRow) {
+      const { data } = await supabaseAdmin
+        .from('profiles')
+        .select('id, email, full_name, stripe_account_id')
+        .eq('stripe_account_id', cleanAccountId)
+        .maybeSingle();
+      profRow = data;
+    }
+    if (!profRow && resolvedEmail) {
+      const { data } = await supabaseAdmin
+        .from('profiles')
+        .select('id, email, full_name, stripe_account_id')
+        .ilike('email', resolvedEmail)
+        .maybeSingle();
+      profRow = data;
+    }
+
+    if (profRow) {
+      if (!resolvedUserId && isUuid(profRow.id)) resolvedUserId = String(profRow.id).trim();
+      if (!resolvedEmail && isValidEmail(profRow.email)) {
+        resolvedEmail = String(profRow.email).toLowerCase().trim();
+      }
+    }
+
+    const baseProfileUpdate: Record<string, any> = {
+      stripe_account_id: cleanAccountId,
+      stripe_charges_enabled: params.summary.chargesEnabled,
+      stripe_payouts_enabled: params.summary.payoutsEnabled,
+      stripe_details_submitted: params.summary.detailsSubmitted,
+      updated_at: new Date().toISOString(),
+    };
+    const extendedProfileUpdate: Record<string, any> = {
+      ...baseProfileUpdate,
+      payout_verified: params.summary.payoutVerified,
+      ...(params.accountHolder ? { bank_account_holder: params.accountHolder } : {}),
+      ...(params.ibanMasked ? { iban_masked: params.ibanMasked } : {}),
+      ...(params.ibanCountry ? { iban_country: params.ibanCountry } : {}),
+      ...(params.summary.payoutVerified ? { stripe_verified_at: new Date().toISOString() } : {}),
+    };
+
+    const targetCol = resolvedUserId ? 'id' : resolvedEmail ? 'email' : null;
+    const targetVal = resolvedUserId || resolvedEmail;
+    if (targetCol && targetVal) {
+      const { error: extErr } = await supabaseAdmin
+        .from('profiles')
+        .update(extendedProfileUpdate)
+        .eq(targetCol, targetVal);
+      if (extErr) {
+        await supabaseAdmin
+          .from('profiles')
+          .update(baseProfileUpdate)
+          .eq(targetCol, targetVal);
+      }
+    }
+  } catch {
+    // profiles table may not exist or match in legacy setups
+  }
+
+  // 2. Sync canonical USER-PROFILE-* row inside broadcast_requests
+  let profileRow: any = null;
+  if (resolvedEmail) {
+    const profileId = toProfileRowId(resolvedEmail);
+    const { data } = await supabaseAdmin
+      .from('broadcast_requests')
+      .select('*')
+      .eq('id', profileId)
+      .maybeSingle();
+    profileRow = data;
+  }
+
+  if (!profileRow) {
+    const { data: candidates } = await supabaseAdmin
+      .from('broadcast_requests')
+      .select('*')
+      .like('id', 'USER-PROFILE-%')
+      .limit(150);
+    if (Array.isArray(candidates)) {
+      for (const cand of candidates) {
+        const meta = parseBroadcastNotes(cand.notes).meta;
+        const acct = meta?.stripeAccountId || meta?.payoutConfig?.stripeAccountId;
+        const candUid = String(meta?.id || meta?.userId || cand.client_id || '').trim();
+        if (
+          (acct && String(acct).trim() === cleanAccountId) ||
+          (resolvedUserId && candUid === resolvedUserId)
+        ) {
+          profileRow = cand;
+          break;
+        }
+      }
+    }
+  }
+
+  if (profileRow) {
+    const existingMeta = parseBroadcastNotes(profileRow.notes).meta;
+    if (!resolvedEmail && isValidEmail(existingMeta.email || profileRow.client_email)) {
+      resolvedEmail = String(existingMeta.email || profileRow.client_email).toLowerCase().trim();
+    }
+    if (!resolvedUserId && isUuid(existingMeta.id || profileRow.client_id)) {
+      resolvedUserId = String(existingMeta.id || profileRow.client_id).trim();
+    }
+
+    const existingPayout = existingMeta.payoutConfig || {};
+    const mergedPayoutConfig: Record<string, any> = {
+      ...existingPayout,
+      ...(params.accountHolder ? { accountHolder: params.accountHolder } : {}),
+      ...(params.ibanNormalized ? { iban: params.ibanNormalized } : {}),
+      ...(params.ibanFormatted ? { ibanFormatted: params.ibanFormatted } : {}),
+      ...(params.ibanMasked ? { ibanMasked: params.ibanMasked } : {}),
+      ...(params.ibanCountry ? { country: params.ibanCountry } : {}),
+      ...(params.taxId !== undefined && params.taxId !== null ? { taxId: params.taxId } : {}),
+      stripeAccountId: cleanAccountId,
+      payout_verified: params.summary.payoutVerified,
+      payouts_enabled: params.summary.payoutsEnabled,
+      charges_enabled: params.summary.chargesEnabled,
+      details_submitted: params.summary.detailsSubmitted,
+      requirements_due: params.summary.requirementsDue,
+      disabled_reason: params.summary.disabledReason,
+      external_account_last4:
+        params.summary.externalAccountLast4 || existingPayout.external_account_last4 || null,
+      bank_name: params.summary.bankName || existingPayout.bank_name || null,
+      verificationStatus: params.summary.payoutVerified ? 'verified' : 'pending_stripe_kyc',
+      configuredAt: existingPayout.configuredAt || new Date().toISOString(),
+      ...(params.summary.payoutVerified ? { verifiedAt: new Date().toISOString() } : {}),
+    };
+
+    const mergedMeta: Record<string, any> = {
+      ...existingMeta,
+      stripeAccountId: cleanAccountId,
+      stripeConnected: params.summary.payoutVerified,
+      payoutVerified: params.summary.payoutVerified,
+      payoutsEnabled: params.summary.payoutsEnabled,
+      chargesEnabled: params.summary.chargesEnabled,
+      detailsSubmitted: params.summary.detailsSubmitted,
+      stripeRequirementsDue: params.summary.requirementsDue,
+      stripeDisabledReason: params.summary.disabledReason,
+      payoutConfig: mergedPayoutConfig,
+      syncedAt: new Date().toISOString(),
+    };
+    delete mergedMeta.password;
+
+    await supabaseAdmin
+      .from('broadcast_requests')
+      .update({ notes: JSON.stringify(mergedMeta) })
+      .eq('id', profileRow.id);
+
+    // 3. Broadcast Realtime notification so open browser/mobile clients refresh badges live
+    try {
+      const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+      const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+      if (supabaseUrl && serviceKey && resolvedEmail) {
+        await fetch(`${supabaseUrl}/realtime/v1/api/broadcast`, {
+          method: 'POST',
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            messages: [
+              {
+                topic: 'printforge_global_sync',
+                event: 'user_profile_updated',
+                payload: {
+                  email: resolvedEmail,
+                  stripeAccountId: cleanAccountId,
+                  stripeConnected: params.summary.payoutVerified,
+                  payoutVerified: params.summary.payoutVerified,
+                  payoutsEnabled: params.summary.payoutsEnabled,
+                  chargesEnabled: params.summary.chargesEnabled,
+                  detailsSubmitted: params.summary.detailsSubmitted,
+                  payoutConfig: mergedPayoutConfig,
+                },
+              },
+            ],
+          }),
+          signal:
+            typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+              ? AbortSignal.timeout(2500)
+              : undefined,
+        });
+      }
+    } catch {
+      // Non-blocking
+    }
+  }
+
+  return { resolvedEmail, resolvedUserId };
+}
+
 export async function findMakerStripeAccount(params: {
   makerUserId?: string | null;
   makerEmail?: string | null;
   makerName?: string | null;
   meta?: Record<string, any>;
-}): Promise<{ stripeAccountId: string | null; transfersActive: boolean }> {
+}): Promise<{
+  stripeAccountId: string | null;
+  transfersActive: boolean;
+  payoutVerified: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+  chargesEnabled: boolean;
+  requirementsDue: string[];
+}> {
   let candidateAcctId: string | null = null;
 
   const metaAcct = params.meta?.makerStripeAccountId;
-  if (typeof metaAcct === 'string' && metaAcct.trim().startsWith('acct_')) {
+  if (isValidLiveStripeAccountId(metaAcct)) {
     candidateAcctId = metaAcct.trim();
   }
 
@@ -158,7 +440,7 @@ export async function findMakerStripeAccount(params: {
           .select('stripe_account_id')
           .eq('id', params.makerUserId!.trim())
           .maybeSingle();
-        if (prof?.stripe_account_id?.startsWith('acct_')) {
+        if (isValidLiveStripeAccountId(prof?.stripe_account_id)) {
           candidateAcctId = prof.stripe_account_id.trim();
         }
       }
@@ -168,7 +450,7 @@ export async function findMakerStripeAccount(params: {
           .select('stripe_account_id')
           .ilike('email', params.makerEmail!.trim())
           .maybeSingle();
-        if (profByEmail?.stripe_account_id?.startsWith('acct_')) {
+        if (isValidLiveStripeAccountId(profByEmail?.stripe_account_id)) {
           candidateAcctId = profByEmail.stripe_account_id.trim();
         }
       }
@@ -192,7 +474,7 @@ export async function findMakerStripeAccount(params: {
           parsed.meta?.stripeAccountId ||
           parsed.meta?.payoutConfig?.stripeAccountId ||
           parsed.meta?.creatorData?.stripeAccountId;
-        if (typeof acct === 'string' && acct.trim().startsWith('acct_')) {
+        if (isValidLiveStripeAccountId(acct)) {
           candidateAcctId = acct.trim();
         }
       }
@@ -230,7 +512,7 @@ export async function findMakerStripeAccount(params: {
               parsed.meta?.stripeAccountId ||
               parsed.meta?.payoutConfig?.stripeAccountId ||
               parsed.meta?.creatorData?.stripeAccountId;
-            if (typeof acct === 'string' && acct.trim().startsWith('acct_')) {
+            if (isValidLiveStripeAccountId(acct)) {
               candidateAcctId = acct.trim();
               break;
             }
@@ -243,18 +525,42 @@ export async function findMakerStripeAccount(params: {
   }
 
   if (!candidateAcctId) {
-    return { stripeAccountId: null, transfersActive: false };
+    return {
+      stripeAccountId: null,
+      transfersActive: false,
+      payoutVerified: false,
+      payoutsEnabled: false,
+      detailsSubmitted: false,
+      chargesEnabled: false,
+      requirementsDue: [],
+    };
   }
 
-  // Verify destination account actually supports transfers before passing transfer_data
+  // Verify live Stripe Connect account verification & payout status
   try {
-    const account = await stripe.accounts.retrieve(candidateAcctId);
-    const transfersActive =
-      account.capabilities?.transfers === 'active' ||
-      Boolean(account.charges_enabled && account.payouts_enabled);
-    return { stripeAccountId: candidateAcctId, transfersActive };
+    const account = await stripe.accounts.retrieve(candidateAcctId, {
+      expand: ['external_accounts'],
+    });
+    const summary = summarizeStripeConnectAccount(account);
+    return {
+      stripeAccountId: candidateAcctId,
+      transfersActive: summary.transfersActive,
+      payoutVerified: summary.payoutVerified,
+      payoutsEnabled: summary.payoutsEnabled,
+      detailsSubmitted: summary.detailsSubmitted,
+      chargesEnabled: summary.chargesEnabled,
+      requirementsDue: summary.requirementsDue,
+    };
   } catch {
-    return { stripeAccountId: candidateAcctId, transfersActive: false };
+    return {
+      stripeAccountId: candidateAcctId,
+      transfersActive: false,
+      payoutVerified: false,
+      payoutsEnabled: false,
+      detailsSubmitted: false,
+      chargesEnabled: false,
+      requirementsDue: [],
+    };
   }
 }
 

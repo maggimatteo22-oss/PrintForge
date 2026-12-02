@@ -288,3 +288,19 @@ BEGIN
 EXCEPTION WHEN duplicate_object THEN
   NULL;
 END $$;
+
+-- 6. Colonne Verifica Stripe Connect & Payout su public.profiles (se la tabella esiste)
+DO $$
+BEGIN
+  IF to_regclass('public.profiles') IS NOT NULL THEN
+    ALTER TABLE public.profiles
+      ADD COLUMN IF NOT EXISTS payout_verified BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS stripe_charges_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS stripe_payouts_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS stripe_details_submitted BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS bank_account_holder TEXT,
+      ADD COLUMN IF NOT EXISTS iban_masked TEXT,
+      ADD COLUMN IF NOT EXISTS iban_country TEXT,
+      ADD COLUMN IF NOT EXISTS stripe_verified_at TIMESTAMPTZ;
+  END IF;
+END $$;

@@ -7,7 +7,9 @@ import {
   markBroadcastRequestPaidInEscrow,
   markBroadcastRequestRefunded,
   parseMoney,
+  persistCreatorStripeConnectState,
   serializeMergedBroadcastNotes,
+  summarizeStripeConnectAccount,
 } from '@/lib/stripe/escrowState';
 
 async function handleCheckoutPaidEvent(session: Stripe.Checkout.Session) {
@@ -154,6 +156,18 @@ export async function POST(req: NextRequest) {
             })
             .eq('stripe_payment_intent_id', paymentIntentId);
         }
+        break;
+      }
+
+      case 'account.updated': {
+        const account = event.data.object as Stripe.Account;
+        const summary = summarizeStripeConnectAccount(account);
+        await persistCreatorStripeConnectState({
+          stripeAccountId: account.id,
+          userId: account.metadata?.makerId || null,
+          email: account.email || account.metadata?.email || null,
+          summary,
+        });
         break;
       }
 
