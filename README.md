@@ -90,7 +90,7 @@ printforge/
 ### 2. Esecuzione del Progetto Next.js
 Quando Node.js è disponibile nel tuo ambiente:
 ```bash
-cd "C:\Users\matteo maggi\.gemini\antigravity\scratch\printforge"
+cd /path/to/printforge
 npm install
 npm run dev
 ```

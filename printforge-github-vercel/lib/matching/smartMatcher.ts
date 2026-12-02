@@ -69,7 +69,7 @@ export async function calculateSmartMatches(criteria: MatchCriteria): Promise<Sc
       {
         id: 'maker-alpha-milano',
         full_name: 'Studio Lab 3D Alpha',
-        email: 'alpha@printmaker.it',
+        email: 'alpha@printforge.example',
         city: 'Milano (MI)',
         distance_meters: 3500,
         rating_average: 4.95,
@@ -82,7 +82,7 @@ export async function calculateSmartMatches(criteria: MatchCriteria): Promise<Sc
       {
         id: 'maker-beta-monza',
         full_name: 'Precision Print Brianza',
-        email: 'beta@printmaker.it',
+        email: 'beta@printforge.example',
         city: 'Monza (MB)',
         distance_meters: 12400,
         rating_average: 4.90,
@@ -95,7 +95,7 @@ export async function calculateSmartMatches(criteria: MatchCriteria): Promise<Sc
       {
         id: 'maker-gamma-sesto',
         full_name: 'Officina Rapida Sesto',
-        email: 'gamma@printmaker.it',
+        email: 'gamma@printforge.example',
         city: 'Sesto San Giovanni (MI)',
         distance_meters: 7200,
         rating_average: 4.70,
@@ -108,7 +108,7 @@ export async function calculateSmartMatches(criteria: MatchCriteria): Promise<Sc
       {
         id: 'maker-overbooked',
         full_name: 'MegaPrint Factory (Overbooked Test)',
-        email: 'busy@printmaker.it',
+        email: 'busy@printforge.example',
         city: 'Milano',
         distance_meters: 1500,
         rating_average: 5.0,

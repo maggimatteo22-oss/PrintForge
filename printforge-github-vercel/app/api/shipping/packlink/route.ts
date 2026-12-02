@@ -54,24 +54,24 @@ export async function POST(req: NextRequest) {
           name: senderAddress?.makerName || order?.maker_name || 'Maker Hub 3D',
           surname: 'PrintForge Partner',
           company: 'PrintForge Network',
-          street1: senderAddress?.street || 'Via dell’Artigianato 12',
+          street1: senderAddress?.street || 'Via Roma 10',
           city: senderAddress?.city || 'Milano',
           postal_code: senderAddress?.cap || senderAddress?.postal_code || '20121',
           country: (senderAddress?.country || 'IT').toUpperCase(),
-          email: senderAddress?.email || 'maker-dispatch@printforge.it',
-          phone: senderAddress?.phone || '+39028900123'
+          email: senderAddress?.email || 'maker@printforge.example',
+          phone: senderAddress?.phone || '+39 02 0000 0000'
         };
 
         // Build Client / Recipient Address
         const toAddr: PacklinkAddress = {
           name: order?.client_name || 'Cliente PrintForge',
           surname: 'Ricevente',
-          street1: order?.shipping_address?.street || order?.shipping_street || 'Via Dante 18',
+          street1: order?.shipping_address?.street || order?.shipping_street || 'Via Roma 10',
           city: order?.client_city || order?.shipping_address?.city || 'Milano',
           postal_code: order?.shipping_address?.cap || order?.shipping_cap || '20121',
           country: (order?.shipping_address?.country || 'IT').toUpperCase(),
-          email: order?.client_email || 'cliente@printforge.it',
-          phone: order?.shipping_address?.phone || '+393331234567'
+          email: order?.client_email || 'mario.rossi@esempio.it',
+          phone: order?.shipping_address?.phone || '+39 02 0000 0000'
         };
 
         // Standard 3D print parcel specifications

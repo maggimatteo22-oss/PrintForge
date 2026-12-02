@@ -6633,7 +6633,7 @@
                 <span>3. Indirizzo di Spedizione e Consegna (per Etichetta Corriere PDF) *</span>
               </label>
               <div class="space-y-2 font-sans">
-                <input type="text" id="reqShippingStreet" placeholder="Via / Piazza e N. Civico (es. Via Dante 18)" class="w-full bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
+                <input type="text" id="reqShippingStreet" placeholder="Via / Piazza e N. Civico (es. Via Roma 10)" class="w-full bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <input type="text" id="reqShippingCity" placeholder="Città (es. Milano)" class="bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
                   <input type="text" id="reqShippingCap" placeholder="CAP (es. 20121)" class="bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
@@ -6905,7 +6905,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="space-y-1 sm:col-span-2">
             <label class="text-[10px] font-mono text-zinc-400 uppercase block" id="i18n-showcaseShipStreetLabel">Via e Numero Civico *</label>
-            <input type="text" id="showcaseShipStreet" placeholder="es. Via Alessandro Manzoni 12" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-sans focus:outline-none focus:border-emerald-400 transition" />
+            <input type="text" id="showcaseShipStreet" placeholder="es. Via Roma 10" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-sans focus:outline-none focus:border-emerald-400 transition" />
           </div>
           <div class="space-y-1">
             <label class="text-[10px] font-mono text-zinc-400 uppercase block" id="i18n-showcaseShipCityLabel">Città *</label>
@@ -6925,7 +6925,7 @@
 
         <div class="space-y-1 pt-1">
           <label class="text-[10px] font-mono text-zinc-400 uppercase block" id="i18n-showcaseShipNotesLabel">Istruzioni Corriere / Note Consegna (Opzionale)</label>
-          <input type="text" id="showcaseShipNotes" placeholder="es. Citofono Maggi, scala B secondo piano" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-sans focus:outline-none focus:border-emerald-400 transition" />
+          <input type="text" id="showcaseShipNotes" placeholder="es. Citofono Rossi, scala B secondo piano" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-sans focus:outline-none focus:border-emerald-400 transition" />
         </div>
       </div>
 
@@ -7045,7 +7045,7 @@
               <div class="flex items-center gap-1.5">
                 <div class="w-6 h-6 rounded-full bg-white text-black font-bold text-[10px] flex items-center justify-center shrink-0" id="dealChatClientAvatar">C</div>
                 <div>
-                  <span class="text-xs font-semibold text-white block leading-tight truncate max-w-[110px] sm:max-w-[150px]" id="dealChatClientName">Ing. Marco Ferraris</span>
+                  <span class="text-xs font-semibold text-white block leading-tight truncate max-w-[110px] sm:max-w-[150px]" id="dealChatClientName">Mario Rossi</span>
                   <span class="text-[8px] font-mono text-zinc-400 flex items-center gap-1">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="dealChatClientBadge">CLIENTE</span>
                   </span>
@@ -8019,7 +8019,7 @@
           <!-- Indirizzo e Numero Civico -->
           <div class="space-y-1">
             <label class="text-[11px] font-mono text-zinc-300 font-medium">Indirizzo e Numero Civico *</label>
-            <input type="text" id="creatorAddrStreet" required placeholder="Es. Via Roma 42 / Zona Artigianale" class="w-full bg-[#14151C] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-400 font-sans" />
+            <input type="text" id="creatorAddrStreet" required placeholder="Es. Via Roma 10 / Zona Artigianale" class="w-full bg-[#14151C] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-400 font-sans" />
           </div>
 
           <!-- CAP, Città, Provincia in riga -->
@@ -8041,7 +8041,7 @@
           <!-- Telefono per Corriere (Opzionale) -->
           <div class="space-y-1">
             <label class="text-[11px] font-mono text-zinc-300 font-medium">Telefono per il Corriere (Opzionale)</label>
-            <input type="tel" id="creatorAddrPhone" placeholder="Es. +39 340 1234567" class="w-full bg-[#14151C] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-400 font-mono" />
+            <input type="tel" id="creatorAddrPhone" placeholder="Es. +39 02 0000 0000" class="w-full bg-[#14151C] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-400 font-mono" />
           </div>
 
           <!-- Privacy Box -->
@@ -10095,7 +10095,7 @@
 
       const safeUser = Object.assign({}, AppState.user || {});
       delete safeUser.password;
-      const userEmail = safeUser.email || 'tuo-account@printforge.it';
+      const userEmail = safeUser.email || 'mario.rossi@esempio.it';
       if (emailDisp) emailDisp.innerText = userEmail;
 
       let token = '';
@@ -11151,7 +11151,7 @@
         shippingCity: meta.shippingCity || dbR.client_city || 'Milano',
         shippingCap: meta.shippingCap || '20121',
         shippingProv: meta.shippingProv || 'MI',
-        shippingFull: meta.shippingFull || (meta.shippingStreet ? `${meta.shippingStreet}, ${meta.shippingCap || '20121'} ${meta.shippingCity || dbR.client_city || 'Milano'} (${meta.shippingProv || 'MI'})` : (dbR.client_city ? `${dbR.client_city}` : 'Via Dante 18, 20121 Milano (MI)')),
+        shippingFull: meta.shippingFull || (meta.shippingStreet ? `${meta.shippingStreet}, ${meta.shippingCap || '20121'} ${meta.shippingCity || dbR.client_city || 'Milano'} (${meta.shippingProv || 'MI'})` : (dbR.client_city ? `${dbR.client_city}` : 'Via Roma 10, 20121 Milano (MI)')),
         fileName: dbR.file_name || 'modello.stl',
         maker: (isAcc || isCompletedReq) ? (dbR.maker_name || meta.makerName || 'Maker Certificato') : null,
         makerEmail: (isAcc || isCompletedReq) ? (meta.makerEmail || '') : '',
@@ -11464,7 +11464,7 @@
                 shippingCity: activeOrderReq.shippingCity || 'Milano',
                 shippingCap: activeOrderReq.shippingCap || '20121',
                 shippingProv: activeOrderReq.shippingProv || 'MI',
-                shippingFull: activeOrderReq.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+                shippingFull: activeOrderReq.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
                 isAccepted: true,
                 isShipped: orderIsShipped,
                 isDelivered: false,
@@ -11794,7 +11794,7 @@
               shippingCity: rfp.shippingCity || 'Milano',
               shippingCap: rfp.shippingCap || '20121',
               shippingProv: rfp.shippingProv || 'MI',
-              shippingFull: rfp.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+              shippingFull: rfp.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
               isAccepted: true,
               escrowPaid: true,
               paymentStatus: 'paid_in_escrow',
@@ -14941,7 +14941,7 @@
             badge: "FASE 3/5",
             title: "Trattativa 1-on-1 Maker Kowalski",
             status: "OFFICINA ACCREDITATA",
-            buyerName: "Matteo (Cliente)",
+            buyerName: "Mario Rossi (Cliente)",
             buyerMsg: '"Salve, confermo l\'ordine dell\'ingranaggio a €48. È indispensabile rispettare la tolleranza stretta ±0.05 mm sul foro centrale da 12mm per montaggio cuscinetto."',
             makerName: "Officina Meccanica Kowalski (Maker)",
             makerMsg: '"Accettato! Macchina Bambu Lab X1-Carbon impostata su PETG Tecnico con layer 0.16mm. Eseguiremo il collaudo con calibro centesimale Mitutoyo prima della spedizione 48h."',
@@ -15809,7 +15809,7 @@
             badge: "STAGE 3/5",
             title: "1-on-1 Deal Maker Kowalski",
             status: "VERIFIED WORKSHOP",
-            buyerName: "Matteo (Client)",
+            buyerName: "Alex Rivera (Client)",
             buyerMsg: '"Hello, I confirm the gear order for €48. It is essential to respect the tight ±0.05 mm tolerance on the 12mm central bore for bearing fit."',
             makerName: "Kowalski Precision Workshop (Maker)",
             makerMsg: '"Accepted! Bambu Lab X1-Carbon set for Technical PETG with 0.16mm layers. We will perform digital caliper QC before 48h dispatch."',
@@ -16671,7 +16671,7 @@
             badge: "FASE 3/5",
             title: "Trato 1-a-1 Creador Kowalski",
             status: "TALLER ACREDITADO",
-            buyerName: "Matteo (Cliente)",
+            buyerName: "Mario Rossi (Cliente)",
             buyerMsg: '"Hola, confirmo el pedido del engranaje por 48€. Es indispensable respetar la tolerancia estricta de ±0.05 mm en el orificio central de 12mm para el rodamiento."',
             makerName: "Taller Mecánico Kowalski (Creador)",
             makerMsg: '"¡Aceptado! Máquina Bambu Lab X1-Carbon configurada en PETG Técnico con capa de 0.16mm. Realizaremos el control con calibre digital Mitutoyo antes del envío en 48h."',
@@ -17969,9 +17969,9 @@ END-ISO-10303-21;`;
       if (dealInput) dealInput.placeholder = isEnLang ? 'Type a message or paste a screenshot with Ctrl+V...' : isEsLang ? 'Escribe un mensaje o pega una captura con Ctrl+V...' : 'Scrivi un messaggio o incolla uno screenshot con Ctrl+V...';
 
       const streetInp = document.getElementById('showcaseShipStreet');
-      if (streetInp) streetInp.placeholder = isEnLang ? 'e.g. 12 Oxford Street' : isEsLang ? 'ej. Calle Mayor 12' : 'es. Via Alessandro Manzoni 12';
+      if (streetInp) streetInp.placeholder = isEnLang ? 'e.g. 10 Oak Street' : isEsLang ? 'ej. Calle Mayor 10' : 'es. Via Roma 10';
       const notesInp = document.getElementById('showcaseShipNotes');
-      if (notesInp) notesInp.placeholder = isEnLang ? 'e.g. Floor 2, intercom Maggi' : isEsLang ? 'ej. Segundo piso, timbre Maggi' : 'es. Citofono Maggi, scala B secondo piano';
+      if (notesInp) notesInp.placeholder = isEnLang ? 'e.g. Floor 2, intercom Rivera' : isEsLang ? 'ej. Segundo piso, timbre Bianchi' : 'es. Citofono Rossi, scala B secondo piano';
 
       // Update dynamic price labels
       document.querySelectorAll('.lblEstimatedPrice').forEach(el => {
@@ -20966,7 +20966,7 @@ END-ISO-10303-21;`;
       }
       const shipStreet = document.getElementById('showcaseShipStreet');
       if (shipStreet) {
-        shipStreet.placeholder = isEn ? 'e.g. 12 High Street, Suite 4' : isEs ? 'ej. Calle Mayor 12, Piso 2' : 'es. Via Alessandro Manzoni 12';
+        shipStreet.placeholder = isEn ? 'e.g. 10 Oak Street, Suite 4' : isEs ? 'ej. Calle Mayor 10, Piso 2' : 'es. Via Roma 10';
       }
       const shipCity = document.getElementById('showcaseShipCity');
       if (shipCity) {
@@ -20974,7 +20974,7 @@ END-ISO-10303-21;`;
       }
       const shipNotes = document.getElementById('showcaseShipNotes');
       if (shipNotes) {
-        shipNotes.placeholder = isEn ? 'e.g. Doorbell Maggi, 2nd floor, leave with concierge' : isEs ? 'ej. Timbre Maggi, 2º piso, dejar en conserjería' : 'es. Citofono Maggi, scala B secondo piano';
+        shipNotes.placeholder = isEn ? 'e.g. Doorbell Rivera, 2nd floor, leave with concierge' : isEs ? 'ej. Timbre Bianchi, 2º piso, dejar en conserjería' : 'es. Citofono Rossi, scala B secondo piano';
       }
     }
 
@@ -22799,7 +22799,7 @@ END-ISO-10303-21;`;
         timestamp: new Date().toISOString(),
         recipient: {
           name: data.clientName || 'Cliente',
-          email: data.clientEmail || 'cliente@printforge.dev'
+          email: data.clientEmail || 'mario.rossi@esempio.it'
         },
         order: {
           id: data.requestId || data.id || 'PF-ORD-1',
@@ -23909,7 +23909,7 @@ END-ISO-10303-21;`;
         shippingCity: req.shippingCity || 'Milano',
         shippingCap: req.shippingCap || '20121',
         shippingProv: req.shippingProv || 'MI',
-        shippingFull: req.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+        shippingFull: req.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
         isAccepted: true,
         escrowPaid: Boolean(req.escrowPaid === true),
         paymentStatus: req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout'
@@ -25531,7 +25531,7 @@ const warnBox = document.getElementById('budgetWarningBox');
     function editEscrowShippingAddress() {
       const order = AppState.activeEscrowOrder;
       if (!order) return;
-      const currentAddr = order.shippingFull || (order.shippingStreet ? `${order.shippingStreet}, ${order.shippingCity}` : 'Via Dante 18, 20121 Milano (MI)');
+      const currentAddr = order.shippingFull || (order.shippingStreet ? `${order.shippingStreet}, ${order.shippingCity}` : 'Via Roma 10, 20121 Milano (MI)');
       const newAddress = prompt('Inserisci l\'indirizzo di consegna completo per il corriere (Via, Civico, CAP, Città, Provincia):', currentAddr);
       if (newAddress && newAddress.trim() !== '') {
         order.shippingFull = newAddress.trim();
@@ -27281,7 +27281,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           shippingCity: activeReq.shippingCity || 'Milano',
           shippingCap: activeReq.shippingCap || '20121',
           shippingProv: activeReq.shippingProv || 'MI',
-          shippingFull: activeReq.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+          shippingFull: activeReq.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
           isAccepted: true,
           isShipped: AppState.isShipped,
           isDelivered: AppState.isDelivered,
@@ -30830,7 +30830,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           shippingCity: req.shippingCity || 'Milano',
           shippingCap: req.shippingCap || '20121',
           shippingProv: req.shippingProv || 'MI',
-          shippingFull: req.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+          shippingFull: req.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
           isAccepted: Boolean(req.isAccepted),
           escrowPaid: Boolean(req.escrowPaid),
           paymentStatus: req.paymentStatus || (req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout')
@@ -30864,7 +30864,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           shippingCity: req.shippingCity || 'Milano',
           shippingCap: req.shippingCap || '20121',
           shippingProv: req.shippingProv || 'MI',
-          shippingFull: req.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+          shippingFull: req.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
           isAccepted: Boolean(req.isAccepted),
           escrowPaid: Boolean(req.escrowPaid),
           paymentStatus: req.paymentStatus || (req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout')
@@ -38106,7 +38106,7 @@ function renderDealChat(rfpId) {
           if (storedEmails) {
             let list = JSON.parse(storedEmails);
             if (Array.isArray(list)) {
-              list = list.filter(e => e && e.to !== 'matteo@printforge.dev' && e.to !== 'maker@printforge.dev' && e.to !== 'cliente@printforge.dev' && !String(e.to).includes('printforge.dev'));
+              list = list.filter(e => e && e.to !== 'mario.rossi@esempio.it' && e.to !== 'maker@printforge.example' && !String(e.to).includes('printforge.dev'));
               localStorage.setItem(scopedEmailKey, JSON.stringify(list));
               if (typeof AppState !== 'undefined') AppState.sentEmails = list;
             }
@@ -38446,7 +38446,7 @@ function renderDealChat(rfpId) {
                   shippingCity: paidReq.shippingCity || 'Milano',
                   shippingCap: paidReq.shippingCap || '20121',
                   shippingProv: paidReq.shippingProv || 'MI',
-                  shippingFull: paidReq.shippingFull || 'Via Dante 18, 20121 Milano (MI)',
+                  shippingFull: paidReq.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
                   isAccepted: true,
                   escrowPaid: true,
                   paymentStatus: 'paid_in_escrow'

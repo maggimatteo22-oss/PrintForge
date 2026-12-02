@@ -13,7 +13,7 @@ const execAsync = promisify(exec);
  * Questa route si interfaccia ESCLUSIVAMENTE con la skill "cad" (earthtojake/text-to-cad)
  * basata su Python + build123d e cadgen, nel rispetto del contratto dei decoratori
  * @stl, @step e @glb descritti nella documentazione ufficiale della skill:
- * C:\Users\matteo maggi\text-to-cad\skills\cad\SKILL.md
+ * <workspace>/skills/cad/SKILL.md
  */
 
 interface CadGenerationRequest {
