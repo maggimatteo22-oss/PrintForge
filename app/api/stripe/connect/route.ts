@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe/stripeClient';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import {
+  authenticateSupabaseRequest,
+  createUserScopedSupabaseClient,
+} from '@/lib/supabase/serverAuth';
+import {
   isValidLiveStripeAccountId,
   parseBroadcastNotes,
   persistCreatorStripeConnectState,
@@ -53,31 +57,18 @@ function splitFirstLastName(fullName: string, email: string): { first_name: stri
   };
 }
 
-async function authenticateCaller(req: NextRequest, fallbackToken?: unknown) {
-  const authHeader = req.headers.get('authorization') || '';
-  const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
-    ? authHeader.slice(7).trim()
-    : typeof fallbackToken === 'string'
-    ? fallbackToken.trim()
-    : '';
-
-  if (!bearerToken) {
-    return { user: null, error: 'Autenticazione richiesta per collegare o verificare il conto bancario.' };
-  }
-
-  const { data, error } = await supabaseAdmin.auth.getUser(bearerToken);
-  if (error || !data?.user || !data.user.email) {
-    return { user: null, error: 'Sessione non valida o scaduta. Rieffettua il login.' };
-  }
-
-  return { user: data.user, error: null };
-}
-
-async function loadExistingCreatorContext(userId: string, email: string) {
+async function loadExistingCreatorContext(userId: string, email: string, userToken?: string | null) {
   const cleanEmail = email.toLowerCase().trim();
+  const hasServiceKey = Boolean(
+    process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      !process.env.SUPABASE_SERVICE_ROLE_KEY.includes('placeholder-service-key')
+  );
+  const db = hasServiceKey
+    ? supabaseAdmin
+    : createUserScopedSupabaseClient(userToken) || supabaseAdmin;
   let profileRow: any = null;
   try {
-    const { data } = await supabaseAdmin
+    const { data } = await db
       .from('profiles')
       .select('id, full_name, email, stripe_account_id, payout_verified, stripe_payouts_enabled, stripe_charges_enabled, stripe_details_submitted')
       .eq('id', userId)
@@ -86,7 +77,7 @@ async function loadExistingCreatorContext(userId: string, email: string) {
   } catch {
     // profiles table may not exist or lack columns yet
     try {
-      const { data } = await supabaseAdmin
+      const { data } = await db
         .from('profiles')
         .select('id, full_name, email, stripe_account_id')
         .eq('id', userId)
@@ -98,7 +89,7 @@ async function loadExistingCreatorContext(userId: string, email: string) {
   }
 
   const profileId = toProfileRowId(cleanEmail);
-  const { data: userProf } = await supabaseAdmin
+  const { data: userProf } = await db
     .from('broadcast_requests')
     .select('notes')
     .eq('id', profileId)
@@ -122,13 +113,23 @@ async function loadExistingCreatorContext(userId: string, email: string) {
  */
 export async function GET(req: NextRequest) {
   try {
-    const { user, error: authError } = await authenticateCaller(req);
-    if (!user || authError) {
-      return NextResponse.json({ error: authError }, { status: 401 });
+    const authRes = await authenticateSupabaseRequest(req, {
+      missingTokenMessage: 'Autenticazione richiesta per verificare lo stato Stripe Connect.',
+    });
+    if (!authRes.user || authRes.error) {
+      return NextResponse.json(
+        { error: authRes.error, code: authRes.code },
+        { status: authRes.status }
+      );
     }
 
+    const user = authRes.user;
     const email = user.email!.toLowerCase().trim();
-    const { existingAccountId, existingMeta } = await loadExistingCreatorContext(user.id, email);
+    const { existingAccountId, existingMeta } = await loadExistingCreatorContext(
+      user.id,
+      email,
+      authRes.accessToken
+    );
     const requestedAcct = req.nextUrl.searchParams.get('account_id');
     const accountId =
       requestedAcct && isValidLiveStripeAccountId(requestedAcct)
@@ -161,6 +162,7 @@ export async function GET(req: NextRequest) {
       stripeAccountId: account.id,
       userId: user.id,
       email,
+      userAccessToken: authRes.accessToken,
       summary,
     });
 
@@ -197,15 +199,23 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { user, error: authError } = await authenticateCaller(req, body?.accessToken);
-    if (!user || authError) {
-      return NextResponse.json({ error: authError }, { status: 401 });
+    const authRes = await authenticateSupabaseRequest(req, {
+      fallbackToken: body?.accessToken,
+      missingTokenMessage: 'Autenticazione richiesta per collegare o verificare il conto bancario.',
+    });
+    if (!authRes.user || authRes.error) {
+      return NextResponse.json(
+        { error: authRes.error, code: authRes.code },
+        { status: authRes.status }
+      );
     }
 
+    const user = authRes.user;
     const email = user.email!.toLowerCase().trim();
     const { profileRow, existingMeta, existingAccountId } = await loadExistingCreatorContext(
       user.id,
-      email
+      email,
+      authRes.accessToken
     );
 
     const action = String(body?.action || 'onboarding_link').trim();
@@ -318,10 +328,11 @@ export async function POST(req: NextRequest) {
 
     const summary = summarizeStripeConnectAccount(stripeAccount);
 
-    await persistCreatorStripeConnectState({
+    const persistRes = await persistCreatorStripeConnectState({
       stripeAccountId: accountId,
       userId: user.id,
       email,
+      userAccessToken: authRes.accessToken,
       summary,
       accountHolder: holderResult.normalizedHolder,
       ibanNormalized: ibanResult.normalized,
@@ -330,6 +341,15 @@ export async function POST(req: NextRequest) {
       ibanCountry: ibanResult.country,
       taxId: taxIdInput,
     });
+    if (persistRes.dbError) {
+      return NextResponse.json(
+        {
+          error: `Errore salvataggio coordinate su Supabase: ${persistRes.dbError}`,
+          code: 'database_error',
+        },
+        { status: 500 }
+      );
+    }
 
     // Step 4: Generate official Stripe-hosted onboarding / verification link
     const origin = resolveOrigin(req, body?.returnOrigin);

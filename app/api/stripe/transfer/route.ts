@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe/stripeClient';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { authenticateSupabaseRequest } from '@/lib/supabase/serverAuth';
 import {
   findMakerStripeAccount,
   isUuid,
@@ -34,25 +35,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Authenticate caller via Supabase Bearer JWT
-    const authHeader = req.headers.get('authorization') || '';
-    const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
-      ? authHeader.slice(7).trim()
-      : String(body?.accessToken || '').trim();
-
-    if (!bearerToken) {
+    // 1. Authenticate caller via Supabase Bearer JWT / SSR cookie
+    const authRes = await authenticateSupabaseRequest(req, {
+      fallbackToken: body?.accessToken,
+      missingTokenMessage: 'Autenticazione richiesta per autorizzare il rilascio fondi Escrow.',
+    });
+    const authUser = authRes.user;
+    if (!authUser || authRes.error) {
       return NextResponse.json(
-        { error: 'Autenticazione richiesta per autorizzare il rilascio fondi Escrow.' },
-        { status: 401 }
-      );
-    }
-
-    const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(bearerToken);
-    const authUser = authData?.user;
-    if (authErr || !authUser || !authUser.email) {
-      return NextResponse.json(
-        { error: 'Sessione non valida o scaduta.' },
-        { status: 401 }
+        { error: authRes.error, code: authRes.code },
+        { status: authRes.status }
       );
     }
 

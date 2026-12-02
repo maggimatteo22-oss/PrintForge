@@ -1,5 +1,6 @@
 import type Stripe from 'stripe';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { createUserScopedSupabaseClient } from '@/lib/supabase/serverAuth';
 import { stripe } from '@/lib/stripe/stripeClient';
 
 export function isUuid(value: string | null | undefined): boolean {
@@ -198,6 +199,7 @@ export async function persistCreatorStripeConnectState(params: {
   stripeAccountId: string;
   userId?: string | null;
   email?: string | null;
+  userAccessToken?: string | null;
   summary: CreatorStripeConnectSummary;
   accountHolder?: string | null;
   ibanNormalized?: string | null;
@@ -205,16 +207,23 @@ export async function persistCreatorStripeConnectState(params: {
   ibanMasked?: string | null;
   ibanCountry?: string | null;
   taxId?: string | null;
-}): Promise<{ resolvedEmail: string | null; resolvedUserId: string | null }> {
+}): Promise<{ resolvedEmail: string | null; resolvedUserId: string | null; dbError?: string | null }> {
   const cleanAccountId = params.stripeAccountId.trim();
   let resolvedEmail = isValidEmail(params.email) ? params.email!.toLowerCase().trim() : null;
   let resolvedUserId = isUuid(params.userId) ? params.userId!.trim() : null;
+  const scopedClient = createUserScopedSupabaseClient(params.userAccessToken);
+  const serviceKeyConfigured = Boolean(
+    process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      !process.env.SUPABASE_SERVICE_ROLE_KEY.includes('placeholder-service-key')
+  );
+  const dbClient = serviceKeyConfigured ? supabaseAdmin : scopedClient || supabaseAdmin;
+  let dbWriteErrors: string[] = [];
 
   // 1. Resolve matching profile record by userId / stripeAccountId / email
   try {
     let profRow: any = null;
     if (resolvedUserId) {
-      const { data } = await supabaseAdmin
+      const { data } = await dbClient
         .from('profiles')
         .select('id, email, full_name, stripe_account_id')
         .eq('id', resolvedUserId)
@@ -222,7 +231,7 @@ export async function persistCreatorStripeConnectState(params: {
       profRow = data;
     }
     if (!profRow) {
-      const { data } = await supabaseAdmin
+      const { data } = await dbClient
         .from('profiles')
         .select('id, email, full_name, stripe_account_id')
         .eq('stripe_account_id', cleanAccountId)
@@ -230,7 +239,7 @@ export async function persistCreatorStripeConnectState(params: {
       profRow = data;
     }
     if (!profRow && resolvedEmail) {
-      const { data } = await supabaseAdmin
+      const { data } = await dbClient
         .from('profiles')
         .select('id, email, full_name, stripe_account_id')
         .ilike('email', resolvedEmail)
@@ -261,29 +270,70 @@ export async function persistCreatorStripeConnectState(params: {
       ...(params.summary.payoutVerified ? { stripe_verified_at: new Date().toISOString() } : {}),
     };
 
-    const targetCol = resolvedUserId ? 'id' : resolvedEmail ? 'email' : null;
-    const targetVal = resolvedUserId || resolvedEmail;
-    if (targetCol && targetVal) {
-      const { error: extErr } = await supabaseAdmin
-        .from('profiles')
-        .update(extendedProfileUpdate)
-        .eq(targetCol, targetVal);
-      if (extErr) {
-        await supabaseAdmin
+    const runProfilesWrite = async (client: any) => {
+      if (profRow) {
+        const targetCol = resolvedUserId ? 'id' : resolvedEmail ? 'email' : null;
+        const targetVal = resolvedUserId || resolvedEmail;
+        if (!targetCol || !targetVal) return null;
+        const { error: extErr } = await client
           .from('profiles')
-          .update(baseProfileUpdate)
+          .update(extendedProfileUpdate)
           .eq(targetCol, targetVal);
+        if (extErr) {
+          const { error: baseErr } = await client
+            .from('profiles')
+            .update(baseProfileUpdate)
+            .eq(targetCol, targetVal);
+          return baseErr || null;
+        }
+        return null;
       }
+      if (resolvedUserId && resolvedEmail) {
+        const upsertPayload = {
+          id: resolvedUserId,
+          email: resolvedEmail,
+          full_name: params.accountHolder || resolvedEmail.split('@')[0],
+          role: 'maker',
+          ...extendedProfileUpdate,
+        };
+        const { error: upExtErr } = await client
+          .from('profiles')
+          .upsert(upsertPayload, { onConflict: 'id' });
+        if (upExtErr) {
+          const { error: upBaseErr } = await client
+            .from('profiles')
+            .upsert(
+              {
+                id: resolvedUserId,
+                email: resolvedEmail,
+                full_name: params.accountHolder || resolvedEmail.split('@')[0],
+                role: 'maker',
+                ...baseProfileUpdate,
+              },
+              { onConflict: 'id' }
+            );
+          return upBaseErr || null;
+        }
+      }
+      return null;
+    };
+
+    let profWriteErr = await runProfilesWrite(dbClient);
+    if (profWriteErr && scopedClient && dbClient !== scopedClient) {
+      profWriteErr = await runProfilesWrite(scopedClient);
     }
-  } catch {
-    // profiles table may not exist or match in legacy setups
+    if (profWriteErr?.message) {
+      dbWriteErrors.push(`profiles: ${profWriteErr.message}`);
+    }
+  } catch (err: any) {
+    if (err?.message) dbWriteErrors.push(`profiles: ${err.message}`);
   }
 
   // 2. Sync canonical USER-PROFILE-* row inside broadcast_requests
   let profileRow: any = null;
   if (resolvedEmail) {
     const profileId = toProfileRowId(resolvedEmail);
-    const { data } = await supabaseAdmin
+    const { data } = await dbClient
       .from('broadcast_requests')
       .select('*')
       .eq('id', profileId)
@@ -292,7 +342,7 @@ export async function persistCreatorStripeConnectState(params: {
   }
 
   if (!profileRow) {
-    const { data: candidates } = await supabaseAdmin
+    const { data: candidates } = await dbClient
       .from('broadcast_requests')
       .select('*')
       .like('id', 'USER-PROFILE-%')
@@ -313,13 +363,13 @@ export async function persistCreatorStripeConnectState(params: {
     }
   }
 
-  if (profileRow) {
-    const existingMeta = parseBroadcastNotes(profileRow.notes).meta;
-    if (!resolvedEmail && isValidEmail(existingMeta.email || profileRow.client_email)) {
-      resolvedEmail = String(existingMeta.email || profileRow.client_email).toLowerCase().trim();
+  if (profileRow || resolvedEmail) {
+    const existingMeta = profileRow ? parseBroadcastNotes(profileRow.notes).meta : {};
+    if (!resolvedEmail && isValidEmail(existingMeta.email || profileRow?.client_email)) {
+      resolvedEmail = String(existingMeta.email || profileRow?.client_email).toLowerCase().trim();
     }
-    if (!resolvedUserId && isUuid(existingMeta.id || profileRow.client_id)) {
-      resolvedUserId = String(existingMeta.id || profileRow.client_id).trim();
+    if (!resolvedUserId && isUuid(existingMeta.id || profileRow?.client_id)) {
+      resolvedUserId = String(existingMeta.id || profileRow?.client_id).trim();
     }
 
     const existingPayout = existingMeta.payoutConfig || {};
@@ -346,8 +396,17 @@ export async function persistCreatorStripeConnectState(params: {
       ...(params.summary.payoutVerified ? { verifiedAt: new Date().toISOString() } : {}),
     };
 
+    const resolvedName =
+      existingMeta.name ||
+      params.accountHolder ||
+      (resolvedEmail ? resolvedEmail.split('@')[0] : 'Creator');
+
     const mergedMeta: Record<string, any> = {
       ...existingMeta,
+      ...(resolvedUserId ? { id: resolvedUserId, userId: resolvedUserId } : {}),
+      ...(resolvedEmail ? { email: resolvedEmail } : {}),
+      name: resolvedName,
+      role: existingMeta.role || 'creator',
       stripeAccountId: cleanAccountId,
       stripeConnected: params.summary.payoutVerified,
       payoutVerified: params.summary.payoutVerified,
@@ -361,16 +420,68 @@ export async function persistCreatorStripeConnectState(params: {
     };
     delete mergedMeta.password;
 
-    await supabaseAdmin
-      .from('broadcast_requests')
-      .update({ notes: JSON.stringify(mergedMeta) })
-      .eq('id', profileRow.id);
+    const targetRowId = profileRow?.id || toProfileRowId(resolvedEmail!);
+    let brErr: any = null;
+    if (profileRow) {
+      ({ error: brErr } = await dbClient
+        .from('broadcast_requests')
+        .update({
+          notes: JSON.stringify(mergedMeta),
+          ...(resolvedUserId && !profileRow.client_id ? { client_id: resolvedUserId } : {}),
+        })
+        .eq('id', targetRowId));
+    } else if (resolvedEmail) {
+      const insertBase: Record<string, any> = {
+        id: targetRowId,
+        title: 'PF Profile: ' + resolvedName,
+        client_name: resolvedName,
+        client_email: resolvedEmail,
+        status: 'SYSTEM_USER_PROFILE',
+        maker_name: resolvedName,
+        notes: JSON.stringify(mergedMeta),
+      };
+      const withIsolation = {
+        ...insertBase,
+        request_id: targetRowId,
+        ...(resolvedUserId ? { client_id: resolvedUserId } : {}),
+      };
+      ({ error: brErr } = await dbClient
+        .from('broadcast_requests')
+        .upsert(withIsolation, { onConflict: 'id' }));
+      if (brErr) {
+        ({ error: brErr } = await dbClient
+          .from('broadcast_requests')
+          .upsert(insertBase, { onConflict: 'id' }));
+      }
+    }
+
+    if (brErr && scopedClient && dbClient !== scopedClient) {
+      ({ error: brErr } = await scopedClient
+        .from('broadcast_requests')
+        .upsert(
+          {
+            id: targetRowId,
+            request_id: targetRowId,
+            ...(resolvedUserId ? { client_id: resolvedUserId } : {}),
+            title: 'PF Profile: ' + resolvedName,
+            client_name: resolvedName,
+            client_email: resolvedEmail || '',
+            status: 'SYSTEM_USER_PROFILE',
+            maker_name: resolvedName,
+            notes: JSON.stringify(mergedMeta),
+          },
+          { onConflict: 'id' }
+        ));
+    }
+    if (brErr?.message) {
+      dbWriteErrors.push(`broadcast_requests: ${brErr.message}`);
+    }
 
     // 3. Broadcast Realtime notification so open browser/mobile clients refresh badges live
     try {
       const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim().replace(/\/+$/, '');
       const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-      if (supabaseUrl && serviceKey && resolvedEmail) {
+      if (supabaseUrl && serviceKey && !serviceKey.includes('placeholder-service-key') && resolvedEmail) {
         await fetch(`${supabaseUrl}/realtime/v1/api/broadcast`, {
           method: 'POST',
           headers: {
@@ -407,7 +518,11 @@ export async function persistCreatorStripeConnectState(params: {
     }
   }
 
-  return { resolvedEmail, resolvedUserId };
+  return {
+    resolvedEmail,
+    resolvedUserId,
+    dbError: dbWriteErrors.length > 0 ? dbWriteErrors.join(' | ') : null,
+  };
 }
 
 export async function findMakerStripeAccount(params: {

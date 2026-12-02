@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { authenticateSupabaseRequest } from '@/lib/supabase/serverAuth';
 import {
   isValidEmail,
   isValidLiveStripeAccountId,
@@ -409,19 +410,16 @@ export async function POST(req: NextRequest) {
     }
 
     if (mode === 'sync_role' || mode === 'profile_lookup') {
-      const authHeader = req.headers.get('authorization') || '';
-      const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
-        ? authHeader.slice(7).trim()
-        : String(body?.accessToken || '').trim();
-
-      if (!bearerToken) {
-        return NextResponse.json({ error: 'Token sessione mancante.' }, { status: 401 });
-      }
-
-      const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(bearerToken);
-      const authUser = authData?.user;
-      if (authErr || !authUser || !authUser.email) {
-        return NextResponse.json({ error: 'Sessione non valida o scaduta.' }, { status: 401 });
+      const authRes = await authenticateSupabaseRequest(req, {
+        fallbackToken: body?.accessToken,
+        missingTokenMessage: 'Token sessione mancante.',
+      });
+      const authUser = authRes.user;
+      if (!authUser || authRes.error) {
+        return NextResponse.json(
+          { error: authRes.error, code: authRes.code },
+          { status: authRes.status }
+        );
       }
 
       const email = authUser.email.toLowerCase().trim();
@@ -552,14 +550,18 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      await supabaseAdmin.auth.admin.updateUserById(authUser.id, {
-        user_metadata: {
-          ...(authUser.user_metadata || {}),
-          role,
-          full_name: name,
-          name,
-        },
-      });
+      try {
+        await supabaseAdmin.auth.admin.updateUserById(authUser.id, {
+          user_metadata: {
+            ...(authUser.user_metadata || {}),
+            role,
+            full_name: name,
+            name,
+          },
+        });
+      } catch {
+        // Non-blocking if admin key is unavailable on edge/host; client also calls updateUser
+      }
 
       await upsertUserRoleBestEffort({
         userId: authUser.id,

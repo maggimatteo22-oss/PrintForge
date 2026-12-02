@@ -9535,34 +9535,117 @@
     }
     window.removePaidEscrowId = removePaidEscrowId;
 
-    async function getSupabaseAuthContext() {
+    function ensureSupabaseClientInitialized() {
       const creds = (typeof getSupabaseCredentials === 'function')
         ? getSupabaseCredentials()
         : { url: 'https://oxvfrbpmelcpryksfcpz.supabase.co', key: '' };
-      if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.getSession === 'function') {
+      if ((!supabaseClient || !supabaseClient.auth) && typeof window.supabase !== 'undefined' && creds.url && creds.key) {
         try {
-          const { data } = await supabaseClient.auth.getSession();
-          const sess = data && data.session ? data.session : null;
+          supabaseClient = window.supabase.createClient(creds.url, creds.key, {
+            auth: {
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: true
+            }
+          });
+        } catch (initErr) {}
+      }
+      return supabaseClient;
+    }
+    window.ensureSupabaseClientInitialized = ensureSupabaseClientInitialized;
+
+    async function getSupabaseAuthContext(options = {}) {
+      const opts = options || {};
+      const creds = (typeof getSupabaseCredentials === 'function')
+        ? getSupabaseCredentials()
+        : { url: 'https://oxvfrbpmelcpryksfcpz.supabase.co', key: '' };
+      ensureSupabaseClientInitialized();
+
+      if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.getSession === 'function') {
+        let lastAuthError = null;
+        try {
+          const sessRes = await supabaseClient.auth.getSession();
+          if (sessRes && sessRes.error) lastAuthError = sessRes.error;
+          let sess = sessRes && sessRes.data && sessRes.data.session ? sessRes.data.session : null;
+
+          const expiresAtMs = sess && sess.expires_at ? Number(sess.expires_at) * 1000 : 0;
+          const isNearOrExpired = Boolean(sess && (!expiresAtMs || (expiresAtMs - Date.now()) < 120000));
+          const hasLoggedInHint = Boolean(typeof AppState !== 'undefined' && AppState.user && AppState.user.isLoggedIn);
+          const shouldRefresh = Boolean(
+            opts.forceRefresh ||
+            isNearOrExpired ||
+            ((!sess || !sess.access_token) && (opts.ensureFresh || hasLoggedInHint))
+          );
+
+          if (shouldRefresh && typeof supabaseClient.auth.refreshSession === 'function') {
+            try {
+              const refRes = await supabaseClient.auth.refreshSession();
+              if (refRes && !refRes.error && refRes.data && refRes.data.session && refRes.data.session.access_token) {
+                sess = refRes.data.session;
+                lastAuthError = null;
+              } else if (refRes && refRes.error && !sess) {
+                lastAuthError = refRes.error;
+              }
+            } catch (refErr) {
+              if (!sess) lastAuthError = refErr;
+            }
+          }
+
+          if (opts.verifyUser && sess && sess.access_token && typeof supabaseClient.auth.getUser === 'function') {
+            try {
+              const userCheck = await supabaseClient.auth.getUser(sess.access_token);
+              if (userCheck && userCheck.error) {
+                const retryRef = typeof supabaseClient.auth.refreshSession === 'function'
+                  ? await supabaseClient.auth.refreshSession().catch(() => null)
+                  : null;
+                if (retryRef && !retryRef.error && retryRef.data && retryRef.data.session && retryRef.data.session.access_token) {
+                  sess = retryRef.data.session;
+                } else {
+                  lastAuthError = userCheck.error;
+                  sess = null;
+                }
+              }
+            } catch (verifyErr) {}
+          }
+
           if (sess && sess.access_token && sess.user) {
             try {
               if (supabaseClient.realtime && typeof supabaseClient.realtime.setAuth === 'function') {
                 supabaseClient.realtime.setAuth(sess.access_token);
               }
             } catch (rtErr) {}
+            const uid = sess.user.id || null;
             return {
               accessToken: sess.access_token,
-              authUid: sess.user.id || null,
+              authUid: uid,
+              userId: uid,
               email: sess.user.email ? sess.user.email.toLowerCase().trim() : null,
-              isAuthenticated: true
+              expiresAt: sess.expires_at || null,
+              isAuthenticated: true,
+              authError: null
             };
           }
-        } catch (e) {}
+        } catch (e) {
+          lastAuthError = e;
+        }
+        return {
+          accessToken: creds.key || '',
+          authUid: null,
+          userId: null,
+          email: null,
+          expiresAt: null,
+          isAuthenticated: false,
+          authError: lastAuthError ? (lastAuthError.message || String(lastAuthError)) : null
+        };
       }
       return {
         accessToken: creds.key || '',
         authUid: null,
+        userId: null,
         email: null,
-        isAuthenticated: false
+        expiresAt: null,
+        isAuthenticated: false,
+        authError: null
       };
     }
     window.getSupabaseAuthContext = getSupabaseAuthContext;
@@ -9815,7 +9898,13 @@
       function connectSdkClient() {
         if (typeof window.supabase !== 'undefined' && hasValidUrl && hasValidKey) {
           try {
-            supabaseClient = window.supabase.createClient(creds.url, creds.key);
+            supabaseClient = window.supabase.createClient(creds.url, creds.key, {
+              auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
+              }
+            });
             console.log('⚡ [PrintForge Cloud] Connesso a Supabase SDK:', creds.url);
             isSupabaseConnected = true;
             updateCloudSyncStatusBadge(true);
@@ -10037,26 +10126,57 @@
       try {
         const cleanEmail = userObj.email.toLowerCase().trim();
         const cleanId = 'USER-PROFILE-' + cleanEmail.replace(/[^a-z0-9]/g, '_');
-        const authCtx = await getSupabaseAuthContext();
-        const resolvedUid = isUuidString(userObj.id) ? userObj.id : (isUuidString(userObj.userId) ? userObj.userId : authCtx.authUid);
+        let authCtx = await getSupabaseAuthContext({ ensureFresh: true });
+        const resolvedUid = isUuidString(authCtx.authUid)
+          ? authCtx.authUid
+          : (isUuidString(userObj.id) ? userObj.id : (isUuidString(userObj.userId) ? userObj.userId : null));
 
         if (authCtx.isAuthenticated && authCtx.accessToken) {
           try {
-            await fetch('/api/auth/supabase-session', {
+            const payloadBody = JSON.stringify({
+              mode: 'sync_role',
+              role: userObj.role || 'client',
+              name: userObj.name || '',
+              creatorData: userObj.creatorData || null,
+              payoutConfig: userObj.payoutConfig || null
+            });
+            let syncRes = await fetch('/api/auth/supabase-session', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
                 'Authorization': 'Bearer ' + authCtx.accessToken
               },
-              body: JSON.stringify({
-                mode: 'sync_role',
-                role: userObj.role || 'client',
-                name: userObj.name || '',
-                creatorData: userObj.creatorData || null,
-                payoutConfig: userObj.payoutConfig || null
-              })
+              credentials: 'same-origin',
+              body: payloadBody
             });
+            if (syncRes.status === 401) {
+              const refreshedCtx = await getSupabaseAuthContext({ forceRefresh: true });
+              if (refreshedCtx.isAuthenticated && refreshedCtx.accessToken) {
+                authCtx = refreshedCtx;
+                syncRes = await fetch('/api/auth/supabase-session', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + refreshedCtx.accessToken
+                  },
+                  credentials: 'same-origin',
+                  body: payloadBody
+                });
+              }
+            }
           } catch (apiErr) {}
+
+          if (resolvedUid && isUuidString(resolvedUid) && supabaseClient && typeof supabaseClient.from === 'function') {
+            try {
+              await supabaseClient.from('profiles').upsert({
+                id: resolvedUid,
+                email: cleanEmail,
+                full_name: userObj.name || cleanEmail.split('@')[0],
+                role: (userObj.role === 'creator' || userObj.role === 'maker') ? 'maker' : 'client',
+                updated_at: new Date().toISOString()
+              }, { onConflict: 'id' });
+            } catch (profUpErr) {}
+          }
         }
 
         const profilePayload = {
@@ -12718,7 +12838,13 @@
         if (!inserted && typeof window.supabase !== 'undefined') {
           try {
             if (!supabaseClient || typeof supabaseClient.from !== 'function') {
-              supabaseClient = window.supabase.createClient(creds.url, creds.key);
+              supabaseClient = window.supabase.createClient(creds.url, creds.key, {
+              auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
+              }
+            });
             }
             let { error } = await supabaseClient.from('broadcast_requests').insert([strictPayload]);
             if (error && (String(error.code || '') === 'PGRST204' || String(error.message || '').includes('client_id') || String(error.message || '').includes('request_id'))) {
@@ -28618,7 +28744,13 @@ const warnBox = document.getElementById('budgetWarningBox');
           try {
             const creds = getSupabaseCredentials();
             if (creds && creds.url && creds.key) {
-              supabaseClient = window.supabase.createClient(creds.url, creds.key);
+              supabaseClient = window.supabase.createClient(creds.url, creds.key, {
+              auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
+              }
+            });
             }
           } catch(e) {}
         }
@@ -29177,8 +29309,9 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
       const pass = document.getElementById('gateClientPass')?.value || '';
 
-      const authCtx = await getSupabaseAuthContext();
-      let sessionUserId = (authCtx && authCtx.userId && authCtx.email === email) ? authCtx.userId : null;
+      const authCtx = await getSupabaseAuthContext({ ensureFresh: true });
+      const ctxUid = authCtx && (authCtx.authUid || authCtx.userId);
+      let sessionUserId = (ctxUid && authCtx.email === email) ? ctxUid : null;
 
       if (!sessionUserId) {
         if (!pass || pass.length < 6) {
@@ -29497,8 +29630,9 @@ const warnBox = document.getElementById('budgetWarningBox');
         cf = document.getElementById('gateCrCf')?.value || document.getElementById('crAuthCf')?.value || '';
       }
 
-      const authCtx = await getSupabaseAuthContext();
-      let sessionUserId = (authCtx && authCtx.userId && authCtx.email === email) ? authCtx.userId : null;
+      const authCtx = await getSupabaseAuthContext({ ensureFresh: true });
+      const ctxUid = authCtx && (authCtx.authUid || authCtx.userId);
+      let sessionUserId = (ctxUid && authCtx.email === email) ? ctxUid : null;
 
       if (!sessionUserId) {
         if (!pass || pass.length < 6) {
@@ -37544,13 +37678,115 @@ function renderDealChat(rfpId) {
     }
     window.validateCreatorAccountHolder = validateCreatorAccountHolder;
 
-    async function initiateStripeConnectOnboarding(actionMode) {
-      const authCtx = await getSupabaseAuthContext();
+    async function confirmSupabaseSessionExpired() {
+      try {
+        ensureSupabaseClientInitialized();
+        if (!supabaseClient || !supabaseClient.auth || typeof supabaseClient.auth.getUser !== 'function') {
+          return true;
+        }
+        const sessRes = await supabaseClient.auth.getSession().catch(() => null);
+        const sess = sessRes && sessRes.data ? sessRes.data.session : null;
+        if (sess && sess.access_token) {
+          const userRes = await supabaseClient.auth.getUser(sess.access_token).catch(() => null);
+          if (userRes && !userRes.error && userRes.data && userRes.data.user) {
+            return false;
+          }
+        }
+        const directRes = await supabaseClient.auth.getUser().catch(() => null);
+        if (directRes && !directRes.error && directRes.data && directRes.data.user) {
+          return false;
+        }
+      } catch (e) {
+        return false;
+      }
+      return true;
+    }
+
+    async function authorizedStripeConnectRequest(method, url, bodyPayload) {
+      let authCtx = await getSupabaseAuthContext({ ensureFresh: true });
       if (!authCtx.isAuthenticated || !authCtx.accessToken) {
-        showToast(currentLang === 'it' ? 'Effettua prima il login per avviare la verifica Stripe Connect.' : 'Please sign in first to start Stripe Connect verification.', 'warning');
-        return;
+        const trulyExpired = await confirmSupabaseSessionExpired();
+        if (trulyExpired) {
+          return {
+            ok: false,
+            status: 401,
+            isSessionExpired: true,
+            data: {
+              code: 'session_expired',
+              error: currentLang === 'it'
+                ? 'Sessione scaduta, rieffettua il login.'
+                : 'Session expired, please sign in again.'
+            }
+          };
+        }
+        return {
+          ok: false,
+          status: 502,
+          isSessionExpired: false,
+          data: {
+            code: 'auth_context_unavailable',
+            error: authCtx.authError || (currentLang === 'it'
+              ? 'Impossibile recuperare il token Supabase. Riprova tra un istante.'
+              : 'Unable to obtain Supabase session token. Please retry.')
+          }
+        };
       }
 
+      const sendRequest = async (token) => {
+        const fetchOpts = {
+          method: method || 'GET',
+          headers: {
+            'Authorization': 'Bearer ' + token
+          },
+          credentials: 'same-origin'
+        };
+        if (bodyPayload !== undefined && bodyPayload !== null) {
+          fetchOpts.headers['Content-Type'] = 'application/json';
+          fetchOpts.body = JSON.stringify(bodyPayload);
+        }
+        if ((method || 'GET').toUpperCase() === 'GET') {
+          fetchOpts.cache = 'no-store';
+        }
+        const res = await fetch(url, fetchOpts);
+        const data = await res.json().catch(() => ({}));
+        return { res, data };
+      };
+
+      let { res, data } = await sendRequest(authCtx.accessToken);
+      if (res.status === 401) {
+        const refreshed = await getSupabaseAuthContext({ forceRefresh: true });
+        if (refreshed.isAuthenticated && refreshed.accessToken) {
+          ({ res, data } = await sendRequest(refreshed.accessToken));
+        }
+        if (res.status === 401) {
+          const confirmedNoSession = await confirmSupabaseSessionExpired();
+          const serverClaimsAuth = data?.code === 'session_expired' || data?.code === 'auth_required';
+          const isRealSessionExpiry = Boolean(confirmedNoSession && serverClaimsAuth);
+          return {
+            ok: false,
+            status: res.status,
+            isSessionExpired: isRealSessionExpiry,
+            data: {
+              ...data,
+              error: isRealSessionExpiry
+                ? (currentLang === 'it' ? 'Sessione scaduta, rieffettua il login.' : 'Session expired, please sign in again.')
+                : (data?.error || (currentLang === 'it'
+                    ? 'Errore di verifica autorizzazione sul server durante il salvataggio IBAN.'
+                    : 'Server authorization check failed while saving IBAN.'))
+            }
+          };
+        }
+      }
+
+      return {
+        ok: res.ok,
+        status: res.status,
+        isSessionExpired: false,
+        data
+      };
+    }
+
+    async function initiateStripeConnectOnboarding(actionMode) {
       const holder = (document.getElementById('payoutAccountHolder')?.value?.trim() || AppState.user?.payoutConfig?.accountHolder || AppState.user?.name || '').trim();
       const ibanRaw = document.getElementById('payoutIban')?.value?.trim() || AppState.user?.payoutConfig?.iban || AppState.user?.creatorData?.iban || '';
       const taxId = (document.getElementById('payoutTaxId')?.value?.trim() || AppState.user?.payoutConfig?.taxId || '').toUpperCase().trim() || null;
@@ -37572,25 +37808,18 @@ function renderDealChat(rfpId) {
 
       showToast(currentLang === 'it' ? 'Connessione a Stripe Connect Express in corso...' : 'Connecting to Stripe Connect Express...', 'info');
       try {
-        const res = await fetch('/api/stripe/connect', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + authCtx.accessToken
-          },
-          body: JSON.stringify({
-            action: actionMode || 'onboarding_link',
-            accountHolder: holder,
-            iban: normalizeIbanString(ibanRaw),
-            taxId: taxId,
-            businessType: AppState.user?.creatorData?.profileType === 'business' ? 'business' : 'individual',
-            businessName: AppState.user?.creatorData?.businessName || holder,
-            returnOrigin: window.location.origin
-          })
+        const apiRes = await authorizedStripeConnectRequest('POST', '/api/stripe/connect', {
+          action: actionMode || 'onboarding_link',
+          accountHolder: holder,
+          iban: normalizeIbanString(ibanRaw),
+          taxId: taxId,
+          businessType: AppState.user?.creatorData?.profileType === 'business' ? 'business' : 'individual',
+          businessName: AppState.user?.creatorData?.businessName || holder,
+          returnOrigin: window.location.origin
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          showToast(data?.error || 'Impossibile avviare Stripe Connect.', 'error');
+        const data = apiRes.data || {};
+        if (!apiRes.ok) {
+          showToast(data?.error || 'Impossibile avviare Stripe Connect.', apiRes.isSessionExpired ? 'warning' : 'error');
           return;
         }
 
@@ -37625,18 +37854,12 @@ function renderDealChat(rfpId) {
 
     async function syncCreatorStripeVerificationStatus(accountIdParam) {
       try {
-        const authCtx = await getSupabaseAuthContext();
-        if (!authCtx.isAuthenticated || !authCtx.accessToken) return null;
         const query = accountIdParam && isValidLiveStripeAccountIdClient(accountIdParam)
           ? '?account_id=' + encodeURIComponent(accountIdParam)
           : '';
-        const res = await fetch('/api/stripe/connect' + query, {
-          method: 'GET',
-          headers: { 'Authorization': 'Bearer ' + authCtx.accessToken },
-          cache: 'no-store'
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data) return null;
+        const apiRes = await authorizedStripeConnectRequest('GET', '/api/stripe/connect' + query);
+        const data = apiRes && apiRes.data ? apiRes.data : null;
+        if (!apiRes || !apiRes.ok || !data) return null;
 
         if (AppState.user && AppState.user.isLoggedIn) {
           if (data.accountId && isValidLiveStripeAccountIdClient(data.accountId)) {
@@ -37679,7 +37902,7 @@ function renderDealChat(rfpId) {
         const amountCents = Math.round((parseFloat(amountEur) || 0) * 100);
         if (amountCents < 50) return { success: false, blocked: true };
 
-        const authCtx = await getSupabaseAuthContext();
+        const authCtx = await getSupabaseAuthContext({ ensureFresh: true });
         if (!authCtx.isAuthenticated || !authCtx.accessToken) {
           showToast(currentLang === 'it' ? 'Sessione richiesta per autorizzare il trasferimento Escrow.' : 'Sign in required for Escrow transfer.', 'warning');
           return { success: false, blocked: true };
@@ -38109,12 +38332,6 @@ function renderDealChat(rfpId) {
         return;
       }
 
-      const authCtx = await getSupabaseAuthContext();
-      if (!authCtx.isAuthenticated || !authCtx.accessToken) {
-        showToast(currentLang === 'it' ? 'Effettua il login per verificare e salvare il conto su Stripe Connect.' : 'Please sign in to verify and save your payout account.', 'error');
-        return;
-      }
-
       const submitBtn = document.getElementById('btnPayoutSubmit');
       const submitTextEl = document.getElementById('btnPayoutSubmitText');
       const prevBtnText = submitTextEl ? submitTextEl.innerText : '';
@@ -38122,27 +38339,23 @@ function renderDealChat(rfpId) {
       if (submitTextEl) submitTextEl.innerText = 'VERIFICA IN CORSO SU STRIPE...';
 
       try {
-        // 3. Validazione server-side + creazione/collegamento ufficiale Stripe Connect Express (mai salvato senza verifica server!)
-        const res = await fetch('/api/stripe/connect', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + authCtx.accessToken
-          },
-          body: JSON.stringify({
-            action: 'onboarding_link',
-            accountHolder: holderCheck.normalizedHolder,
-            iban: ibanCheck.normalized,
-            taxId: taxId || null,
-            businessType: AppState.user?.creatorData?.profileType === 'business' ? 'business' : 'individual',
-            businessName: AppState.user?.creatorData?.businessName || holderCheck.normalizedHolder,
-            returnOrigin: window.location.origin
-          })
+        // 3. Refresh automatico sessione Supabase + validazione server-side & Stripe Connect Express
+        const apiRes = await authorizedStripeConnectRequest('POST', '/api/stripe/connect', {
+          action: 'onboarding_link',
+          accountHolder: holderCheck.normalizedHolder,
+          iban: ibanCheck.normalized,
+          taxId: taxId || null,
+          businessType: AppState.user?.creatorData?.profileType === 'business' ? 'business' : 'individual',
+          businessName: AppState.user?.creatorData?.businessName || holderCheck.normalizedHolder,
+          returnOrigin: window.location.origin
         });
 
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          showToast(data?.error || 'Salvataggio bloccato: verifica dei dati bancari fallita sul server.', 'error');
+        const data = apiRes.data || {};
+        if (!apiRes.ok) {
+          showToast(
+            data?.error || 'Salvataggio bloccato: verifica dei dati bancari fallita sul server.',
+            apiRes.isSessionExpired ? 'warning' : 'error'
+          );
           if (submitBtn) submitBtn.disabled = false;
           if (submitTextEl && prevBtnText) submitTextEl.innerText = prevBtnText;
           return;
