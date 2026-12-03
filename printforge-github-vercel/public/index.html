@@ -5229,7 +5229,7 @@
 
         <!-- Subtitle: Exact simplsales structure -->
         <p class="text-xs sm:text-sm text-zinc-400 leading-snug max-w-xl mx-auto font-sans line-clamp-2" id="i18n-simplSubtitle">
-          Dalla tua idea o file CAD al pezzo finito in tolleranza zero con calibro ed escrow protetto.
+          Dalla tua idea o modello 3D al componente stampato con verifica visiva e custodia Stripe Escrow.
         </p>
 
         <!-- CTA Buttons (Visibile SOLO dopo l'accesso come cliente) -->
@@ -6826,11 +6826,11 @@
               </p>
             </div>
 
-            <!-- Check di Manleva e Garanzia Tolleranza Zero -->
+            <!-- Check di Manleva e Divieto Armi -->
             <div id="legalComplianceBox" class="p-2.5 sm:p-3.5 rounded-lg sm:rounded-xl bg-[#1E2120] border border-emerald-500/30 flex items-start gap-2.5 sm:gap-3 transition-all">
               <input type="checkbox" id="checkLegalCompliance" required class="mt-0.5 rounded bg-black text-white border-white/20 shrink-0" />
               <label for="checkLegalCompliance" class="text-[10px] sm:text-[11px] text-zinc-300 font-sans leading-relaxed" id="i18n-legalText">
-                <strong class="text-white">Tolleranza Zero Armi &amp; Manleva Legale:</strong> Dichiaro che l'oggetto richiesto non costituisce componente di armi, articolo illecito o protetto da diritti esclusivi di terzi. Accetto che l'eventuale pagamento al Checkout venga custodito in <strong class="text-emerald-400">Stripe Connect Escrow</strong> e svincolato al Maker verificato dopo le 3 foto di verifica e la consegna tracciata.
+                <strong class="text-white">Divieto Armi &amp; Manleva Legale:</strong> Dichiaro che l'oggetto richiesto non costituisce componente di armi, articolo illecito o protetto da diritti esclusivi di terzi. Accetto che l'eventuale pagamento al Checkout venga custodito in <strong class="text-emerald-400">Stripe Connect Escrow</strong> e rilasciato al Maker verificato allo Step 4 dopo verifica fotografica e consegna tracciata.
               </label>
             </div>
 
@@ -7603,7 +7603,7 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span id="cadQcCountBadge" class="text-[9px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 border border-white/20 font-bold">0/3 ALLEGATI</span>
-                <span class="text-[9px] font-mono text-emerald-400 font-bold" id="cadQcTimerBadge">SVINCOLO AL RITIRO</span>
+                <span class="text-[9px] font-mono text-emerald-400 font-bold" id="cadQcTimerBadge">VERIFICA 3 FOTO</span>
               </div>
             </div>
 
@@ -15412,15 +15412,15 @@
         navRequest: 'RICHIESTE',
         navEscrow: 'ESCROW ROOM',
         navLoginBtn: 'ACCEDI AL PORTALE',
-        fundingPill: 'Funding',
-        fundingPillText: '\u20AC1.2M allocati nel fondo di garanzia Escrow Maker.',
-        benefitPill: '\u2713 Paga solo a collaudo quote confermato con calibro.',
+        fundingPill: 'Escrow',
+        fundingPillText: 'Pagamenti custoditi direttamente tramite Stripe Checkout & Connect Escrow.',
+        benefitPill: '\u2713 Verifica fotografica in Escrow Room prima della spedizione.',
         simplOverline: 'DIETRO LE QUINTE DELLA PIATTAFORMA',
         simplHeadline: 'Uno sguardo dentro la piattaforma',
-        simplSubtitle: 'Dalla tua idea o file CAD al pezzo finito in tolleranza zero con calibro ed escrow protetto.',
+        simplSubtitle: 'Dalla tua idea o modello 3D al componente stampato con verifica visiva e custodia Stripe Escrow.',
         simplPillCaption: 'Il tuo intero ciclo in un unico feed — preventivo, produzione e collaudo.',
-        videoImmutableBadge: '🔒 Flusso Certificato · Archivio Immutabile',
-        videoReadOnlyNotice: '🔒 Contenuto protetto in sola lettura: questo flusso certifica la produzione dell\'ingranaggio. Nessuna modifica consentita ai visitatori.',
+        videoImmutableBadge: '🔒 Flusso Operativo · Anteprima Interattiva',
+        videoReadOnlyNotice: '🔒 Contenuto dimostrativo in sola lettura.',
         col1Title: 'Richieste Dirette ai Maker',
         col1Desc: 'Carica file 3D o disegni tecnici e indica misure e materiale: i Maker sulla bacheca visionano la richiesta e ti contattano in chat.',
         col2Title: 'Stima Trasparente & Budget Libero',
@@ -15436,7 +15436,7 @@
         chap6: '6. Collaudo Calibro',
         heroTitle1: 'Sistema Operativo',
         heroTitle2: 'per la Manifattura Additiva',
-        heroSubtitle: 'PrintForge connette progettisti e officine certificate. Calcola il prezzo istantaneo in 1 secondo, blocca i fondi in Escrow e ricevi il pezzo finito con Garanzia Tolleranza Zero.',
+        heroSubtitle: 'PrintForge connette progettisti e Maker indipendenti. Calcola un preventivo indicativo, tratta in Chat 1-1, deposita su Stripe Escrow e segui la spedizione tracciata.',
         heroCtaAccess: 'Fai una Richiesta',
         heroCtaAi: 'Genera con IA',
         heroMicrocopy: 'Inizia subito con il tuo file CAD (.STEP / .STL) o con un prompt.',
@@ -15473,8 +15473,8 @@
         pillar2Desc: 'Ordini sincronizzati nel cloud: se un cliente invia una richiesta, tutti i Creator la vedono subito sui propri dispositivi.',
         pillar3Title: '3. Notifiche Email & Portale Maker',
         pillar3Desc: 'I Creator ricevono la notifica via email verificata e alert in tempo reale nel portale per prendere in carico la richiesta in pochi minuti.',
-        pillar4Title: '4. Garanzia Tolleranza Zero',
-        pillar4Desc: '3 foto di collaudo obbligatorie dal Maker e svincolo immediato al ritiro tracciato del corriere con Garanzia PrintForge.',
+        pillar4Title: '4. Verifica 3 Foto & Stripe Escrow',
+        pillar4Desc: '3 foto di verifica dal Maker prima dell\'etichetta Packlink PRO e trasferimento fondi su Stripe Connect al completamento tracciato allo Step 4.',
         // Request Form
         reqHeaderBadge: 'INSTANT QUOTING ENGINE',
         reqSubtitle: 'Modulo Preventivo 3D · Calcolo Istantaneo',
@@ -15555,17 +15555,17 @@
         creatorBtnReject: 'RIFIUTA',
         // Escrow Room
         escrowTitle: 'ESCROW ROOM & GARANZIE',
-        escrowSubtitle: 'Custodia fiduciaria Stripe con collaudo a 3 foto calibro e svincolo alla presa in carico corriere.',
+        escrowSubtitle: 'Custodia fiduciaria Stripe con verifica fotografica (3 foto su lavori custom) e trasferimento fondi allo Step 4.',
         escrowEmptyTitle: 'Nessun Ordine in Custodia Escrow Attivo',
-        escrowEmptyDesc: 'La stanza di garanzia fiduciaria si attiva automaticamente non appena invii una richiesta: pagamento congelato su Stripe e rilasciato al ritiro tracciato del corriere dopo caricamento 3 foto collaudo.',
+        escrowEmptyDesc: 'La Escrow Room si attiva appena un Maker accetta la tua richiesta: puoi usare la Chat 1-1, completare il Checkout su Stripe e monitorare verifica foto e spedizione fino allo Step 4.',
         escrowEmptyCta: 'Invia una Richiesta',
         escrowCreatorEmptyCta: 'Vedi Richieste Disponibili',
         escrowFundsLabel: 'Fondi Bloccati in Escrow',
         escrowTimerLabel: 'Protocollo Svincolo Fondi',
-        escrowZeroTol: 'GARANZIA TOLLERANZA ZERO ATTIVA',
+        escrowZeroTol: 'CUSTODIA STRIPE ESCROW ATTIVA',
         escrowApprove: 'APPROVA PEZZO & SVINCOLA',
-        escrowDispute: 'Non Conforme (Richiedi ristampa)',
-        escrowExplain: 'In caso di difetti o tolleranze non conformi, i fondi rimangono protetti in garanzia Escrow e PrintForge autorizza la ristampa immediata o il rimborso al 100%.',
+        escrowDispute: 'Non Conforme / Contestazione',
+        escrowExplain: 'In caso di difetti o difformità documentate prima dello svincolo allo Step 4, puoi aprire una contestazione in Escrow per bloccare il trasferimento al Maker e avviare la mediazione.',
         // Login Gate Dedicated Page & Stripe
         gateSecurityBadge: 'Security Gate · Accesso P2P',
         gateTitle: 'Accedi a PrintForge',
@@ -15723,12 +15723,12 @@
         rfpSuccessIdLabel: 'Codice Univoco Richiesta:',
         rfpSuccessEscrowLabel: 'Deposito Stripe Escrow:',
         rfpSuccessDispatchLabel: 'Canale Notifica Creator:',
-        rfpSuccessDesc: 'I creator certificati nella tua area sono stati avvisati. I tuoi fondi sono protetti in Escrow con <strong class="text-white">Garanzia Tolleranza Zero</strong> e collaudo fotografico con calibro.',
+        rfpSuccessDesc: 'I Maker disponibili possono ora visualizzare la richiesta. Alla presa in carico si sbloccano Chat 1-1 e Checkout su <strong class="text-white">Stripe Connect Escrow</strong> con verifica fotografica prima della spedizione.',
         rfpSuccessBtnChat: 'APRI TRATTATIVA 1-1',
         rfpSuccessBtnEscrow: 'MONITORA ESCROW ROOM',
         rfpSuccessBtnStay: 'Rimani sulla Bacheca Richieste',
         disputeModalTitle: 'APERTURA CONTESTAZIONE ESCROW',
-        disputeModalDesc: 'La procedura di svincolo viene <strong class="text-white">immediatamente congelata</strong>. I fondi rimarranno bloccati su Stripe fino alla verifica del mediatore PrintForge.',
+        disputeModalDesc: 'Lo svincolo al Maker viene <strong class="text-white">sospeso in attesa di verifica</strong> sulle evidenze in chat e fotografiche prima della chiusura su Stripe.',
         disputeReasonLabel: 'Motivo del Reclamo',
         disputePhotoLabel: 'Carica Foto del Difetto / Misura Calibro',
         disputeCancelBtn: 'Annulla',
@@ -15932,7 +15932,7 @@
           btnResetBroadcast: 'AZZERA RICHIESTE',
           labelResetCreatorRequests: 'AZZERA RICHIESTE',
           btnCadQcReset: 'Azzera',
-          cadQcTimerBadge: 'SVINCOLO AL RITIRO',
+          cadQcTimerBadge: 'VERIFICA 3 FOTO',
           btnConfirmStep4Label: 'CONFERMA 4° PASSAGGIO',
           labelDownloadPacklinkPdf: 'SCARICA ETICHETTA (PDF)',
           lblEstimatedPrice: 'Prezzo Stimato:',
@@ -16271,15 +16271,15 @@
         navRequest: 'REQUESTS',
         navEscrow: 'ESCROW ROOM',
         navLoginBtn: 'SIGN IN',
-        fundingPill: 'Funding',
-        fundingPillText: '\u20AC1.2M allocated to Escrow Maker guarantee fund.',
-        benefitPill: '\u2713 Pay only for qualified parts verified with caliper.',
+        fundingPill: 'Escrow',
+        fundingPillText: 'Payments securely held via Stripe Checkout & Connect Escrow.',
+        benefitPill: '\u2713 Visual inspection in the Escrow Room before shipping.',
         simplOverline: 'INSIDE THE SOFTWARE',
         simplHeadline: 'A look inside the platform',
-        simplSubtitle: 'From your concept or CAD file to finished precision part with zero tolerance and escrow protection.',
-        simplPillCaption: 'Your whole pipeline in one feed — instant quoting, production, and certified test.',
-        videoImmutableBadge: '🔒 Certified Workflow · Immutable Archive',
-        videoReadOnlyNotice: '🔒 Protected read-only stream: this workflow certifies planetary gear manufacturing. No modifications permitted by visitors.',
+        simplSubtitle: 'From your concept or 3D model to finished part with visual inspection and Stripe Escrow custody.',
+        simplPillCaption: 'Your whole pipeline in one feed — quoting, production, and visual check.',
+        videoImmutableBadge: '🔒 Workflow Preview · Interactive Demo',
+        videoReadOnlyNotice: '🔒 Read-only workflow demonstration preview.',
         col1Title: 'Direct Maker Requests',
         col1Desc: 'Upload 3D files or technical drawings with size and material specs: Makers on the board review your brief and contact you in chat.',
         col2Title: 'Transparent Estimate & Custom Budget',
@@ -16295,7 +16295,7 @@
         chap6: '6. Caliper QC',
         heroTitle1: 'Operating System',
         heroTitle2: 'for Additive Manufacturing',
-        heroSubtitle: 'PrintForge bridges designers and certified manufacturing hubs. Real-time pricing in 1 second, secure Stripe Escrow custody, and zero-defect guarantee.',
+        heroSubtitle: 'PrintForge bridges designers and independent Makers. Indicative quoting, 1-on-1 Chat, Stripe Escrow custody, and tracked Packlink PRO shipping.',
         heroCtaAccess: 'Make a Request',
         heroCtaAi: 'Generate with AI',
         heroMicrocopy: 'Start with your CAD file (.STEP / .STL) or an AI prompt.',
@@ -16332,8 +16332,8 @@
         pillar2Desc: 'Orders synced to cloud: when a client posts a request, all Creators receive it immediately across devices.',
         pillar3Title: '3. Maker Email & Portal Alerts',
         pillar3Desc: 'Creators receive verified email alerts and in-portal notifications to claim jobs within minutes.',
-        pillar4Title: '4. Zero-Tolerance Guarantee',
-        pillar4Desc: '3 mandatory caliper photos from the Maker and instant payout release upon tracked carrier pickup with PrintForge Guarantee.',
+        pillar4Title: '4. 3-Photo Check & Stripe Escrow',
+        pillar4Desc: '3 verification photos from the Maker before generating Packlink PRO labels and Stripe Connect release upon tracked Step 4 delivery.',
         // Request Form
         reqHeaderBadge: 'INSTANT QUOTING ENGINE',
         reqSubtitle: 'Client Portal · Instant 3D Quoting',
@@ -16414,17 +16414,17 @@
         creatorBtnReject: 'DECLINE',
         // Escrow Room
         escrowTitle: 'ESCROW ROOM & GUARANTEES',
-        escrowSubtitle: 'Stripe escrow custody with 3-photo caliper QC and release upon verified carrier pickup.',
+        escrowSubtitle: 'Stripe fiduciary custody with photo verification (3 photos on custom orders) and Step 4 delivery release.',
         escrowEmptyTitle: 'No Active Escrow Orders',
-        escrowEmptyDesc: 'The fiduciary custody room activates automatically once you submit a manufacturing request: payment is held in Stripe and released upon tracked carrier pickup after 3 QC photos are submitted.',
+        escrowEmptyDesc: 'The Escrow Room opens once a Maker accepts your request: use 1-on-1 Chat, complete Stripe Checkout, and track photo review and delivery through Step 4.',
         escrowEmptyCta: 'Submit a Request',
         escrowCreatorEmptyCta: 'View Available Requests',
         escrowFundsLabel: 'Funds Held in Escrow',
-        escrowTimerLabel: 'Carrier Pickup Release Protocol',
-        escrowZeroTol: 'ZERO-TOLERANCE GUARANTEE ACTIVE',
+        escrowTimerLabel: 'Funds Release Protocol',
+        escrowZeroTol: 'STRIPE ESCROW CUSTODY ACTIVE',
         escrowApprove: 'APPROVE PART & RELEASE',
-        escrowDispute: 'Report Defect · Reprint',
-        escrowExplain: 'In case of defects or non-compliant tolerances, funds remain secured in Escrow and PrintForge authorizes an immediate reprint or 100% refund.',
+        escrowDispute: 'Non-Compliant / Open Dispute',
+        escrowExplain: 'In case of documented defects before Step 4 release, open an Escrow dispute to pause payout to the Maker and initiate mediation.',
         // Login Gate Dedicated Page & Stripe
         gateSecurityBadge: 'Security Gate · Secure Protocol Access',
         gateTitle: 'Sign in to PrintForge',
@@ -16582,12 +16582,12 @@
         rfpSuccessIdLabel: 'Unique Job Code:',
         rfpSuccessEscrowLabel: 'Stripe Escrow Deposit:',
         rfpSuccessDispatchLabel: 'Creator Dispatch Channel:',
-        rfpSuccessDesc: 'Verified creators in your area have been alerted. Your funds are secured in Stripe Escrow backed by our <strong class="text-white">Zero-Tolerance Guarantee</strong> and caliper QC inspection.',
+        rfpSuccessDesc: 'Available Makers can now review your request. Upon acceptance, 1-on-1 Chat and <strong class="text-white">Stripe Connect Escrow</strong> Checkout unlock with photo check before shipping.',
         rfpSuccessBtnChat: 'OPEN 1-ON-1 DEAL CHAT',
         rfpSuccessBtnEscrow: 'MONITOR ESCROW ROOM',
         rfpSuccessBtnStay: 'Stay on Requests Dashboard',
         disputeModalTitle: 'OPEN ESCROW DISPUTE',
-        disputeModalDesc: 'The release procedure is <strong class="text-white">frozen immediately</strong>. Funds remain secured in Stripe until mediator verification.',
+        disputeModalDesc: 'Maker payout release is <strong class="text-white">paused pending review</strong> of chat and photo evidence before closing on Stripe.',
         disputeReasonLabel: 'Claim Reason',
         disputePhotoLabel: 'Upload Defect / Caliper Measurement Photo',
         disputeCancelBtn: 'Cancel',
@@ -16791,7 +16791,7 @@
           btnResetBroadcast: 'CLEAR REQUESTS',
           labelResetCreatorRequests: 'CLEAR REQUESTS',
           btnCadQcReset: 'Reset',
-          cadQcTimerBadge: 'RELEASE ON PICKUP',
+          cadQcTimerBadge: '3-PHOTO CHECK',
           btnConfirmStep4Label: 'CONFIRM STEP 4',
           labelDownloadPacklinkPdf: 'DOWNLOAD LABEL (PDF)',
           lblEstimatedPrice: 'Estimated Price:',
@@ -17133,15 +17133,15 @@
         navRolePublic: 'PORTAL PÚBLICO',
         navRoleCreator: 'CREADOR VERIFICADO',
         navRoleClient: 'CLIENTE VERIFICADO',
-        fundingPill: 'Financiación',
-        fundingPillText: '1,2 M€ asignados al fondo de garantía Escrow Maker.',
-        benefitPill: '✓ Paga solo tras verificar las cotas críticas con calibre.',
+        fundingPill: 'Escrow',
+        fundingPillText: 'Pagos custodiados mediante Stripe Checkout & Connect Escrow.',
+        benefitPill: '✓ Revisión fotográfica en Sala Escrow antes del envío.',
         simplOverline: 'DENTRO DE LA PLATAFORMA',
         simplHeadline: 'Un vistazo dentro de la plataforma',
-        simplSubtitle: 'Desde tu idea o archivo CAD hasta la pieza terminada con tolerancia cero, calibre y custodia escrow.',
-        simplPillCaption: 'Todo tu ciclo en un único feed — cotización instantánea, producción y control con calibre.',
-        videoImmutableBadge: '🔒 Flujo Certificado · Archivo Inmutable',
-        videoReadOnlyNotice: '🔒 Contenido protegido de solo lectura: este flujo certifica la fabricación del engranaje. No se permiten modificaciones por visitantes.',
+        simplSubtitle: 'Desde tu idea o modelo 3D hasta la pieza impresa con control visual y custodia Stripe Escrow.',
+        simplPillCaption: 'Todo tu ciclo en un único feed — presupuesto, fabricación y control visual.',
+        videoImmutableBadge: '🔒 Vista Previa · Demostración Interactiva',
+        videoReadOnlyNotice: '🔒 Vista de demostración en solo lectura.',
         col1Title: 'Solicitudes Directas a Makers',
         col1Desc: 'Sube archivos 3D o planos con medidas y material: los Makers del panel revisan la solicitud y te contactan por chat.',
         col2Title: 'Estimación Transparente y Presupuesto Libre',
@@ -17157,7 +17157,7 @@
         chap6: '6. Control Calibre',
         heroTitle1: 'Sistema Operativo',
         heroTitle2: 'para Fabricación Aditiva',
-        heroSubtitle: 'PrintForge conecta ingenieros de diseño y talleres certificados. Cotización instantánea en 1 segundo, fondos protegidos en Stripe Escrow y garantía de tolerancia cero.',
+        heroSubtitle: 'PrintForge conecta diseñadores y Makers independientes. Presupuesto indicativo, Chat 1-a-1, custodia Stripe Escrow y envío rastreado Packlink PRO.',
         heroCtaAccess: 'Hacer una Solicitud',
         heroCtaAi: 'Generar con IA',
         heroMicrocopy: 'Comienza de inmediato con tu archivo CAD (.STEP / .STL) o con un prompt.',
@@ -17193,8 +17193,8 @@
         pillar2Desc: 'Pedidos sincronizados en la nube: cuando un cliente publica un pedido, todos los Creadores lo ven al instante en sus dispositivos.',
         pillar3Title: '3. Alertas Email & Portal Maker',
         pillar3Desc: 'Los creadores reciben notificaciones automáticas por correo verificado y alertas en el portal para tomar trabajos en minutos.',
-        pillar4Title: '4. Garantía Tolerancia Cero',
-        pillar4Desc: '3 fotos obligatorias con calibre por el Maker y liberación inmediata al recoger el transportista con Garantía PrintForge.',
+        pillar4Title: '4. Revisión 3 Fotos & Stripe Escrow',
+        pillar4Desc: '3 fotos obligatorias del Maker antes de la etiqueta Packlink PRO y liberación Stripe Connect al completarse la entrega en el Paso 4.',
         reqHeaderBadge: 'MOTOR DE COTIZACIÓN INSTANTÁNEA',
         reqSubtitle: 'Portal del Cliente · Presupuesto 3D Instantáneo',
         reqTitle: 'TABLA DE SOLICITUD DE FABRICACIÓN',
@@ -17272,17 +17272,17 @@
         creatorBtnAccept: 'ACEPTAR',
         creatorBtnReject: 'RECHAZAR',
         escrowTitle: 'SALA ESCROW & GARANTÍAS',
-        escrowSubtitle: 'Custodia fiduciaria Stripe con control de 3 fotos con calibre y liberación en recogida del transportista.',
+        escrowSubtitle: 'Custodia fiduciaria Stripe con revisión fotográfica (3 fotos en pedidos a medida) y liberación en el Paso 4.',
         escrowEmptyTitle: 'No Hay Pedidos en Custodia Escrow Activos',
-        escrowEmptyDesc: 'La sala de custodia fiduciaria se activa automáticamente al enviar un pedido: el pago se congela en Stripe y se libera al recoger el paquete tras validar las 3 fotos con calibre.',
+        escrowEmptyDesc: 'La Sala Escrow se abre en cuanto un Maker acepta tu solicitud: usa el Chat 1-a-1, completa el Checkout en Stripe y sigue revisión y envío hasta el Paso 4.',
         escrowEmptyCta: 'Enviar una Solicitud',
         escrowCreatorEmptyCta: 'Ver Solicitudes Disponibles',
         escrowFundsLabel: 'Fondos Retenidos en Escrow',
-        escrowTimerLabel: 'Protocolo de Liberación en Recogida',
-        escrowZeroTol: 'GARANTÍA TOLERANCIA CERO ACTIVA',
+        escrowTimerLabel: 'Protocolo de Liberación de Fondos',
+        escrowZeroTol: 'CUSTODIA STRIPE ESCROW ACTIVA',
         escrowApprove: 'APROBAR PIEZA & LIBERAR',
-        escrowDispute: 'Notificar Defecto · Reimpresión',
-        escrowExplain: 'En caso de defectos o tolerancias no conformes, los fondos quedan protegidos en Escrow y PrintForge autoriza reimpresión inmediata o reembolso del 100%.',
+        escrowDispute: 'No Conforme / Abrir Disputa',
+        escrowExplain: 'En caso de defectos documentados antes de la liberación en el Paso 4, abre una disputa en Escrow para pausar el pago al Maker e iniciar la mediación.',
         gateSecurityBadge: 'Security Gate · Acceso Seguro',
         gateTitle: 'Iniciar Sesión en PrintForge',
         gateSubtitle: 'Selecciona tu modo operativo para acceder a la plataforma de fabricación aditiva y gestionar pagos garantizados.',
@@ -17435,12 +17435,12 @@
         rfpSuccessIdLabel: 'Código Único de Pedido:',
         rfpSuccessEscrowLabel: 'Depósito Stripe Escrow:',
         rfpSuccessDispatchLabel: 'Canal Notificación Creadores:',
-        rfpSuccessDesc: 'Los creadores certificados de tu zona han sido notificados. Tus fondos están protegidos en Escrow con <strong class="text-white">Garantía de Tolerancia Cero</strong> e inspección con calibre.',
+        rfpSuccessDesc: 'Los Makers disponibles pueden revisar tu solicitud. Tras aceptarla, se desbloquean el Chat 1-a-1 y el Checkout en <strong class="text-white">Stripe Connect Escrow</strong> con revisión fotográfica previa al envío.',
         rfpSuccessBtnChat: 'ABRIR CHAT 1-A-1',
         rfpSuccessBtnEscrow: 'MONITORIZAR SALA ESCROW',
         rfpSuccessBtnStay: 'Permanecer en el Tablón de Solicitudes',
         disputeModalTitle: 'APERTURA DE DISPUTA ESCROW',
-        disputeModalDesc: 'El proceso de liberación se <strong class="text-white">congela inmediatamente</strong>. Los fondos permanecerán bloqueados en Stripe hasta la resolución del mediador.',
+        disputeModalDesc: 'La liberación al Maker se <strong class="text-white">pausa pendiente de revisión</strong> de las evidencias del chat y las fotografías antes de cerrar en Stripe.',
         disputeReasonLabel: 'Motivo de la Reclamación',
         disputePhotoLabel: 'Subir Foto del Defecto / Medición con Calibre',
         disputeCancelBtn: 'Cancelar',
@@ -17644,7 +17644,7 @@
           btnResetBroadcast: 'RESTABLECER SOLICITUDES',
           labelResetCreatorRequests: 'RESTABLECER SOLICITUDES',
           btnCadQcReset: 'Restablecer',
-          cadQcTimerBadge: 'LIBERACIÓN EN RECOGIDA',
+          cadQcTimerBadge: 'CONTROL 3 FOTOS',
           btnConfirmStep4Label: 'CONFIRMAR PASO 4',
           labelDownloadPacklinkPdf: 'DESCARGAR ETIQUETA (PDF)',
           lblEstimatedPrice: 'Precio Estimado:',
@@ -19135,7 +19135,7 @@ END-ISO-10303-21;`;
       // Update Escrow Countdown status
       const cdEl = document.getElementById('escrowCountdown');
       if (cdEl && !cdEl.innerText.includes('COMPLIANT') && !cdEl.innerText.includes('CONFORME') && !cdEl.innerText.includes('DISPUTE') && !cdEl.innerText.includes('CONTESTAZIONE')) {
-        cdEl.innerText = isEn ? 'RELEASE ON PICKUP' : isEs ? 'LIBERACIÓN EN RECOGIDA' : 'SVINCOLO AL RITIRO';
+        cdEl.innerText = isEn ? 'STEP 4 RELEASE' : isEs ? 'LIBERACIÓN PASO 4' : 'SVINCOLO STEP 4';
       }
 
       // Update Studio CAD Grid label & button tooltips
@@ -25588,10 +25588,10 @@ const warnBox = document.getElementById('budgetWarningBox');
       const stText = document.getElementById('i18n-stripeNoticeText');
       if (stText) {
         stText.innerHTML = isEn
-          ? 'The official Stripe fee (<b>1.5% + € 0.25</b>) is automatically added for <b>Total Buyer Protection</b> and escrow custody. <span class="text-zinc-400 block mt-1">🔒 The Maker only receives payout after you approve 3 inspection photos with caliper. In case of defects or delay you get an immediate 100% refund.</span>'
+          ? 'The official Stripe fee (<b>1.5% + € 0.25</b>) is automatically added for <b>Stripe Escrow</b> custody. <span class="text-zinc-400 block mt-1">🔒 Funds remain held until photo verification and tracked Step 4 delivery completion.</span>'
           : isEs
-          ? 'Al presupuesto se aplica automáticamente la tarifa oficial de Stripe al céntimo (<b>1,5% + € 0,25</b>) para la <b>Protección Total del Comprador</b> y custodia en garantía. <span class="text-zinc-400 block mt-1">🔒 El Maker solo recibe el pago después de que apruebes las 3 fotos de inspección con calibre. En caso de defectos o retraso tienes reembolso inmediato al 100%.</span>'
-          : 'Al preventivo viene applicata automaticamente la tariffa ufficiale di Stripe al centesimo (<b>1,5% + € 0,25</b>) per la <b>Protezione Totale Acquirente</b> e custodia fiduciaria. <span class="text-zinc-400 block mt-1">🔒 Il Maker riceve il compenso solo dopo che hai verificato e approvato le 3 foto di collaudo con calibro. In caso di difetti o ritardo hai rimborso immediato al 100%.</span>';
+          ? 'Al presupuesto se aplica automáticamente la tarifa oficial de Stripe al céntimo (<b>1,5% + € 0,25</b>) para custodia en <b>Stripe Escrow</b>. <span class="text-zinc-400 block mt-1">🔒 Los fondos permanecen retenidos hasta la revisión fotográfica y entrega rastreada en el Paso 4.</span>'
+          : 'Al preventivo viene applicata automaticamente la tariffa ufficiale di Stripe al centesimo (<b>1,5% + € 0,25</b>) per custodia in <b>Stripe Escrow</b>. <span class="text-zinc-400 block mt-1">🔒 Il compenso resta custodito fino alla verifica fotografica e alla consegna tracciata allo Step 4.</span>';
       }
 
       // ── 2. Riquadro di sintesi preventivo colonna destra ──
@@ -36389,10 +36389,10 @@ function renderDealChat(rfpId) {
           </div>
           <p class="text-xs text-zinc-300 font-sans leading-relaxed">
             ${isEn 
-              ? 'Dimensional QC caliper inspection approved by client. €48.00 balance instantly released to Creator IBAN via Stripe Connect Instant Payout. Zero-Tolerance Guarantee fulfilled.' 
+              ? 'Order delivery confirmed at Step 4. Stripe Connect transfer initiated toward the verified Maker account.' 
               : isEs 
-              ? 'Inspección dimensional con calibre aprobada por el cliente. Saldo de €48.00 liberado al IBAN del Creador vía Stripe Connect Instant Payout. Garantía de Tolerancia Cero completada.' 
-              : 'Collaudo dimensionale con calibro centesimale approvato dal cliente. Saldo di €48.00 svincolato istantaneamente su IBAN Creator tramite bonifico Stripe Connect SEPA istantaneo. Garanzia Tolleranza Zero completata con successo.'}
+              ? 'Entrega del pedido confirmada en el Paso 4. Transferencia Stripe Connect iniciada hacia la cuenta verificada del Maker.' 
+              : 'Consegna ordine confermata allo Step 4. Trasferimento Stripe Connect avviato verso il conto verificato del Maker.'}
           </p>
         `;
         lucide.createIcons();
