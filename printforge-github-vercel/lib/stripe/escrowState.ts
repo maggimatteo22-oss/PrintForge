@@ -1,6 +1,10 @@
 import type Stripe from 'stripe';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { createUserScopedSupabaseClient } from '@/lib/supabase/serverAuth';
+import {
+  cleanEnvValue,
+  createUserScopedSupabaseClient,
+  normalizeSupabaseBaseUrl,
+} from '@/lib/supabase/serverAuth';
 import { stripe } from '@/lib/stripe/stripeClient';
 
 export function isUuid(value: string | null | undefined): boolean {
@@ -479,8 +483,10 @@ export async function persistCreatorStripeConnectState(params: {
 
     // 3. Broadcast Realtime notification so open browser/mobile clients refresh badges live
     try {
-      const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-      const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+      const supabaseUrl = normalizeSupabaseBaseUrl(
+        process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
+      );
+      const serviceKey = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
       if (supabaseUrl && serviceKey && !serviceKey.includes('placeholder-service-key') && resolvedEmail) {
         await fetch(`${supabaseUrl}/realtime/v1/api/broadcast`, {
           method: 'POST',
@@ -693,8 +699,10 @@ async function broadcastEscrowPaidRealtime(payload: {
   shippingEur?: number;
 }): Promise<void> {
   try {
-    const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-    const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+    const supabaseUrl = normalizeSupabaseBaseUrl(
+      process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
+    );
+    const serviceKey = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
     if (!supabaseUrl || !serviceKey) return;
 
     await fetch(`${supabaseUrl}/realtime/v1/api/broadcast`, {

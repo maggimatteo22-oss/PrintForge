@@ -6845,6 +6845,15 @@
 
           </div>
 
+          <!-- Banner Errore Invio / Auth (Preserva tutti i campi e la manleva legale) -->
+          <div id="clientRequestSubmitErrorBanner" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-mono space-y-1">
+            <div class="flex items-start gap-2">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-red-400 shrink-0 mt-0.5"></i>
+              <span id="clientRequestSubmitErrorText" class="leading-relaxed">Errore durante l'invio della richiesta.</span>
+            </div>
+            <p id="clientRequestSubmitErrorHint" class="text-[11px] text-red-300/80 pl-6">Tutti i campi compilati e la spunta della manleva legale sono stati mantenuti: puoi riprovare senza reinserirli.</p>
+          </div>
+
           <!-- 5. TASTO TROVA IL MAKER (SALVA E PUBBLICA LA RICHIESTA SENZA CHECKOUT IMMEDIATO) -->
           <div class="pt-2 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div class="flex items-center gap-2 text-[11px] sm:text-xs font-mono text-zinc-400">
@@ -9541,13 +9550,25 @@
     let supabaseClient = null;
     let isSupabaseConnected = false;
 
+    function normalizeClientSupabaseOrigin(rawUrl) {
+      const fallback = 'https://oxvfrbpmelcpryksfcpz.supabase.co';
+      const cleaned = String(rawUrl || '').replace(/[\r\n]/g, '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+      if (!cleaned || cleaned.includes('placeholder-url') || cleaned.includes('your-project')) return fallback;
+      try {
+        const parsed = new URL(/^https?:\/\//i.test(cleaned) ? cleaned : ('https://' + cleaned));
+        return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.origin : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
     function getSupabaseCredentials() {
       const cfg = window.PRINTFORGE_CONFIG || {};
       try {
         localStorage.removeItem('printforge_supabase_url');
         localStorage.removeItem('printforge_supabase_anon_key');
       } catch(e) {}
-      const url = (cfg.SUPABASE_URL || 'https://oxvfrbpmelcpryksfcpz.supabase.co').trim();
+      const url = normalizeClientSupabaseOrigin(cfg.SUPABASE_URL);
       const key = (cfg.SUPABASE_ANON_KEY || 'sb_publishable_KvdZ9xqCvRDhuD_fu6RPHA_RMHfewDw').trim();
       return { url, key };
     }
@@ -12928,6 +12949,14 @@
               shouldAllowStaticFallback = true;
             } else {
               const serverMsg = (apiData && apiData.error) || ('Errore validazione server (HTTP ' + apiRes.status + ')');
+              console.error('❌ [API /api/requests] Errore risposta server:', {
+                endpoint: '/api/requests',
+                pagePath: (typeof window !== 'undefined' && window.location) ? (window.location.pathname + window.location.hash) : '',
+                status: apiRes.status,
+                code: apiData && apiData.code,
+                error: serverMsg,
+                debug: apiData && apiData.debug
+              });
               if (apiData && apiData.fieldErrors && typeof applyServerFieldErrors === 'function') {
                 applyServerFieldErrors(apiData.fieldErrors);
               }
@@ -30179,9 +30208,10 @@ const warnBox = document.getElementById('budgetWarningBox');
           ownerScope: curScope,
           wizardStep: window.__pfCurrentWizardStep || 1,
           fields: {},
+          legalAccepted: Boolean(document.getElementById('checkLegalCompliance')?.checked),
           updatedAt: Date.now()
         };
-        let hasMeaningfulData = draft.wizardStep > 1;
+        let hasMeaningfulData = draft.wizardStep > 1 || draft.legalAccepted;
         PF_DRAFT_INPUT_IDS.forEach(id => {
           const el = document.getElementById(id);
           if (!el) return;
@@ -30246,6 +30276,10 @@ const warnBox = document.getElementById('budgetWarningBox');
         }
         if (draft.wizardStep && draft.wizardStep > 1 && typeof goToClientWizardStep === 'function') {
           goToClientWizardStep(draft.wizardStep, { skipScroll: true });
+        }
+        if (typeof draft.legalAccepted === 'boolean') {
+          const cbLegal = document.getElementById('checkLegalCompliance');
+          if (cbLegal) cbLegal.checked = draft.legalAccepted;
         }
       } catch (e) {
         console.warn('Errore restore draft richiesta:', e);
@@ -32514,18 +32548,51 @@ const warnBox = document.getElementById('budgetWarningBox');
         console.log('🎯 Ordine diretto da vetrina assegnato al Creator:', targetCr.name, 'in attesa di presa in carico');
       }
 
+      const submitErrBanner = document.getElementById('clientRequestSubmitErrorBanner');
+      if (submitErrBanner) submitErrBanner.classList.add('hidden');
+
       AppState.activeDealRfpId = rfpId;
+
+      const submitBtn = document.getElementById('btnSubmitRfpForm');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-70', 'pointer-events-none');
+      }
 
       try {
         await saveRequestToSupabase(newRequest);
         window._currentShowcaseWorkOrder = null;
         window._directAssignedCreator = null;
       } catch (saveErr) {
-        console.error('❌ [Supabase Save Error]:', saveErr);
+        const errMsg = (saveErr && saveErr.message) || 'Errore: la richiesta non è stata salvata su Supabase Cloud.';
+        console.error('❌ [Supabase Save Error] Invio fallito (stato form preservato):', {
+          rfpId,
+          pagePath: window.location.pathname + window.location.hash,
+          error: errMsg
+        });
+        if (submitErrBanner) {
+          const errTxt = document.getElementById('clientRequestSubmitErrorText');
+          const errHint = document.getElementById('clientRequestSubmitErrorHint');
+          if (errTxt) errTxt.textContent = errMsg;
+          if (errHint) {
+            errHint.textContent = isEn
+              ? 'All filled fields and legal acceptance remain checked: you can retry without re-entering anything.'
+              : isEs
+              ? 'Todos los campos y la aceptación legal se han conservado: puedes intentarlo de nuevo.'
+              : 'Tutti i campi compilati e la spunta della manleva legale sono stati mantenuti: puoi riprovare senza reinserirli.';
+          }
+          submitErrBanner.classList.remove('hidden');
+          try { submitErrBanner.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+        }
         if (typeof showToast === 'function') {
-          showToast('❌ ' + ((saveErr && saveErr.message) || 'Errore: la richiesta non è stata salvata su Supabase Cloud.'), 'error');
+          showToast('❌ ' + errMsg, 'error');
         }
         return;
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-70', 'pointer-events-none');
+        }
       }
       if (!Array.isArray(AppState.broadcastRequests)) AppState.broadcastRequests = [];
       const _upsertIdx = AppState.broadcastRequests.findIndex(r => r && r.id === newRequest.id);

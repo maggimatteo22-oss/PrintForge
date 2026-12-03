@@ -39,23 +39,69 @@ function isMissingColumnError(err: any): boolean {
   );
 }
 
+async function insertBroadcastRequestWithFallback(params: {
+  primaryDb: any;
+  accessToken: string | null;
+  strictRow: Record<string, any>;
+  baseRow: Record<string, any>;
+}) {
+  const { primaryDb, accessToken, strictRow, baseRow } = params;
+  const attemptInsert = async (client: any) => {
+    let res = await client.from('broadcast_requests').insert([strictRow]);
+    if (res.error && isMissingColumnError(res.error)) {
+      res = await client.from('broadcast_requests').insert([baseRow]);
+    }
+    return res;
+  };
+
+  let res = await attemptInsert(primaryDb);
+  if (res.error && accessToken) {
+    const userScoped = createUserScopedSupabaseClient(accessToken);
+    if (userScoped && userScoped !== primaryDb) {
+      const scopedRes = await attemptInsert(userScoped);
+      if (!scopedRes.error) {
+        return scopedRes;
+      }
+    }
+  }
+  return res;
+}
+
 export async function POST(req: NextRequest) {
+  const requestPath = req.nextUrl?.pathname || req.url || '/api/requests';
   try {
     const body = (await req.json().catch(() => ({}))) as Record<string, any>;
 
-    const { user: authUser, accessToken, error: authErr, status: authStatus } =
-      await authenticateSupabaseRequest(req, {
-        fallbackToken: body?.accessToken,
-        missingTokenMessage:
-          "Devi effettuare l'accesso con un account autenticato prima di inviare o pubblicare.",
-      });
+    const {
+      user: authUser,
+      accessToken,
+      error: authErr,
+      status: authStatus,
+      code: authCode,
+      debug: authDebug,
+    } = await authenticateSupabaseRequest(req, {
+      fallbackToken: body?.accessToken,
+      missingTokenMessage:
+        "Devi effettuare l'accesso con un account autenticato prima di inviare o pubblicare.",
+    });
 
     if (authErr || !authUser) {
+      console.error('[API /api/requests] Auth verification rejected:', {
+        requestPath,
+        authStatus,
+        authCode,
+        authErr,
+        authDebug,
+      });
       return NextResponse.json(
         {
           success: false,
-          code: 'auth_required',
+          code: authCode || 'auth_required',
           error: authErr || 'Sessione scaduta. Rieffettua il login.',
+          debug: {
+            requestPath,
+            ...(authDebug || {}),
+          },
         },
         { status: authStatus || 401 }
       );
@@ -146,18 +192,25 @@ export async function POST(req: NextRequest) {
         maker_id: authUser.id,
       };
 
-      let { error: insErr } = await db.from('broadcast_requests').insert([strictRow]);
-      if (insErr && isMissingColumnError(insErr)) {
-        const retry = await db.from('broadcast_requests').insert([baseRow]);
-        insErr = retry.error;
-      }
+      const { error: insErr } = await insertBroadcastRequestWithFallback({
+        primaryDb: db,
+        accessToken,
+        strictRow,
+        baseRow,
+      });
 
       if (insErr) {
+        console.error('[API /api/requests] Portfolio DB insert failed:', {
+          requestPath,
+          code: insErr.code,
+          message: insErr.message,
+        });
         return NextResponse.json(
           {
             success: false,
             code: 'db_insert_failed',
             error: 'Impossibile salvare la pubblicazione su Supabase: ' + insErr.message,
+            debug: { requestPath, dbCode: insErr.code },
           },
           { status: 500 }
         );
@@ -263,18 +316,25 @@ export async function POST(req: NextRequest) {
       maker_id: targetCreatorUuid,
     };
 
-    let { error: insErr } = await db.from('broadcast_requests').insert([strictPayload]);
-    if (insErr && isMissingColumnError(insErr)) {
-      const retry = await db.from('broadcast_requests').insert([basePayload]);
-      insErr = retry.error;
-    }
+    const { error: insErr } = await insertBroadcastRequestWithFallback({
+      primaryDb: db,
+      accessToken,
+      strictRow: strictPayload,
+      baseRow: basePayload,
+    });
 
     if (insErr) {
+      console.error('[API /api/requests] Broadcast DB insert failed:', {
+        requestPath,
+        code: insErr.code,
+        message: insErr.message,
+      });
       return NextResponse.json(
         {
           success: false,
           code: 'db_insert_failed',
           error: 'Impossibile salvare la richiesta su Supabase: ' + insErr.message,
+          debug: { requestPath, dbCode: insErr.code },
         },
         { status: 500 }
       );
