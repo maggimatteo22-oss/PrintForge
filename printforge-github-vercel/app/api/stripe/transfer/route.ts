@@ -163,11 +163,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Retrieve live Stripe Connect account to strictly verify `payouts_enabled` and KYC `details_submitted`
-    const stripeAccount = await stripe.accounts.retrieve(resolved.stripeAccountId, {
-      expand: ['external_accounts'],
-    });
-    const summary = summarizeStripeConnectAccount(stripeAccount);
+    // 5. Retrieve live Stripe Connect account (Accounts v1/v2) to strictly verify `payouts_enabled` and KYC `details_submitted`
+    const { retrieveConnectedAccountUnified } = await import('@/lib/stripe/accountsV2');
+    const unifiedAccount = await retrieveConnectedAccountUnified(resolved.stripeAccountId, stripe);
+    const summary = unifiedAccount.summary;
 
     await persistCreatorStripeConnectState({
       stripeAccountId: resolved.stripeAccountId,

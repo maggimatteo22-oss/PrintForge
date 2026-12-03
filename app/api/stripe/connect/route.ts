@@ -9,9 +9,14 @@ import {
   isValidLiveStripeAccountId,
   parseBroadcastNotes,
   persistCreatorStripeConnectState,
-  summarizeStripeConnectAccount,
   toProfileRowId,
 } from '@/lib/stripe/escrowState';
+import {
+  createConnectedAccountLinkUnified,
+  createConnectedAccountV2,
+  formatFriendlyStripeConnectError,
+  retrieveConnectedAccountUnified,
+} from '@/lib/stripe/accountsV2';
 import {
   validateAccountHolderMatchesCreator,
   validateIbanStrict,
@@ -153,13 +158,11 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const account = await stripe.accounts.retrieve(accountId, {
-      expand: ['external_accounts'],
-    });
-    const summary = summarizeStripeConnectAccount(account);
+    const unified = await retrieveConnectedAccountUnified(accountId, stripe);
+    const summary = unified.summary;
 
     await persistCreatorStripeConnectState({
-      stripeAccountId: account.id,
+      stripeAccountId: unified.accountId,
       userId: user.id,
       email,
       userAccessToken: authRes.accessToken,
@@ -169,7 +172,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       connected: true,
-      accountId: account.id,
+      accountId: unified.accountId,
       payout_verified: summary.payoutVerified,
       payouts_enabled: summary.payoutsEnabled,
       charges_enabled: summary.chargesEnabled,
@@ -182,9 +185,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('[Stripe Connect GET] Errore:', error);
+    const friendly = formatFriendlyStripeConnectError(error);
     return NextResponse.json(
-      { error: error?.message || 'Errore verifica stato Stripe Connect.' },
-      { status: 500 }
+      { error: friendly.message, code: friendly.code },
+      { status: friendly.status }
     );
   }
 }
@@ -272,49 +276,33 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Step 3: Save sanitized unverified bank reference before contacting Stripe (never mark payout_verified = true here!)
+    // Step 3: Retrieve existing connected account or create a new Stripe Connect Accounts v2 account
+    // (removing legacy `type: 'express'` and setting `losses_collector: 'stripe'`)
     let accountId = existingAccountId;
-    let stripeAccount: any = null;
+    let unifiedAccount: Awaited<ReturnType<typeof retrieveConnectedAccountUnified>> | null = null;
+    let v2AccountForLink: any = null;
 
     if (accountId) {
       try {
-        stripeAccount = await stripe.accounts.retrieve(accountId, {
-          expand: ['external_accounts'],
-        });
+        unifiedAccount = await retrieveConnectedAccountUnified(accountId, stripe);
+        v2AccountForLink = unifiedAccount.v2Account;
       } catch {
         accountId = null;
-        stripeAccount = null;
+        unifiedAccount = null;
+        v2AccountForLink = null;
       }
     }
 
-    if (!accountId || !stripeAccount) {
+    if (!accountId || !unifiedAccount) {
       const nameParts = splitFirstLastName(holderResult.normalizedHolder, email);
-      stripeAccount = await stripe.accounts.create({
-        type: 'express',
-        // Platform country is IT; Italian Express accounts can receive payouts to any Euro SEPA IBAN (e.g. IT, DE, LT)
-        country: 'IT',
+      const created = await createConnectedAccountV2({
+        stripe,
         email,
-        capabilities: {
-          card_payments: { requested: true },
-          transfers: { requested: true },
-        },
-        business_type: businessType === 'business' ? 'company' : 'individual',
-        ...(businessType === 'business'
-          ? {
-              company: {
-                name: holderResult.normalizedHolder,
-                ...(taxIdInput ? { tax_id: taxIdInput } : {}),
-              },
-              business_profile: { name: holderResult.normalizedHolder },
-            }
-          : {
-              individual: {
-                first_name: nameParts.first_name,
-                last_name: nameParts.last_name,
-                email,
-              },
-              business_profile: { name: holderResult.normalizedHolder },
-            }),
+        displayName: holderResult.normalizedHolder,
+        firstName: nameParts.first_name,
+        lastName: nameParts.last_name,
+        businessType: businessType === 'business' ? 'business' : 'individual',
+        ibanCountry: ibanResult.country,
         metadata: {
           makerId: user.id,
           email,
@@ -323,10 +311,12 @@ export async function POST(req: NextRequest) {
           declaredIbanLast4: ibanResult.normalized.slice(-4),
         },
       });
-      accountId = stripeAccount.id;
+      accountId = created.accountId;
+      v2AccountForLink = created.v2Account;
+      unifiedAccount = await retrieveConnectedAccountUnified(accountId, stripe);
     }
 
-    const summary = summarizeStripeConnectAccount(stripeAccount);
+    const summary = unifiedAccount.summary;
 
     const persistRes = await persistCreatorStripeConnectState({
       stripeAccountId: accountId,
@@ -351,31 +341,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Step 4: Generate official Stripe-hosted onboarding / verification link
+    // Step 4: Generate official Stripe-hosted onboarding / dashboard link (Accounts v2 compatible)
     const origin = resolveOrigin(req, body?.returnOrigin);
-    let url: string | null = null;
-    let linkType: 'account_onboarding' | 'express_dashboard' = 'account_onboarding';
-
-    if (action === 'dashboard_link' && summary.payoutVerified) {
-      try {
-        const loginLink = await stripe.accounts.createLoginLink(accountId);
-        url = loginLink.url;
-        linkType = 'express_dashboard';
-      } catch {
-        // Fallback to account_onboarding if loginLink is unavailable
-      }
-    }
-
-    if (!url) {
-      const accountLink = await stripe.accountLinks.create({
-        account: accountId,
-        refresh_url: `${origin}/?stripe_connect_refresh=1&account_id=${encodeURIComponent(accountId)}`,
-        return_url: `${origin}/?stripe_connect_return=1&account_id=${encodeURIComponent(accountId)}`,
-        type: 'account_onboarding',
-      });
-      url = accountLink.url;
-      linkType = 'account_onboarding';
-    }
+    const linkResult = await createConnectedAccountLinkUnified({
+      stripe,
+      accountId,
+      action: action === 'dashboard_link' && summary.payoutVerified ? 'dashboard_link' : 'onboarding_link',
+      origin,
+      v2Account: v2AccountForLink || unifiedAccount.v2Account,
+    });
+    const url = linkResult.url;
+    const linkType = linkResult.linkType;
 
     return NextResponse.json({
       success: true,
@@ -393,14 +369,13 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('[Stripe Connect POST] Errore:', error);
+    const friendly = formatFriendlyStripeConnectError(error);
     return NextResponse.json(
       {
-        error:
-          error?.message ||
-          'Impossibile avviare la verifica bancaria su Stripe Connect.',
-        code: 'stripe_connect_error',
+        error: friendly.message,
+        code: friendly.code,
       },
-      { status: 500 }
+      { status: friendly.status }
     );
   }
 }
