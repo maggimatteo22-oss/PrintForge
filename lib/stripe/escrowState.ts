@@ -892,6 +892,20 @@ export async function markBroadcastRequestPaidInEscrow(params: {
     shippingEur: Number(shipEur.toFixed(2)),
   });
 
+  if (updatedRow) {
+    try {
+      const { triggerIdempotentEscrowPaidEmails } = await import('@/lib/email/notifications');
+      await triggerIdempotentEscrowPaidEmails({
+        orderId,
+        updatedRow,
+        fallbackClientEmail: params.clientEmail || null,
+        fallbackMakerEmail: effectiveMakerEmail || null,
+      });
+    } catch (emailErr) {
+      console.error('[Escrow Paid Email Hook]', emailErr);
+    }
+  }
+
   return { found: true, updated: true, row: updatedRow };
 }
 

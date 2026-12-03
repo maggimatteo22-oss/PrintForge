@@ -5,7 +5,12 @@ import {
   createUserScopedSupabaseClient,
   getSupabasePublicConfig,
 } from '@/lib/supabase/serverAuth';
-import { isUuid, serializeMergedBroadcastNotes } from '@/lib/stripe/escrowState';
+import {
+  isUuid,
+  parseBroadcastNotes,
+  serializeMergedBroadcastNotes,
+} from '@/lib/stripe/escrowState';
+import { sendOrderLifecycleEmails } from '@/lib/email/notifications';
 import {
   cleanText,
   validateClientBroadcastRequestPayload,
@@ -35,8 +40,174 @@ function isMissingColumnError(err: any): boolean {
     code === '42703' ||
     msg.includes('request_id') ||
     msg.includes('client_id') ||
-    msg.includes('maker_id')
+    msg.includes('maker_id') ||
+    msg.includes('showcase_work_id')
   );
+}
+
+function isTerminalRequestStatus(statusVal: unknown): boolean {
+  const st = String(statusVal || '').toUpperCase().trim();
+  if (!st) return false;
+  if (
+    st === 'PORTFOLIO_WORK' ||
+    st === 'CERTIFIED_REVIEW' ||
+    st === 'SYSTEM_USER_PROFILE' ||
+    st === 'DELETED' ||
+    st === 'CANCELLATA_DEFINITIVAMENTE'
+  ) {
+    return true;
+  }
+  return (
+    st.includes('COMPLETAT') ||
+    st.includes('CONSEGNAT') ||
+    st.includes('SVINCOLAT') ||
+    st.includes('ARCHIVIAT') ||
+    st.includes('RIMBORSAT') ||
+    st.includes('CANCELLAT') ||
+    st.includes('RIFIUTAT') ||
+    st.includes('REJECTED')
+  );
+}
+
+async function findExistingActiveClientRequest(params: {
+  db: any;
+  clientId: string;
+  showcaseWorkId?: string;
+  title?: string;
+  material?: string;
+  dimensions?: string;
+  quantity?: string;
+  budget?: string;
+}): Promise<any | null> {
+  try {
+    const { data } = await params.db
+      .from('broadcast_requests')
+      .select('*')
+      .eq('client_id', params.clientId)
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    const targetWorkId = cleanText(params.showcaseWorkId).toLowerCase();
+    const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
+
+    for (const row of data) {
+      if (!row || !row.id) continue;
+      if (isTerminalRequestStatus(row.status)) continue;
+      const meta = parseBroadcastNotes(row.notes).meta || {};
+      const rowShowcaseId = cleanText(
+        row.showcase_work_id || meta.showcaseWorkId
+      ).toLowerCase();
+
+      if (targetWorkId) {
+        if (rowShowcaseId && rowShowcaseId === targetWorkId) {
+          return row;
+        }
+        continue;
+      }
+
+      // Custom request deduplication within a 10-minute window for identical active specs
+      if (!rowShowcaseId) {
+        const createdMs = row.created_at ? Date.parse(row.created_at) : 0;
+        if (createdMs && createdMs < tenMinutesAgo) continue;
+        const sameSpecs =
+          cleanText(row.title).toLowerCase() === cleanText(params.title).toLowerCase() &&
+          cleanText(row.material).toLowerCase() === cleanText(params.material).toLowerCase() &&
+          cleanText(row.dimensions).toLowerCase() === cleanText(params.dimensions).toLowerCase() &&
+          cleanText(row.quantity).toLowerCase() === cleanText(params.quantity).toLowerCase() &&
+          cleanText(row.budget).toLowerCase() === cleanText(params.budget).toLowerCase();
+        if (sameSpecs) {
+          return row;
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[API /api/requests] Duplicate check warning:', err);
+  }
+  return null;
+}
+
+async function resolveShowcaseArtworkTargetCreator(params: {
+  db: any;
+  showcaseWorkId?: string;
+  explicitCreatorId?: unknown;
+  explicitCreatorEmail?: unknown;
+  explicitCreatorName?: unknown;
+}): Promise<{
+  makerUuid: string | null;
+  creatorEmail: string | null;
+  creatorName: string | null;
+  workPhotoUrl: string | null;
+}> {
+  let makerUuid = isUuid(String(params.explicitCreatorId || ''))
+    ? String(params.explicitCreatorId).trim()
+    : null;
+  let creatorEmail = cleanText(params.explicitCreatorEmail).toLowerCase() || null;
+  let creatorName = cleanText(params.explicitCreatorName) || null;
+  let workPhotoUrl: string | null = null;
+
+  const workId = cleanText(params.showcaseWorkId);
+  if (workId) {
+    try {
+      const { data: artRow } = await params.db
+        .from('broadcast_requests')
+        .select('id, client_id, maker_id, client_name, client_email, notes')
+        .eq('id', workId)
+        .maybeSingle();
+
+      if (artRow) {
+        const artMeta = parseBroadcastNotes(artRow.notes).meta || {};
+        if (!makerUuid) {
+          const candidate =
+            artRow.maker_id || artRow.client_id || artMeta.creatorId || null;
+          if (isUuid(String(candidate || ''))) {
+            makerUuid = String(candidate).trim();
+          }
+        }
+        if (!creatorEmail) {
+          creatorEmail =
+            cleanText(artMeta.creatorEmail || artRow.client_email).toLowerCase() || null;
+        }
+        if (!creatorName) {
+          creatorName =
+            cleanText(artMeta.creatorName || artRow.client_name) || null;
+        }
+        if (artMeta.photoUrl && !String(artMeta.photoUrl).startsWith('data:')) {
+          workPhotoUrl = String(artMeta.photoUrl);
+        }
+      }
+    } catch {}
+  }
+
+  if (!makerUuid && creatorEmail) {
+    try {
+      const { data: prof } = await params.db
+        .from('profiles')
+        .select('id, full_name, email')
+        .ilike('email', creatorEmail)
+        .maybeSingle();
+      if (prof && isUuid(prof.id)) {
+        makerUuid = prof.id;
+        if (!creatorName && prof.full_name) creatorName = cleanText(prof.full_name);
+      }
+    } catch {}
+    if (!makerUuid) {
+      try {
+        const { data: ur } = await params.db
+          .from('user_roles')
+          .select('user_id, full_name, email')
+          .ilike('email', creatorEmail)
+          .maybeSingle();
+        if (ur && isUuid(ur.user_id)) {
+          makerUuid = ur.user_id;
+          if (!creatorName && ur.full_name) creatorName = cleanText(ur.full_name);
+        }
+      } catch {}
+    }
+  }
+
+  return { makerUuid, creatorEmail, creatorName, workPhotoUrl };
 }
 
 async function insertBroadcastRequestWithFallback(params: {
@@ -248,16 +419,65 @@ export async function POST(req: NextRequest) {
       ship.name ||
       cleanText(authUser.user_metadata?.full_name) ||
       'Cliente';
-    const targetCreatorUuid = isUuid(body.maker_id)
-      ? String(body.maker_id).trim()
-      : isUuid(body.targetCreatorId)
-      ? String(body.targetCreatorId).trim()
-      : null;
+    const showcaseWorkId = cleanText(body.showcaseWorkId) || '';
+    const isDirectShowcase = Boolean(
+      body.isDirectShowcase || body.isShowcaseOrder || showcaseWorkId
+    );
+    const colorHex = normalizeColorHex(body.colorHex);
+    const budgetStr = formatEuroDisplay(v.budgetEur);
+
+    // 1. Strict Idempotency (find-or-create): never create duplicate active requests
+    const existingActive = await findExistingActiveClientRequest({
+      db,
+      clientId: authUser.id,
+      showcaseWorkId,
+      title: v.title,
+      material: v.material,
+      dimensions: v.dimensions,
+      quantity: v.quantity,
+      budget: budgetStr,
+    });
+
+    if (existingActive) {
+      console.log('[API /api/requests] Deduplicated existing active request:', {
+        requestPath,
+        existingId: existingActive.id,
+        clientId: authUser.id,
+        showcaseWorkId: showcaseWorkId || null,
+      });
+      return NextResponse.json({
+        success: true,
+        deduplicated: true,
+        id: existingActive.id,
+        kind: 'broadcast_request',
+        request: existingActive,
+      });
+    }
+
+    // 2. Authoritative Showcase Creator Resolution (never leave maker_id unlinked if resolvable)
+    const creatorResolved = isDirectShowcase
+      ? await resolveShowcaseArtworkTargetCreator({
+          db,
+          showcaseWorkId,
+          explicitCreatorId: body.maker_id || body.targetCreatorId,
+          explicitCreatorEmail: body.targetCreatorEmail,
+          explicitCreatorName: body.targetCreatorName,
+        })
+      : { makerUuid: null, creatorEmail: null, creatorName: null, workPhotoUrl: null };
+
+    const targetCreatorUuid = creatorResolved.makerUuid;
+    const targetCreatorEmail =
+      creatorResolved.creatorEmail ||
+      cleanText(body.targetCreatorEmail).toLowerCase() ||
+      null;
+    const targetCreatorName =
+      creatorResolved.creatorName || cleanText(body.targetCreatorName) || null;
 
     const safeWorkPhotoUrl =
-      body.workPhotoUrl && !String(body.workPhotoUrl).startsWith('data:')
+      creatorResolved.workPhotoUrl ||
+      (body.workPhotoUrl && !String(body.workPhotoUrl).startsWith('data:')
         ? String(body.workPhotoUrl)
-        : null;
+        : null);
 
     const notesStr = serializeMergedBroadcastNotes(body.notes || body.rawUserNotes || '', {
       requestId: v.id,
@@ -277,17 +497,14 @@ export async function POST(req: NextRequest) {
       shippingNotes: ship.notes,
       shippingFull: ship.full,
       legalAccepted: true,
-      isDirectShowcase: Boolean(body.isDirectShowcase || body.isShowcaseOrder),
-      isShowcaseOrder: Boolean(body.isShowcaseOrder || body.isDirectShowcase),
-      targetCreatorId: body.targetCreatorId || targetCreatorUuid || undefined,
-      targetCreatorName: cleanText(body.targetCreatorName) || undefined,
-      targetCreatorEmail: cleanText(body.targetCreatorEmail) || undefined,
+      isDirectShowcase,
+      isShowcaseOrder: isDirectShowcase,
+      targetCreatorId: targetCreatorUuid || body.targetCreatorId || undefined,
+      targetCreatorName: targetCreatorName || undefined,
+      targetCreatorEmail: targetCreatorEmail || undefined,
       workPhotoUrl: safeWorkPhotoUrl || undefined,
-      showcaseWorkId: cleanText(body.showcaseWorkId) || undefined,
+      showcaseWorkId: showcaseWorkId || undefined,
     });
-
-    const colorHex = normalizeColorHex(body.colorHex);
-    const budgetStr = formatEuroDisplay(v.budgetEur);
 
     const basePayload: Record<string, any> = {
       id: v.id,
@@ -304,7 +521,7 @@ export async function POST(req: NextRequest) {
       dimensions: v.dimensions,
       budget: budgetStr,
       notes: notesStr,
-      status: cleanText(body.status) || 'open',
+      status: 'open',
       file_name: v.fileName,
       maker_name: null,
     };
@@ -314,6 +531,7 @@ export async function POST(req: NextRequest) {
       request_id: v.id,
       client_id: authUser.id,
       maker_id: targetCreatorUuid,
+      ...(showcaseWorkId ? { showcase_work_id: showcaseWorkId } : {}),
     };
 
     const { error: insErr } = await insertBroadcastRequestWithFallback({
@@ -324,6 +542,23 @@ export async function POST(req: NextRequest) {
     });
 
     if (insErr) {
+      // Handle race condition hitting DB partial unique constraint (23505) deterministically
+      if (String(insErr.code || '') === '23505' && showcaseWorkId) {
+        const raceWinner = await findExistingActiveClientRequest({
+          db,
+          clientId: authUser.id,
+          showcaseWorkId,
+        });
+        if (raceWinner) {
+          return NextResponse.json({
+            success: true,
+            deduplicated: true,
+            id: raceWinner.id,
+            kind: 'broadcast_request',
+            request: raceWinner,
+          });
+        }
+      }
       console.error('[API /api/requests] Broadcast DB insert failed:', {
         requestPath,
         code: insErr.code,
@@ -340,11 +575,36 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 3. Fire real server-side transactional emails via Resend (Client + Creator / Pool)
+    let emailDelivery: any = null;
+    try {
+      const outcomes = await sendOrderLifecycleEmails({
+        eventType: isDirectShowcase ? 'showcase_request_created' : 'custom_request_created',
+        orderId: v.id,
+        requestRow: strictPayload,
+        fallbackClientEmail: clientEmail,
+        fallbackMakerEmail: targetCreatorEmail,
+        fallbackClientName: clientName,
+        fallbackMakerName: targetCreatorName,
+        appOrigin: req.headers.get('origin') || undefined,
+      });
+      emailDelivery = {
+        clientDelivered: Boolean(outcomes.clientOutcome?.realDelivered),
+        makerDelivered: Boolean(outcomes.makerOutcome?.realDelivered),
+        clientError: outcomes.clientOutcome?.error || null,
+        makerError: outcomes.makerOutcome?.error || null,
+      };
+    } catch (mailErr: any) {
+      console.error('[API /api/requests] Non-blocking email trigger error:', mailErr);
+    }
+
     return NextResponse.json({
       success: true,
+      deduplicated: false,
       id: v.id,
       kind: 'broadcast_request',
       request: strictPayload,
+      emailDelivery,
     });
   } catch (err: any) {
     console.error('[Requests API] Errore:', err);

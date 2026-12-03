@@ -1,0 +1,863 @@
+import { Resend } from 'resend';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+import { cleanEnvValue, getSupabasePublicConfig } from '@/lib/supabase/serverAuth';
+import { parseBroadcastNotes, isUuid, serializeMergedBroadcastNotes } from '@/lib/stripe/escrowState';
+
+export type OrderEmailEventType =
+  | 'showcase_request_created'
+  | 'custom_request_created'
+  | 'maker_accepted'
+  | 'checkout_paid'
+  | 'chat_message'
+  | 'qc_photos_ready'
+  | 'qc_approved'
+  | 'qc_rejected'
+  | 'parcel_shipped';
+
+export interface EmailSendOutcome {
+  success: boolean;
+  realDelivered: boolean;
+  id?: string | null;
+  to: string[];
+  from: string;
+  eventType?: string;
+  code?: string;
+  error?: string;
+}
+
+const DEFAULT_APP_URL = 'https://print-forge-seven.vercel.app';
+const DEFAULT_FROM_ADDRESS = 'PrintForge <onboarding@resend.dev>';
+
+export function isValidRealEmail(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const email = value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return false;
+  if (
+    email.endsWith('.example') ||
+    email.includes('@esempio.') ||
+    email.includes('@demo.') ||
+    email.includes('@test.') ||
+    email.includes('placeholder')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function resolveAppOrigin(explicitOrigin?: unknown): string {
+  const cleanExplicit = cleanEnvValue(explicitOrigin);
+  if (cleanExplicit && /^https?:\/\//i.test(cleanExplicit)) {
+    return cleanExplicit.replace(/\/+$/, '');
+  }
+  const cleanEnv = cleanEnvValue(process.env.NEXT_PUBLIC_APP_URL);
+  if (cleanEnv && /^https?:\/\//i.test(cleanEnv)) {
+    return cleanEnv.replace(/\/+$/, '');
+  }
+  return DEFAULT_APP_URL;
+}
+
+function escapeHtml(text: unknown): string {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildHtmlEmailShell(params: {
+  badge: string;
+  title: string;
+  greeting: string;
+  intro: string;
+  rows: Array<{ label: string; value: string }>;
+  callout?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+}): string {
+  const detailsHtml = params.rows
+    .filter((r) => r.value)
+    .map(
+      (r) =>
+        `<tr>
+          <td style="padding:8px 12px;border-bottom:1px solid #222531;color:#9CA3AF;font-size:12px;font-family:monospace;white-space:nowrap;">${escapeHtml(r.label)}</td>
+          <td style="padding:8px 12px;border-bottom:1px solid #222531;color:#F9FAFB;font-size:13px;font-weight:600;">${escapeHtml(r.value)}</td>
+        </tr>`
+    )
+    .join('');
+
+  return `
+    <div style="background:#07070A;padding:24px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#F3F4F6;">
+      <div style="max-width:580px;margin:0 auto;background:#0E1017;border:1px solid #242838;border-radius:16px;overflow:hidden;">
+        <div style="padding:20px 24px;border-bottom:1px solid #1F2433;background:#0A0B10;">
+          <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#05966922;border:1px solid #10B98155;color:#34D399;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">
+            ${escapeHtml(params.badge)}
+          </div>
+          <h1 style="margin:12px 0 0;font-size:19px;line-height:1.3;color:#FFFFFF;">${escapeHtml(params.title)}</h1>
+        </div>
+        <div style="padding:22px 24px;font-size:14px;line-height:1.6;color:#D1D5DB;">
+          <p style="margin:0 0 12px;">${escapeHtml(params.greeting)}</p>
+          <p style="margin:0 0 18px;">${escapeHtml(params.intro)}</p>
+          ${
+            detailsHtml
+              ? `<table style="width:100%;border-collapse:collapse;background:#121520;border:1px solid #242838;border-radius:12px;overflow:hidden;margin-bottom:18px;">${detailsHtml}</table>`
+              : ''
+          }
+          ${
+            params.callout
+              ? `<div style="padding:12px 14px;border-radius:10px;background:#10B98114;border:1px solid #10B98140;color:#D1FAE5;font-size:13px;margin-bottom:20px;">${escapeHtml(params.callout)}</div>`
+              : ''
+          }
+          ${
+            params.ctaUrl && params.ctaLabel
+              ? `<div style="margin:20px 0 8px;">
+                  <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#FFFFFF;color:#060608;font-weight:700;font-size:13px;text-decoration:none;letter-spacing:0.03em;">
+                    ${escapeHtml(params.ctaLabel)} &rarr;
+                  </a>
+                </div>`
+              : ''
+          }
+        </div>
+        <div style="padding:14px 24px;border-top:1px solid #1F2433;font-size:11px;color:#6B7280;background:#0A0B10;">
+          PrintForge P2P Manufacturing &amp; Stripe Escrow Protocol &bull; Notifica transazionale automatica
+        </div>
+      </div>
+    </div>
+  `.trim();
+}
+
+export async function sendViaResend(params: {
+  to: string | string[];
+  subject: string;
+  html: string;
+  text: string;
+  replyTo?: string;
+  eventType?: string;
+  requestId?: string;
+}): Promise<EmailSendOutcome> {
+  const fromAddress = cleanEnvValue(process.env.EMAIL_FROM) || DEFAULT_FROM_ADDRESS;
+  const rawRecipients = Array.isArray(params.to) ? params.to : [params.to];
+  const validRecipients = Array.from(
+    new Set(
+      rawRecipients
+        .map((r) => String(r || '').trim().toLowerCase())
+        .filter((r) => isValidRealEmail(r))
+    )
+  );
+
+  if (validRecipients.length === 0) {
+    console.warn('[Resend] Skipped send: no valid real recipient email', {
+      eventType: params.eventType,
+      requestId: params.requestId,
+      rawRecipients,
+    });
+    return {
+      success: false,
+      realDelivered: false,
+      to: [],
+      from: fromAddress,
+      eventType: params.eventType,
+      code: 'invalid_recipient',
+      error: 'Nessun indirizzo email destinatario valido trovato.',
+    };
+  }
+
+  const apiKey = cleanEnvValue(process.env.RESEND_API_KEY);
+  if (!apiKey || apiKey.includes('placeholder') || apiKey === 're_...') {
+    console.warn('[Resend] RESEND_API_KEY non configurata o placeholder:', {
+      eventType: params.eventType,
+      requestId: params.requestId,
+      to: validRecipients,
+    });
+    return {
+      success: false,
+      realDelivered: false,
+      to: validRecipients,
+      from: fromAddress,
+      eventType: params.eventType,
+      code: 'missing_resend_api_key',
+      error: "RESEND_API_KEY non configurata nelle variabili d'ambiente del server.",
+    };
+  }
+
+  try {
+    const resend = new Resend(apiKey);
+    const payload: any = {
+      from: fromAddress,
+      to: validRecipients,
+      subject: params.subject || 'Notifica Transazionale PrintForge',
+      html: params.html,
+      text: params.text,
+    };
+    if (params.replyTo && isValidRealEmail(params.replyTo)) {
+      payload.replyTo = params.replyTo;
+    }
+
+    const { data, error } = await resend.emails.send(payload);
+    if (error) {
+      const msg = String(error.message || 'Errore sconosciuto da Resend');
+      const isSandboxDomainRestriction =
+        msg.toLowerCase().includes('only send testing emails to your own') ||
+        msg.toLowerCase().includes('verify a domain');
+      console.error('[Resend API Delivery Error]', {
+        eventType: params.eventType,
+        requestId: params.requestId,
+        from: fromAddress,
+        to: validRecipients,
+        name: (error as any).name,
+        statusCode: (error as any).statusCode,
+        message: msg,
+        hint: isSandboxDomainRestriction
+          ? 'EMAIL_FROM usa onboarding@resend.dev: verifica un dominio su resend.com/domains e imposta EMAIL_FROM.'
+          : undefined,
+      });
+      return {
+        success: false,
+        realDelivered: false,
+        to: validRecipients,
+        from: fromAddress,
+        eventType: params.eventType,
+        code: isSandboxDomainRestriction ? 'resend_domain_unverified' : 'resend_api_error',
+        error: msg,
+      };
+    }
+
+    console.log('[Resend API Delivered]', {
+      id: data?.id,
+      eventType: params.eventType,
+      requestId: params.requestId,
+      to: validRecipients,
+    });
+    return {
+      success: true,
+      realDelivered: true,
+      id: data?.id || null,
+      to: validRecipients,
+      from: fromAddress,
+      eventType: params.eventType,
+    };
+  } catch (err: any) {
+    console.error('[Resend SDK Exception]', {
+      eventType: params.eventType,
+      requestId: params.requestId,
+      to: validRecipients,
+      message: err?.message,
+    });
+    return {
+      success: false,
+      realDelivered: false,
+      to: validRecipients,
+      from: fromAddress,
+      eventType: params.eventType,
+      code: 'resend_exception',
+      error: err?.message || 'Eccezione invio email Resend',
+    };
+  }
+}
+
+export async function resolveSupabaseUserEmailById(userId?: string | null): Promise<{
+  email: string | null;
+  fullName: string | null;
+}> {
+  if (!userId || !isUuid(userId)) {
+    return { email: null, fullName: null };
+  }
+  const cleanId = String(userId).trim();
+  const { hasUsableServiceKey } = getSupabasePublicConfig();
+
+  try {
+    const { data: prof } = await supabaseAdmin
+      .from('profiles')
+      .select('email, full_name')
+      .eq('id', cleanId)
+      .maybeSingle();
+    if (prof && isValidRealEmail(prof.email)) {
+      return {
+        email: String(prof.email).trim().toLowerCase(),
+        fullName: prof.full_name || null,
+      };
+    }
+  } catch {
+    // profiles may be empty
+  }
+
+  try {
+    const { data: ur } = await supabaseAdmin
+      .from('user_roles')
+      .select('email, full_name')
+      .eq('user_id', cleanId)
+      .maybeSingle();
+    if (ur && isValidRealEmail(ur.email)) {
+      return {
+        email: String(ur.email).trim().toLowerCase(),
+        fullName: ur.full_name || null,
+      };
+    }
+  } catch {
+    // user_roles may be empty
+  }
+
+  if (hasUsableServiceKey) {
+    try {
+      const { data: authData } = await supabaseAdmin.auth.admin.getUserById(cleanId);
+      const u = authData?.user;
+      if (u && isValidRealEmail(u.email)) {
+        return {
+          email: String(u.email).trim().toLowerCase(),
+          fullName:
+            (u.user_metadata?.full_name as string) ||
+            (u.user_metadata?.name as string) ||
+            null,
+        };
+      }
+    } catch {
+      // auth.admin fallback optional
+    }
+  }
+
+  return { email: null, fullName: null };
+}
+
+export async function resolveCreatorPoolEmails(params: {
+  excludeUserId?: string | null;
+  excludeEmail?: string | null;
+  limit?: number;
+}): Promise<string[]> {
+  const emails = new Set<string>();
+  const exId = String(params.excludeUserId || '').trim().toLowerCase();
+  const exMail = String(params.excludeEmail || '').trim().toLowerCase();
+  const max = params.limit || 25;
+
+  const tryAdd = (email?: string | null, uid?: string | null) => {
+    if (emails.size >= max) return;
+    if (uid && exId && String(uid).trim().toLowerCase() === exId) return;
+    if (!isValidRealEmail(email)) return;
+    const clean = String(email).trim().toLowerCase();
+    if (exMail && clean === exMail) return;
+    emails.add(clean);
+  };
+
+  try {
+    const { data: roleRows } = await supabaseAdmin
+      .from('user_roles')
+      .select('user_id, email, role')
+      .in('role', ['creator', 'maker'])
+      .limit(50);
+    (roleRows || []).forEach((r: any) => tryAdd(r.email, r.user_id));
+  } catch {}
+
+  try {
+    const { data: profRows } = await supabaseAdmin
+      .from('profiles')
+      .select('id, email, role')
+      .in('role', ['creator', 'maker'])
+      .limit(50);
+    (profRows || []).forEach((p: any) => tryAdd(p.email, p.id));
+  } catch {}
+
+  try {
+    const { data: workRows } = await supabaseAdmin
+      .from('broadcast_requests')
+      .select('client_email, client_id, maker_id')
+      .eq('status', 'PORTFOLIO_WORK')
+      .limit(50);
+    (workRows || []).forEach((w: any) =>
+      tryAdd(w.client_email, w.maker_id || w.client_id)
+    );
+  } catch {}
+
+  return Array.from(emails);
+}
+
+export async function resolveOrderParticipantsEmails(params: {
+  orderId?: string | null;
+  requestRow?: any;
+  fallbackClientEmail?: string | null;
+  fallbackMakerEmail?: string | null;
+  fallbackClientName?: string | null;
+  fallbackMakerName?: string | null;
+}) {
+  let row = params.requestRow || null;
+  if (!row && params.orderId) {
+    try {
+      const { data } = await supabaseAdmin
+        .from('broadcast_requests')
+        .select('*')
+        .eq('id', params.orderId)
+        .maybeSingle();
+      row = data || null;
+    } catch {}
+  }
+
+  const parsed = parseBroadcastNotes(row?.notes);
+  const meta = parsed.meta || {};
+
+  let clientEmail =
+    (isValidRealEmail(row?.client_email) ? String(row.client_email).trim().toLowerCase() : null) ||
+    (isValidRealEmail(meta.clientEmail) ? String(meta.clientEmail).trim().toLowerCase() : null) ||
+    (isValidRealEmail(params.fallbackClientEmail)
+      ? String(params.fallbackClientEmail).trim().toLowerCase()
+      : null);
+
+  let clientName =
+    row?.client_name ||
+    meta.shippingName ||
+    params.fallbackClientName ||
+    'Cliente PrintForge';
+
+  const clientUid = row?.client_id || (isUuid(meta.userId) ? meta.userId : null);
+  if (!clientEmail && clientUid) {
+    const resolved = await resolveSupabaseUserEmailById(clientUid);
+    if (resolved.email) clientEmail = resolved.email;
+    if (!row?.client_name && resolved.fullName) clientName = resolved.fullName;
+  }
+
+  let makerEmail =
+    (isValidRealEmail(meta.makerEmail) ? String(meta.makerEmail).trim().toLowerCase() : null) ||
+    (isValidRealEmail(meta.targetCreatorEmail)
+      ? String(meta.targetCreatorEmail).trim().toLowerCase()
+      : null) ||
+    (isValidRealEmail(params.fallbackMakerEmail)
+      ? String(params.fallbackMakerEmail).trim().toLowerCase()
+      : null);
+
+  let makerName =
+    row?.maker_name ||
+    meta.makerName ||
+    meta.targetCreatorName ||
+    params.fallbackMakerName ||
+    'Creator PrintForge';
+
+  const makerUid =
+    row?.maker_id ||
+    (isUuid(meta.maker_id) ? meta.maker_id : null) ||
+    (isUuid(meta.makerUserId) ? meta.makerUserId : null) ||
+    (isUuid(meta.targetCreatorId) ? meta.targetCreatorId : null);
+
+  if (!makerEmail && makerUid) {
+    const resolved = await resolveSupabaseUserEmailById(makerUid);
+    if (resolved.email) makerEmail = resolved.email;
+    if (!row?.maker_name && resolved.fullName) makerName = resolved.fullName;
+  }
+
+  return {
+    row,
+    meta,
+    clientUid,
+    clientEmail,
+    clientName,
+    makerUid,
+    makerEmail,
+    makerName,
+  };
+}
+
+export async function sendOrderLifecycleEmails(params: {
+  eventType: OrderEmailEventType;
+  orderId: string;
+  requestRow?: any;
+  fallbackClientEmail?: string | null;
+  fallbackMakerEmail?: string | null;
+  fallbackClientName?: string | null;
+  fallbackMakerName?: string | null;
+  appOrigin?: string;
+  messageText?: string;
+  senderRole?: 'client' | 'creator';
+  senderName?: string;
+  trackingNumber?: string;
+  carrier?: string;
+  qcReason?: string;
+  amountEur?: number;
+}): Promise<{
+  clientOutcome?: EmailSendOutcome;
+  makerOutcome?: EmailSendOutcome;
+}> {
+  const origin = resolveAppOrigin(params.appOrigin);
+  const p = await resolveOrderParticipantsEmails({
+    orderId: params.orderId,
+    requestRow: params.requestRow,
+    fallbackClientEmail: params.fallbackClientEmail,
+    fallbackMakerEmail: params.fallbackMakerEmail,
+    fallbackClientName: params.fallbackClientName,
+    fallbackMakerName: params.fallbackMakerName,
+  });
+
+  const row = p.row || {};
+  const meta = p.meta || {};
+  const title = row.title || params.requestRow?.title || 'Componente 3D';
+  const material = row.material || params.requestRow?.material || 'PETG Tecnico';
+  const dimensions = row.dimensions || params.requestRow?.dimensions || '';
+  const budget =
+    row.budget ||
+    (typeof params.amountEur === 'number' && params.amountEur > 0
+      ? `€ ${params.amountEur.toFixed(2).replace('.', ',')}`
+      : params.requestRow?.budget || 'Da concordare');
+
+  const commonRows = [
+    { label: 'ID Commessa', value: `#${params.orderId}` },
+    { label: 'Componente / Opera', value: title },
+    { label: 'Materiale', value: material },
+    { label: 'Dimensioni', value: dimensions },
+    { label: 'Importo', value: budget },
+  ];
+
+  let clientOutcome: EmailSendOutcome | undefined;
+  let makerOutcome: EmailSendOutcome | undefined;
+
+  switch (params.eventType) {
+    case 'showcase_request_created':
+    case 'custom_request_created': {
+      const isShowcase = params.eventType === 'showcase_request_created';
+      if (p.clientEmail) {
+        const subject = isShowcase
+          ? `Richiesta Diretta Inviata a ${p.makerName} (#${params.orderId}) — PrintForge`
+          : `Conferma Pubblicazione Richiesta #${params.orderId} — PrintForge`;
+        const html = buildHtmlEmailShell({
+          badge: isShowcase ? 'ORDINE VETRINA 2D' : 'NUOVA RICHIESTA LIVE',
+          title,
+          greeting: `Gentile ${p.clientName},`,
+          intro: isShowcase
+            ? `La tua richiesta per l'opera "${title}" è stata salvata ed inviata al Creator ${p.makerName}. Puoi monitorarla subito nella tua area Live Request.`
+            : `La tua richiesta di stampa 3D "${title}" è stata pubblicata con successo nella bacheca PrintForge ed è ora visibile ai Maker certificati.`,
+          rows: [
+            ...commonRows,
+            ...(isShowcase ? [{ label: 'Creator Destinatario', value: p.makerName }] : []),
+          ],
+          callout:
+            'Nessun addebito effettuato: Chat 1-a-1 e Checkout Stripe Escrow si attiveranno appena il Maker prenderà in carico la richiesta.',
+          ctaLabel: 'Apri le tue Live Request',
+          ctaUrl: `${origin}/live-requests`,
+        });
+        clientOutcome = await sendViaResend({
+          to: p.clientEmail,
+          subject,
+          html,
+          text: `${subject}\n\nID: #${params.orderId}\nOpera: ${title}\nImporto: ${budget}\nApri Live Request: ${origin}/live-requests`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+
+      if (isShowcase && p.makerEmail) {
+        const subject = `Nuova Richiesta dalla Vetrina 2D: #${params.orderId} da ${p.clientName}`;
+        const html = buildHtmlEmailShell({
+          badge: 'CONTATTO DIRETTO VETRINA 2D',
+          title,
+          greeting: `Ciao ${p.makerName},`,
+          intro: `Il cliente ${p.clientName} ha cliccato "Contatta il Maker" sulla tua opera in Vetrina 2D (#${params.orderId}).`,
+          rows: [...commonRows, { label: 'Cliente', value: p.clientName }],
+          callout:
+            'Apri la tua Bacheca Richieste per prendere in carico la commessa e sbloccare la Chat 1-a-1 con il cliente.',
+          ctaLabel: 'Apri Bacheca Richieste',
+          ctaUrl: `${origin}/richieste`,
+        });
+        makerOutcome = await sendViaResend({
+          to: p.makerEmail,
+          subject,
+          html,
+          text: `${subject}\n\nCliente: ${p.clientName}\nOpera: ${title}\nApri Bacheca: ${origin}/richieste`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      } else if (!isShowcase) {
+        const poolEmails = await resolveCreatorPoolEmails({
+          excludeUserId: p.clientUid,
+          excludeEmail: p.clientEmail,
+          limit: 20,
+        });
+        if (poolEmails.length > 0) {
+          const subject = `Nuova Commessa Disponibile in Bacheca #${params.orderId} — ${title}`;
+          const html = buildHtmlEmailShell({
+            badge: 'NUOVA COMMESSA IN BACHECA',
+            title,
+            greeting: 'Ciao Maker,',
+            intro: `Un cliente ha appena pubblicato una nuova richiesta di manifattura 3D (#${params.orderId}).`,
+            rows: [...commonRows, { label: 'Città Consegna', value: meta.shippingCity || row.client_city || '' }],
+            callout:
+              'Accedi alla Bacheca Richieste dei Clienti per esaminare le specifiche ed eventualmente prenderla in carico.',
+            ctaLabel: 'Vai alla Bacheca Richieste',
+            ctaUrl: `${origin}/richieste`,
+          });
+          makerOutcome = await sendViaResend({
+            to: poolEmails,
+            subject,
+            html,
+            text: `${subject}\n\nMateriale: ${material}\nBudget: ${budget}\nBacheca: ${origin}/richieste`,
+            eventType: params.eventType,
+            requestId: params.orderId,
+          });
+        }
+      }
+      break;
+    }
+
+    case 'maker_accepted': {
+      if (p.clientEmail) {
+        const subject = `Richiesta #${params.orderId} Presa in Carico da ${p.makerName} — PrintForge`;
+        const html = buildHtmlEmailShell({
+          badge: 'PRESA IN CARICO CONFERMATA',
+          title,
+          greeting: `Gentile ${p.clientName},`,
+          intro: `L'officina ${p.makerName} ha preso in carico la tua commessa #${params.orderId}. La Chat privata 1-a-1 e il Checkout Escrow sono ora sbloccati.`,
+          rows: [...commonRows, { label: 'Maker Assegnato', value: p.makerName }],
+          callout: 'Concorda gli ultimi dettagli in Chat e blocca i fondi in garanzia nella Stanza Escrow.',
+          ctaLabel: 'Apri Live Request & Chat 1-1',
+          ctaUrl: `${origin}/live-requests`,
+        });
+        clientOutcome = await sendViaResend({
+          to: p.clientEmail,
+          subject,
+          html,
+          text: `${subject}\n\nMaker: ${p.makerName}\nLive Request: ${origin}/live-requests`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+      if (p.makerEmail) {
+        const subject = `Conferma Presa in Carico Commessa #${params.orderId} — PrintForge`;
+        const html = buildHtmlEmailShell({
+          badge: 'INCARICO ATTIVO',
+          title,
+          greeting: `Ciao ${p.makerName},`,
+          intro: `Hai preso in carico la commessa #${params.orderId} di ${p.clientName}. Usa la Chat 1-a-1 e la sezione Attività per il collaudo a 3 foto.`,
+          rows: [...commonRows, { label: 'Cliente', value: p.clientName }],
+          ctaLabel: 'Apri Attività & Collaudo',
+          ctaUrl: `${origin}/activity`,
+        });
+        makerOutcome = await sendViaResend({
+          to: p.makerEmail,
+          subject,
+          html,
+          text: `${subject}\n\nCliente: ${p.clientName}\nAttività: ${origin}/activity`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+      break;
+    }
+
+    case 'checkout_paid': {
+      if (p.clientEmail) {
+        const subject = `Pagamento Escrow Confermato #${params.orderId} — PrintForge`;
+        const html = buildHtmlEmailShell({
+          badge: 'FONDI PROTETTI IN STRIPE ESCROW',
+          title,
+          greeting: `Gentile ${p.clientName},`,
+          intro: `Il tuo pagamento per la commessa #${params.orderId} è stato autorizzato e custodito in garanzia Stripe Escrow fino al collaudo 3 foto e consegna.`,
+          rows: [...commonRows, { label: 'Maker Incaricato', value: p.makerName }],
+          ctaLabel: 'Apri Escrow Room',
+          ctaUrl: `${origin}/escrow`,
+        });
+        clientOutcome = await sendViaResend({
+          to: p.clientEmail,
+          subject,
+          html,
+          text: `${subject}\n\nEscrow Room: ${origin}/escrow`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+      if (p.makerEmail) {
+        const subject = `Fondi Escrow Bloccati per Commessa #${params.orderId} — Inizia Stampa!`;
+        const html = buildHtmlEmailShell({
+          badge: 'CHECKOUT COMPLETATO · PRODUZIONE AUTORIZZATA',
+          title,
+          greeting: `Ciao ${p.makerName},`,
+          intro: `Il cliente ${p.clientName} ha completato il pagamento su Stripe Escrow per #${params.orderId}. Puoi avviare la stampa e caricare poi le 3 foto di collaudo.`,
+          rows: [...commonRows, { label: 'Cliente', value: p.clientName }],
+          ctaLabel: 'Apri Escrow Room',
+          ctaUrl: `${origin}/escrow`,
+        });
+        makerOutcome = await sendViaResend({
+          to: p.makerEmail,
+          subject,
+          html,
+          text: `${subject}\n\nEscrow Room: ${origin}/escrow`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+      break;
+    }
+
+    case 'chat_message': {
+      const fromCreator = params.senderRole === 'creator';
+      const destEmail = fromCreator ? p.clientEmail : p.makerEmail;
+      const destName = fromCreator ? p.clientName : p.makerName;
+      const senderLabel = params.senderName || (fromCreator ? p.makerName : p.clientName);
+      const destUrl = fromCreator ? `${origin}/live-requests` : `${origin}/chat`;
+      if (destEmail) {
+        const subject = `Nuovo messaggio su #${params.orderId} da ${senderLabel} — PrintForge`;
+        const html = buildHtmlEmailShell({
+          badge: 'NUOVO MESSAGGIO IN CHAT 1-A-1',
+          title,
+          greeting: `Ciao ${destName},`,
+          intro: `${senderLabel} ti ha scritto nella chat privata della commessa #${params.orderId}:`,
+          rows: [
+            { label: 'Commessa', value: `#${params.orderId} — ${title}` },
+            { label: 'Messaggio', value: String(params.messageText || '📷 Allegato inviato in chat').slice(0, 280) },
+          ],
+          ctaLabel: 'Rispondi in Chat 1-1',
+          ctaUrl: destUrl,
+        });
+        const out = await sendViaResend({
+          to: destEmail,
+          subject,
+          html,
+          text: `${subject}\n\n"${String(params.messageText || '').slice(0, 280)}"\n\nApri chat: ${destUrl}`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+        if (fromCreator) clientOutcome = out;
+        else makerOutcome = out;
+      }
+      break;
+    }
+
+    case 'qc_photos_ready': {
+      if (p.clientEmail) {
+        const subject = `3 Foto di Collaudo Pronte! #${params.orderId} — PrintForge`;
+        const html = buildHtmlEmailShell({
+          badge: 'COLLAUDO 3 FOTO CARICATO',
+          title,
+          greeting: `Gentile ${p.clientName},`,
+          intro: `${p.makerName} ha completato il pezzo "${title}" e ha caricato le 3 foto di collaudo con calibro nella Escrow Room.`,
+          rows: commonRows,
+          ctaLabel: 'Ispeziona le 3 Foto in Escrow',
+          ctaUrl: `${origin}/escrow`,
+        });
+        clientOutcome = await sendViaResend({
+          to: p.clientEmail,
+          subject,
+          html,
+          text: `${subject}\n\nEscrow Room: ${origin}/escrow`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+      break;
+    }
+
+    case 'qc_approved':
+    case 'qc_rejected': {
+      const approved = params.eventType === 'qc_approved';
+      if (p.makerEmail) {
+        const subject = approved
+          ? `Collaudo Approvato! Etichetta Spedizione Sbloccata #${params.orderId}`
+          : `Revisione Richiesta sul Collaudo #${params.orderId} — PrintForge`;
+        const html = buildHtmlEmailShell({
+          badge: approved ? 'COLLAUDO APPROVATO' : 'REVISIONE COLLAUDO',
+          title,
+          greeting: `Ciao ${p.makerName},`,
+          intro: approved
+            ? `Il cliente ${p.clientName} ha approvato le 3 foto di collaudo per #${params.orderId}. Puoi scaricare l'etichetta PDF e spedire il pacco.`
+            : `Il cliente ${p.clientName} ha richiesto una revisione sulle foto di collaudo per #${params.orderId}: "${params.qcReason || 'Verifica dettagli in chat'}".`,
+          rows: commonRows,
+          ctaLabel: approved ? 'Apri Escrow & Etichetta Spedizione' : 'Apri Chat 1-1',
+          ctaUrl: approved ? `${origin}/escrow` : `${origin}/chat`,
+        });
+        makerOutcome = await sendViaResend({
+          to: p.makerEmail,
+          subject,
+          html,
+          text: `${subject}\n\n${origin}/${approved ? 'escrow' : 'chat'}`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+      break;
+    }
+
+    case 'parcel_shipped': {
+      const tracking = params.trackingNumber || row.tracking_number || meta.trackingNumber || 'In aggiornamento';
+      const carrier = params.carrier || row.shipping_carrier || meta.shippingCarrier || 'Corriere Espresso';
+      if (p.clientEmail) {
+        const subject = `Pacco Spedito! Tracking: ${tracking} (${carrier}) #${params.orderId}`;
+        const html = buildHtmlEmailShell({
+          badge: 'SPEDIZIONE AFFIDATA AL CORRIERE',
+          title,
+          greeting: `Gentile ${p.clientName},`,
+          intro: `L'officina ${p.makerName} ha affidato il tuo ordine #${params.orderId} al corriere espresso ${carrier}.`,
+          rows: [
+            ...commonRows,
+            { label: 'Corriere', value: carrier },
+            { label: 'Codice Tracking', value: tracking },
+          ],
+          ctaLabel: 'Segui Spedizione in Escrow Room',
+          ctaUrl: `${origin}/escrow`,
+        });
+        clientOutcome = await sendViaResend({
+          to: p.clientEmail,
+          subject,
+          html,
+          text: `${subject}\n\nTracking: ${tracking}\nEscrow: ${origin}/escrow`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+      if (p.makerEmail) {
+        const subject = `Conferma Spedizione Registrata #${params.orderId} (${tracking})`;
+        const html = buildHtmlEmailShell({
+          badge: 'SPEDIZIONE REGISTRATA',
+          title,
+          greeting: `Ciao ${p.makerName},`,
+          intro: `La spedizione della commessa #${params.orderId} verso ${p.clientName} è stata registrata correttamente.`,
+          rows: [
+            ...commonRows,
+            { label: 'Corriere', value: carrier },
+            { label: 'Codice Tracking', value: tracking },
+          ],
+          ctaLabel: 'Visualizza Escrow Room',
+          ctaUrl: `${origin}/escrow`,
+        });
+        makerOutcome = await sendViaResend({
+          to: p.makerEmail,
+          subject,
+          html,
+          text: `${subject}\n\nEscrow: ${origin}/escrow`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+      break;
+    }
+  }
+
+  return { clientOutcome, makerOutcome };
+}
+
+export async function triggerIdempotentEscrowPaidEmails(params: {
+  orderId: string;
+  updatedRow: any;
+  fallbackClientEmail?: string | null;
+  fallbackMakerEmail?: string | null;
+  appOrigin?: string;
+}): Promise<void> {
+  if (!params.orderId || !params.updatedRow) return;
+  const parsed = parseBroadcastNotes(params.updatedRow.notes);
+  if (parsed.meta?.escrowPaidEmailSent === true) {
+    return;
+  }
+  try {
+    const outcomes = await sendOrderLifecycleEmails({
+      eventType: 'checkout_paid',
+      orderId: params.orderId,
+      requestRow: params.updatedRow,
+      fallbackClientEmail: params.fallbackClientEmail,
+      fallbackMakerEmail: params.fallbackMakerEmail,
+      appOrigin: params.appOrigin,
+    });
+    if (outcomes.clientOutcome?.realDelivered || outcomes.makerOutcome?.realDelivered) {
+      const flaggedNotes = serializeMergedBroadcastNotes(params.updatedRow.notes, {
+        escrowPaidEmailSent: true,
+        escrowPaidEmailSentAt: new Date().toISOString(),
+      });
+      await supabaseAdmin
+        .from('broadcast_requests')
+        .update({ notes: flaggedNotes })
+        .eq('id', params.orderId);
+    }
+  } catch (err) {
+    console.error('[Escrow Paid Email Error]', { orderId: params.orderId, err });
+  }
+}

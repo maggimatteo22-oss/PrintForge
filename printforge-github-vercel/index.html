@@ -7061,6 +7061,16 @@
       </div>
 
       <!-- 4. Barra Azione Finale con Deposito Escrow e Tasto "CONTATTA IL MAKER" -->
+      <div id="showcaseOrderErrorBanner" class="hidden p-4 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-mono space-y-1.5 shadow-lg">
+        <div class="flex items-start gap-2.5">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-red-400 shrink-0 mt-0.5"></i>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div id="showcaseOrderErrorText" class="font-bold text-red-100 break-words"></div>
+            <div id="showcaseOrderErrorHint" class="text-[11px] text-red-200/80">I dati inseriti sono stati conservati: verifica i campi o la connessione e riprova.</div>
+          </div>
+        </div>
+      </div>
+
       <div class="p-4 sm:p-5 rounded-2xl bg-[#0B0C12] border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xl">
         <div class="space-y-1 text-center sm:text-left">
           <div class="flex items-center justify-center sm:justify-start gap-2">
@@ -11430,8 +11440,9 @@
         return 0;
       });
 
-      const showcaseMatchedWork = meta.showcaseWorkId && Array.isArray(AppState.portfolioWorks)
-        ? AppState.portfolioWorks.find(w => w && w.id === meta.showcaseWorkId)
+      const resolvedShowcaseWorkId = dbR.showcase_work_id || meta.showcaseWorkId || null;
+      const showcaseMatchedWork = resolvedShowcaseWorkId && Array.isArray(AppState.portfolioWorks)
+        ? AppState.portfolioWorks.find(w => w && w.id === resolvedShowcaseWorkId)
         : null;
       const resolvedWorkPhoto = meta.workPhotoUrl || (showcaseMatchedWork && showcaseMatchedWork.photoUrl) || null;
       const effectiveMakerId = dbR.maker_id || meta.maker_id || meta.makerUserId || meta.targetCreatorId || '';
@@ -11505,7 +11516,8 @@
         isShowcaseOrder: Boolean(meta.isShowcaseOrder || meta.isDirectShowcase),
         workPhotoUrl: resolvedWorkPhoto,
         aiImage: meta.aiImage || resolvedWorkPhoto || null,
-        showcaseWorkId: meta.showcaseWorkId || null,
+        showcaseWorkId: resolvedShowcaseWorkId,
+        showcase_work_id: resolvedShowcaseWorkId,
         isAccepted: isAcc,
         isCompleted: isCompletedReq,
         isDelivered: isCompletedReq,
@@ -11518,6 +11530,144 @@
       };
     }
     window.normalizeBroadcastRowFromDb = normalizeBroadcastRowFromDb;
+
+    function isOpenRequestStatusStr(rawStatus) {
+      const st = String(rawStatus || '').toLowerCase().trim();
+      return (
+        st === 'open' ||
+        st === 'in attesa' ||
+        st === 'aperta' ||
+        st.includes('attesa creator') ||
+        st.includes('attesa del creator') ||
+        st.includes('waiting for creator')
+      );
+    }
+
+    function getClientVisibleBroadcastRequests() {
+      if (!AppState.user || !AppState.user.isLoggedIn) return [];
+      const isCreatorRole = Boolean(AppState.user && AppState.user.role === 'creator');
+      if (isCreatorRole) return [];
+      const userEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
+      const userId = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
+      const isUuid = typeof isUuidString === 'function' && isUuidString(userId);
+      return (AppState.broadcastRequests || []).filter(r => {
+        if (!r || !r.id || String(r.id).startsWith('USER-PROFILE-') || r.isDeleted) return false;
+        if (String(r.id).startsWith('REV-') || String(r.id).startsWith('WORK-') || (r.title && String(r.title).startsWith('CREATOR_REVIEW:')) || r.status === 'CERTIFIED_REVIEW' || r.status === 'PORTFOLIO_WORK') return false;
+        const isDeletedPermanently = Boolean(
+          r.deletedByClient ||
+          r.hiddenForClient ||
+          r.isDeleted ||
+          (typeof getDeletedRequestIds === 'function' && getDeletedRequestIds().has(r.id))
+        );
+        if (isDeletedPermanently) return false;
+        const isPresetDemo = (r.id === 'RFP-3891' || r.id === 'RFP-9821' || r.id === 'RFP-4120' || r.id === 'RFP-1044' || String(r.id).startsWith('RFP-3891') || String(r.id).startsWith('RFP-9821'));
+        if (isPresetDemo) return false;
+        const reqClientId = String(r.client_id || r.userId || '').toLowerCase().trim();
+        const reqEmail = String(r.clientEmail || r.client_email || '').toLowerCase().trim();
+        if (isUuid) {
+          if (reqClientId && reqClientId === userId) return true;
+          if ((!reqClientId || !(typeof isUuidString === 'function' && isUuidString(reqClientId))) && userEmail && reqEmail && reqEmail === userEmail) return true;
+          return false;
+        }
+        return Boolean((userId && reqClientId && reqClientId === userId) || (userEmail && reqEmail && reqEmail === userEmail));
+      });
+    }
+    window.getClientVisibleBroadcastRequests = getClientVisibleBroadcastRequests;
+
+    function findExistingActiveShowcaseRequest(showcaseWorkId) {
+      const workId = String(showcaseWorkId || '').trim();
+      if (!workId || !AppState.user || !AppState.user.isLoggedIn) return null;
+      const myUid = String(AppState.user.userId || AppState.user.id || '').toLowerCase().trim();
+      const myEmail = String(AppState.user.email || '').toLowerCase().trim();
+      return (AppState.broadcastRequests || []).find(r => {
+        if (!r || !r.id || r.isDeleted || r.deletedByClient || r.hiddenForClient || r.isRejected || r.isCompleted || r.isDelivered || r.isClosed) return false;
+        if (typeof getDeletedRequestIds === 'function' && getDeletedRequestIds().has(r.id)) return false;
+        const stUp = String(r.status || '').toUpperCase();
+        if (stUp.includes('COMPLETAT') || stUp.includes('CONSEGNAT') || stUp.includes('SVINCOLAT') || stUp.includes('RIMBORSAT') || stUp.includes('CANCELLAT') || stUp.includes('DELETED') || stUp.includes('RIFIUTAT')) return false;
+        const rWorkId = String(r.showcaseWorkId || r.showcase_work_id || '').trim();
+        if (rWorkId !== workId) return false;
+        const rClientId = String(r.client_id || r.userId || '').toLowerCase().trim();
+        const rEmail = String(r.clientEmail || r.client_email || '').toLowerCase().trim();
+        return Boolean((myUid && rClientId && rClientId === myUid) || (myEmail && rEmail && rEmail === myEmail));
+      }) || null;
+    }
+    window.findExistingActiveShowcaseRequest = findExistingActiveShowcaseRequest;
+
+    function upsertBroadcastRequestInState(reqObj) {
+      if (!reqObj || !reqObj.id) return;
+      if (!Array.isArray(AppState.broadcastRequests)) AppState.broadcastRequests = [];
+      const existingIdx = AppState.broadcastRequests.findIndex(x => x && x.id === reqObj.id);
+      if (existingIdx >= 0) {
+        AppState.broadcastRequests[existingIdx] = reqObj;
+      } else {
+        AppState.broadcastRequests.unshift(reqObj);
+      }
+    }
+
+    function syncRequestsCountBadges() {
+      const isCreator = Boolean(AppState.user && String(AppState.user.role || '').toLowerCase() === 'creator');
+      const count = isCreator
+        ? (typeof getCreatorOpenBroadcastRequests === 'function' ? getCreatorOpenBroadcastRequests().length : 0)
+        : getClientVisibleBroadcastRequests().length;
+      const navCount = document.getElementById('navLiveRequestsCount');
+      if (navCount) navCount.innerText = String(count);
+      const mNavCount = document.getElementById('mobileNavLiveRequestsCount');
+      if (mNavCount) mNavCount.innerText = String(count);
+      return count;
+    }
+    window.syncRequestsCountBadges = syncRequestsCountBadges;
+
+    function getDynamicAppOrigin() {
+      try {
+        if (typeof window !== 'undefined' && window.location && window.location.origin && /^https?:\/\//i.test(window.location.origin)) {
+          return window.location.origin.replace(/\/+$/, '');
+        }
+      } catch (e) {}
+      return 'https://print-forge-seven.vercel.app';
+    }
+
+    function getLifecycleAppUrl(routePath) {
+      const cleanPath = String(routePath || '/').startsWith('/') ? String(routePath) : ('/' + String(routePath || ''));
+      return `${getDynamicAppOrigin()}${cleanPath}`;
+    }
+
+    function focusLiveRequestInClientView(rfpId, options = {}) {
+      AppState.activeDealRfpId = rfpId || AppState.activeDealRfpId;
+      navigateTo('client-request');
+      const bTableEl = document.getElementById('broadcastTableContainer');
+      if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
+      if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+      if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
+      if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+      syncRequestsCountBadges();
+      setTimeout(() => {
+        try {
+          const cardEl = rfpId ? document.querySelector(`[data-rfp-id="${CSS.escape(String(rfpId))}"]`) : null;
+          const fallbackEl = document.getElementById('clientRequestsSectionWrapper') || document.getElementById('broadcastTableContainer');
+          const scrollTarget = cardEl || fallbackEl;
+          if (scrollTarget) {
+            scrollTarget.scrollIntoView({ behavior: 'smooth', block: cardEl ? 'center' : 'start' });
+          }
+          if (cardEl) {
+            cardEl.classList.add('ring-2', 'ring-emerald-400', 'shadow-[0_0_25px_rgba(16,185,129,0.28)]');
+            setTimeout(() => {
+              try { cardEl.classList.remove('ring-2', 'ring-emerald-400', 'shadow-[0_0_25px_rgba(16,185,129,0.28)]'); } catch (e) {}
+            }, 3500);
+          }
+          if (options.showExistingToast && typeof showToast === 'function') {
+            showToast(
+              currentLang === 'en'
+                ? `ℹ️ You already have an active request (#${rfpId}) for this item. Opening it below!`
+                : currentLang === 'es'
+                ? `ℹ️ Ya tienes una solicitud activa (#${rfpId}) para esta obra. ¡Abriéndola!`
+                : `ℹ️ Hai già una richiesta attiva (#${rfpId}) per questa opera: la trovi evidenziata qui sotto.`,
+              'info'
+            );
+          }
+        } catch (e) {}
+      }, 140);
+    }
+    window.focusLiveRequestInClientView = focusLiveRequestInClientView;
 
     let _pfLoadReqSeq = 0;
     async function loadRequestsFromSupabase() {
@@ -11568,7 +11718,7 @@
               }
             }
           } else if (isCreator && isUuidString(myUidRaw)) {
-            const orFilter = `(maker_id.eq.${encodeURIComponent(myUidRaw)},and(status.eq.open,maker_id.is.null),client_id.eq.${encodeURIComponent(myUidRaw)})`;
+            const orFilter = `(maker_id.eq.${encodeURIComponent(myUidRaw)},and(status.eq.open,maker_id.is.null),and(status.ilike.*aperta*,maker_id.is.null),and(status.ilike.*attesa*,maker_id.is.null),client_id.eq.${encodeURIComponent(myUidRaw)})`;
             const makerRes = await rawSupabaseRest(
               `broadcast_requests?select=*&or=${orFilter}&order=created_at.desc`
             );
@@ -11892,10 +12042,7 @@
               renderDealChat(AppState.activeDealRfpId);
             }
           }
-          const navCount = document.getElementById('navLiveRequestsCount');
-          if (navCount) {
-            navCount.innerText = AppState.broadcastRequests.filter(r => !r.isAccepted && !r.isRejected).length;
-          }
+          if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
         }
       } catch (err) {
         console.warn('Errore lettura da Supabase:', err);
@@ -12066,11 +12213,17 @@
             }
             const exists = (AppState.broadcastRequests || []).some(r => r && r.id === reqPayload.id);
             if (!exists) {
-              AppState.broadcastRequests.unshift(reqPayload);
+              if (!reqPayload.workPhotoUrl && reqPayload.showcaseWorkId && Array.isArray(AppState.portfolioWorks)) {
+                const matchedWork = AppState.portfolioWorks.find(w => w && w.id === reqPayload.showcaseWorkId);
+                if (matchedWork && matchedWork.photoUrl) {
+                  reqPayload.workPhotoUrl = matchedWork.photoUrl;
+                  reqPayload.aiImage = matchedWork.photoUrl;
+                }
+              }
+              upsertBroadcastRequestInState(reqPayload);
               renderCreatorRequestsFeed();
               updateNavigationTabs();
-              const navLiveReq = document.getElementById('navLiveRequestsCount');
-              if (navLiveReq) navLiveReq.innerText = AppState.broadcastRequests.filter(r => !r.isAccepted && !r.isRejected).length;
+              if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
               showToast(currentLang === 'it' 
                 ? ('🔔 Nuova richiesta ricevuta: #' + reqPayload.id) 
                 : ('🔔 New request received: #' + reqPayload.id), 'info');
@@ -12106,8 +12259,7 @@
           renderBroadcastTable();
           updateNavigationTabs();
 
-          const navLiveReq = document.getElementById('navLiveRequestsCount');
-          if (navLiveReq) navLiveReq.innerText = AppState.broadcastRequests.filter(r => !r.isAccepted && !r.isRejected).length;
+          if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
 
           // Se l'utente loggato è il cliente titolare dell'ordine: aggiorna Richieste Attive sbloccando Chat 1-1 e Checkout
           const myEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
@@ -12245,8 +12397,7 @@
             renderCreatorRequestsFeed();
             updateNavigationTabs();
 
-            const navLiveReq = document.getElementById('navLiveRequestsCount');
-            if (navLiveReq) navLiveReq.innerText = AppState.broadcastRequests.filter(r => !r.isAccepted && !r.isRejected).length;
+            if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
           }
         });
 
@@ -12541,7 +12692,7 @@
               existing ||
               (myUidLow && (rowClientLow === myUidLow || rowMakerLow === myUidLow)) ||
               (!rowClientLow && myEmailLow && rowEmailLow === myEmailLow) ||
-              (AppState.user.role === 'creator' && String(dbRow.status || '').toLowerCase().trim() === 'open' && !dbRow.maker_id)
+              (AppState.user.role === 'creator' && isOpenRequestStatusStr(dbRow.status) && !dbRow.maker_id)
             );
             if (belongsToUser) {
               const wasPaid = Boolean(existing && existing.escrowPaid);
@@ -12891,6 +13042,7 @@
         let inserted = false;
         let lastErrorMsg = '';
         let shouldAllowStaticFallback = false;
+        let savedApiResult = null;
 
         if (authCtx && authCtx.isAuthenticated && authCtx.accessToken) {
           try {
@@ -12944,7 +13096,12 @@
             const apiData = await apiRes.json().catch(() => ({}));
             if (apiRes.ok && apiData && apiData.success) {
               inserted = true;
-              console.log('✅ [API /api/requests] Validato e salvato con successo:', rfpIdStr);
+              savedApiResult = apiData;
+              if (apiData.deduplicated) {
+                console.log('♻️ [API /api/requests] Idempotenza attiva, riutilizzo richiesta esistente:', apiData.id || rfpIdStr);
+              } else {
+                console.log('✅ [API /api/requests] Validato e salvato con successo:', apiData.id || rfpIdStr);
+              }
             } else if (apiRes.status === 404 || apiRes.status === 405) {
               shouldAllowStaticFallback = true;
             } else {
@@ -12997,7 +13154,8 @@
           ...basePayload,
           request_id: rfpIdStr,
           ...(clientUuid ? { client_id: clientUuid } : {}),
-          maker_id: targetCreatorUuid
+          maker_id: targetCreatorUuid,
+          ...(req.showcaseWorkId ? { showcase_work_id: String(req.showcaseWorkId).trim() } : {})
         };
 
         const creds = getSupabaseCredentials();
@@ -13008,7 +13166,7 @@
             let restRes = await rawSupabaseRest('broadcast_requests', 'POST', strictPayload, { 'Prefer': 'return=minimal' });
             if (restRes && restRes.status === 400) {
               const errPeek = await restRes.text().catch(() => '');
-              if (errPeek.includes('request_id') || errPeek.includes('client_id') || errPeek.includes('maker_id') || errPeek.includes('PGRST204') || errPeek.includes('42703')) {
+              if (errPeek.includes('request_id') || errPeek.includes('client_id') || errPeek.includes('maker_id') || errPeek.includes('showcase_work_id') || errPeek.includes('PGRST204') || errPeek.includes('42703')) {
                 restRes = await rawSupabaseRest('broadcast_requests', 'POST', basePayload, { 'Prefer': 'return=minimal' });
               } else {
                 lastErrorMsg = `REST HTTP 400: ${errPeek}`;
@@ -13041,7 +13199,7 @@
             });
             }
             let { error } = await supabaseClient.from('broadcast_requests').insert([strictPayload]);
-            if (error && (String(error.code || '') === 'PGRST204' || String(error.message || '').includes('client_id') || String(error.message || '').includes('request_id'))) {
+            if (error && (String(error.code || '') === 'PGRST204' || String(error.message || '').includes('client_id') || String(error.message || '').includes('request_id') || String(error.message || '').includes('showcase_work_id'))) {
               ({ error } = await supabaseClient.from('broadcast_requests').insert([basePayload]));
             }
             if (!error) {
@@ -13064,17 +13222,35 @@
           throw new Error(errDetail);
         }
 
+        let finalReqObj = req;
+        if (savedApiResult && savedApiResult.request && typeof normalizeBroadcastRowFromDb === 'function') {
+          finalReqObj = normalizeBroadcastRowFromDb(savedApiResult.request, req);
+        } else if (savedApiResult && savedApiResult.id) {
+          finalReqObj = { ...req, id: savedApiResult.id };
+        }
+
         if (typeof loadRequestsFromSupabase === 'function') {
           await loadRequestsFromSupabase();
         }
 
-        // Protezione contro race condition di polling: garantisce che la richiesta appena salvata resti visibile subito
-        if (!Array.isArray(AppState.broadcastRequests)) AppState.broadcastRequests = [];
-        if (!AppState.broadcastRequests.some(x => x && x.id === req.id)) {
-          AppState.broadcastRequests.unshift(req);
+        const refreshedMatch = (AppState.broadcastRequests || []).find(x => x && x.id === finalReqObj.id);
+        if (refreshedMatch) {
+          if (!refreshedMatch.workPhotoUrl && finalReqObj.workPhotoUrl) refreshedMatch.workPhotoUrl = finalReqObj.workPhotoUrl;
+          if (!refreshedMatch.aiImage && finalReqObj.aiImage) refreshedMatch.aiImage = finalReqObj.aiImage;
+          finalReqObj = refreshedMatch;
+        } else {
+          upsertBroadcastRequestInState(finalReqObj);
         }
 
-        broadcastRealtimeEvent('request_created', { request: req });
+        if (!savedApiResult || !savedApiResult.deduplicated) {
+          broadcastRealtimeEvent('request_created', { request: finalReqObj });
+        }
+
+        return {
+          request: finalReqObj,
+          deduplicated: Boolean(savedApiResult && savedApiResult.deduplicated),
+          emailDelivery: (savedApiResult && savedApiResult.emailDelivery) || null
+        };
       } catch (e) {
         console.error('❌ Errore critico salvataggio Supabase:', e);
         throw e;
@@ -13325,8 +13501,7 @@
       renderNavUserArea();
       updateLaptopBarButtons();
       renderCreatorRequestsFeed();
-      const navLiveReq = document.getElementById('navLiveRequestsCount');
-      if (navLiveReq) navLiveReq.innerText = AppState.broadcastRequests.length;
+      if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
       navigateTo('creator-requests');
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
@@ -13429,8 +13604,7 @@
       updateEscrowRoom();
       updateCadQcStatusUI();
       syncPipelineUI();
-      const navLiveReq = document.getElementById('navLiveRequestsCount');
-      if (navLiveReq) navLiveReq.innerText = AppState.broadcastRequests.filter(r => !r.isAccepted && !r.isRejected).length;
+      if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
       renderStudioSpecs();
       updateHeroActionArea();
       if (['deal-chat', 'order-room', 'studio', 'activity'].includes(AppState.currentView)) {
@@ -13575,8 +13749,7 @@
       if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
       if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
       updateNavigationTabs();
-      const navLiveReq = document.getElementById('navLiveRequestsCount');
-      if (navLiveReq) navLiveReq.innerText = AppState.broadcastRequests.filter(r => !r.isAccepted && !r.isRejected).length;
+      if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
 
       const toastMsg = isEn 
         ? `✓ Request #${requestId} permanently deleted.` 
@@ -13593,8 +13766,7 @@
       renderBroadcastTable();
       renderCreatorRequestsFeed();
       updateNavigationTabs();
-      const navLiveReq = document.getElementById('navLiveRequestsCount');
-      if (navLiveReq) navLiveReq.innerText = AppState.broadcastRequests.length;
+      if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
       updateHeroActionArea();
       showToast(currentLang === 'it' ? 'Richieste caricate con successo.' : 'Requests loaded.');
     }
@@ -21514,8 +21686,7 @@ END-ISO-10303-21;`;
           if (r.maker || r.maker_name || r.maker_id || r.makerUserId || r.assigned_creator_id || (r.acceptedBy && String(r.acceptedBy).trim() !== '')) return false;
         }
 
-        const st = String(r.status || '').toLowerCase().trim();
-        const isOpen = (st === 'open' || st === 'in attesa' || st === 'aperta' || st.includes('attesa creator') || st.includes('attesa del creator') || st.includes('waiting for creator'));
+        const isOpen = isOpenRequestStatusStr(r.status);
         if (!isOpen) return false;
 
         return true;
@@ -22430,14 +22601,14 @@ END-ISO-10303-21;`;
           <button onclick="navigateTo('creator-requests')" id="navRequestsFeedBtn" class="${isReqs ? activeClass : inactiveClass}" title="${isEn ? 'Client Requests Board' : 'Bacheca Richieste dei Clienti'}">
             <i data-lucide="inbox" class="w-3.5 h-3.5 shrink-0 ${isReqs ? 'text-white' : 'text-zinc-400'}"></i>
             <span>${requestsLabel}</span>
-            <span class="px-1.5 py-0 rounded-full ${badgeCls} text-[9.5px] font-mono font-bold leading-tight">${pendingCount}</span>
+            <span id="navLiveRequestsCount" class="px-1.5 py-0 rounded-full ${badgeCls} text-[9.5px] font-mono font-bold leading-tight">${pendingCount}</span>
           </button>
         `;
         mobileHtml += `
           <button onclick="navigateTo('creator-requests')" class="${isReqs ? mActive : mInactive}">
             <i data-lucide="inbox" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${isReqs ? 'text-white' : 'text-zinc-400'}"></i>
             <span>${mRequestsLabel}</span>
-            <span class="px-1 py-0 rounded-full ${badgeCls} text-[8.5px] font-mono font-bold leading-tight">${pendingCount}</span>
+            <span id="mobileNavLiveRequestsCount" class="px-1 py-0 rounded-full ${badgeCls} text-[8.5px] font-mono font-bold leading-tight">${pendingCount}</span>
           </button>
         `;
 
@@ -23316,22 +23487,65 @@ END-ISO-10303-21;`;
 
       console.log('📡 [PrintForge Webhook Dispatched]', payload.event, payload);
 
-      // Webhook dispatch to endpoint if configured
-      const webhookEndpoint = AppState.webhookUrl || localStorage.getItem('printforge_webhook_url') || '/api/webhooks/notifications';
-      try {
-        await fetch(webhookEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-      } catch (err) {
-        // Safe fallback in static / offline dev environments
-        console.info('📡 [PrintForge Webhook] Dispatched event to client listener:', payload.event);
+      // Webhook dispatch esclusivamente se configurato esplicitamente
+      const configuredWebhook = AppState.webhookUrl || localStorage.getItem('printforge_webhook_url') || '';
+      if (configuredWebhook && /^https?:\/\//i.test(configuredWebhook)) {
+        try {
+          await fetch(configuredWebhook, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } catch (err) {
+          console.info('📡 [PrintForge Webhook] Listener locale non raggiungibile:', payload.event);
+        }
       }
 
       return payload;
     }
     window.dispatchEmailWebhook = dispatchEmailWebhook;
+
+    async function sendLifecycleEmailViaApi(payload) {
+      if (!payload || typeof payload !== 'object') return null;
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        try {
+          if (typeof getSupabaseAuthContext === 'function') {
+            const authCtx = await getSupabaseAuthContext();
+            if (authCtx && authCtx.accessToken) {
+              headers['Authorization'] = 'Bearer ' + authCtx.accessToken;
+            }
+          }
+        } catch (e) {}
+        const res = await fetch('/api/email/send', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            ...payload,
+            appOrigin: (typeof getDynamicAppOrigin === 'function') ? getDynamicAppOrigin() : undefined
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || (data && data.success === false)) {
+          console.error('❌ [Email API Error]', {
+            status: res.status,
+            eventType: payload.eventType || 'direct',
+            orderId: payload.orderId || null,
+            code: data && data.code,
+            error: data && (data.error || data.details)
+          });
+        } else if (data && data.realDelivered) {
+          console.log('✅ [Email Delivered via Resend]:', data.id || data.results);
+        } else if (data && !data.realDelivered) {
+          console.warn('⚠️ [Email Not Delivered]:', data);
+        }
+        return { ok: res.ok, status: res.status, data };
+      } catch (err) {
+        console.error('❌ [Email Network Exception]:', err && err.message ? err.message : err);
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+      }
+    }
+    window.sendLifecycleEmailViaApi = sendLifecycleEmailViaApi;
 
     function recordSentEmail(emailObj) {
       if (!AppState.sentEmails) AppState.sentEmails = [];
@@ -23350,26 +23564,6 @@ END-ISO-10303-21;`;
         renderEmailHistoryList();
       }
 
-      // Tentativo di consegna reale via API Resend
-      try {
-        const bodyLines = Array.isArray(emailObj.body) ? emailObj.body.join('<br>') : (emailObj.body || emailObj.summary || '');
-        const textLines = Array.isArray(emailObj.body) ? emailObj.body.join('\n') : (emailObj.body || emailObj.summary || '');
-        fetch('/api/email/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            to: emailObj.to,
-            subject: emailObj.subject,
-            html: bodyLines,
-            text: textLines
-          })
-        }).then(r => r.json()).then(data => {
-          if (data && data.realDelivered) {
-            console.log('✅ [Email Delivered]:', data.id);
-          }
-        }).catch(err => {});
-      } catch(e) {}
-
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
       const toastText = isEn 
@@ -23377,7 +23571,36 @@ END-ISO-10303-21;`;
         : isEs 
         ? `✉️ Correo enviado a ${emailObj.to}: "${emailObj.subject}"` 
         : `✉️ Email inviata a ${emailObj.to}: "${emailObj.subject}"`;
-      showToast(toastText, 'success');
+
+      if (emailObj.skipApiSend) {
+        showToast(toastText, 'success');
+        return;
+      }
+
+      // Consegna reale tramite API Resend con controllo esito effettivo (nessun errore silenzioso)
+      const bodyLines = Array.isArray(emailObj.body) ? emailObj.body.join('<br>') : (emailObj.body || emailObj.summary || '');
+      const textLines = Array.isArray(emailObj.body) ? emailObj.body.join('\n') : (emailObj.body || emailObj.summary || '');
+      sendLifecycleEmailViaApi({
+        to: emailObj.to,
+        subject: emailObj.subject,
+        html: bodyLines,
+        text: textLines,
+        orderId: emailObj.requestId || undefined,
+        recipientRole: emailObj.recipientRole || undefined,
+        eventType: emailObj.eventType || undefined
+      }).then((result) => {
+        const data = result && result.data;
+        if (result && result.ok && data && data.realDelivered) {
+          showToast(toastText, 'success');
+        } else {
+          const code = data && data.code;
+          const errDetail = (data && (data.error || data.details)) || (result && result.error) || 'Consegna Resend non riuscita';
+          console.error('❌ [recordSentEmail] Consegna fallita:', { to: emailObj.to, code, errDetail });
+          if (code === 'resend_domain_unverified') {
+            showToast(isEn ? '⚠️ Email not delivered: Resend test sender allows verified account only.' : '⚠️ Email non consegnabile: configurare un dominio verificato in EMAIL_FROM su Resend.', 'warning');
+          }
+        }
+      });
     }
 
     
@@ -23515,7 +23738,7 @@ END-ISO-10303-21;`;
     }
     window.sendRegistrationWelcomeEmail = sendRegistrationWelcomeEmail;
 
-    function sendRequestSubmittedEmailToClient(req) {
+    function sendRequestSubmittedEmailToClient(req, options = {}) {
       const lang = currentLang || 'it';
       const isEn = lang === 'en';
       const isEs = lang === 'es';
@@ -23528,6 +23751,7 @@ END-ISO-10303-21;`;
       const clientName = req.clientName || AppState.user?.name || (isEn ? 'Client' : isEs ? 'Cliente' : 'Cliente');
       const partTitle = req.title || (isEn ? 'Custom Component' : 'Componente Meccanico');
       const budgetStr = formatEuroClean(req.escrowTotal || req.budget);
+      const liveRequestsUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl('/live-requests') : 'https://print-forge-seven.vercel.app/live-requests';
 
       let subject = '';
       let body = '';
@@ -23552,9 +23776,11 @@ END-ISO-10303-21;`;
           `🛡️ STRIPE ESCROW PAYMENT ONLY AFTER MAKER ACCEPTANCE:`,
           `No payment has been charged yet. As soon as a verified Maker takes charge of your request, 1-on-1 Chat and the Escrow Checkout button will unlock inside your Active Requests so you can agree on details, final price, and shipping before paying.`,
           '',
+          `Track your active request live:`,
+          liveRequestsUrl,
+          '',
           `Best regards,`,
-          `PrintForge Network Protocol`,
-          `dispatch@printforge.dev`
+          `PrintForge Network Protocol`
         ].join('\n');
       } else if (isEs) {
         subject = `✓ Solicitud #${req.id} Publicada — PrintForge`;
@@ -23575,9 +23801,11 @@ END-ISO-10303-21;`;
           `🛡️ PAGO EN STRIPE ESCROW SOLO TRAS LA ACEPTACIÓN DEL MAKER:`,
           `No se ha realizado ningún cargo todavía. En cuanto un Creador acepte tu solicitud, se desbloquearán el Chat 1 a 1 y el botón de Checkout en tus Solicitudes Activas para que podáis acordar los detalles, el precio final y el envío antes de pagar.`,
           '',
+          `Consulta tu solicitud activa:`,
+          liveRequestsUrl,
+          '',
           `Atentamente,`,
-          `Protocolo PrintForge P2P`,
-          `dispatch@printforge.dev`
+          `Protocolo PrintForge P2P`
         ].join('\n');
       } else {
         subject = `✓ Conferma Pubblicazione Richiesta #${req.id} — PrintForge`;
@@ -23598,9 +23826,11 @@ END-ISO-10303-21;`;
           `🛡️ CHECKOUT STRIPE ESCROW SOLO DOPO LA PRESA IN CARICO:`,
           `Nessun pagamento è stato ancora addebitato. Appena un Maker verificato prenderà in carico la richiesta, nelle tue Richieste Attive si sbloccheranno la Chat uno a uno (per concordare dettagli, prezzo finale e spedizione) e il tasto Checkout per versare i fondi in garanzia Stripe Escrow.`,
           '',
+          `Segui la tua richiesta in diretta:`,
+          liveRequestsUrl,
+          '',
           `Cordiali saluti,`,
-          `Il Team PrintForge P2P`,
-          `dispatch@printforge.dev`
+          `Il Team PrintForge P2P`
         ].join('\n');
       }
 
@@ -23612,12 +23842,15 @@ END-ISO-10303-21;`;
         summary: summary,
         body: body,
         type: 'client_submitted',
+        eventType: 'request_created',
+        recipientRole: 'client',
         requestId: req.id,
+        skipApiSend: Boolean(options && options.skipApiSend),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
     }
 
-    function sendProjectAcceptedEmailToClient(req) {
+    function sendProjectAcceptedEmailToClient(req, options = {}) {
       const lang = currentLang || 'it';
       const isEn = lang === 'en';
       const isEs = lang === 'es';
@@ -23736,7 +23969,10 @@ END-ISO-10303-21;`;
         summary: summary,
         body: body,
         type: 'maker_accepted',
+        eventType: 'maker_accepted',
+        recipientRole: 'client',
         requestId: req.id,
+        skipApiSend: Boolean(options && options.skipApiSend),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
 
@@ -23793,6 +24029,7 @@ END-ISO-10303-21;`;
       const partTitle = order.title || activeReq?.title || (isEn ? 'Custom Component' : 'Componente Meccanico');
       const orderId = order.id || activeReq?.id || 'PF-ORD-1';
       const budgetStr = formatEuroClean(order.budget || order.itemBudget || activeReq?.escrowTotal || activeReq?.budget || '€ 0,00');
+      const escrowUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl('/escrow') : 'https://print-forge-seven.vercel.app/escrow';
 
       let subject = '';
       let body = '';
@@ -23818,7 +24055,7 @@ END-ISO-10303-21;`;
           `• Payout Release: funds will be unlocked to the Maker only upon courier pickup scan.`,
           '',
           `You can inspect the photos and track delivery in your Escrow Room:`,
-          `https://printforge.dev/#order-room`,
+          escrowUrl,
           '',
           `Best regards,`,
           `The PrintForge Quality Protocol Team`,
@@ -23844,7 +24081,7 @@ END-ISO-10303-21;`;
           `• Liberación de Fondos: los fondos se liberarán al Maker únicamente tras la recogida del transportista.`,
           '',
           `Puedes revisar las fotos y seguir el pedido en tu Sala Escrow:`,
-          `https://printforge.dev/#order-room`,
+          escrowUrl,
           '',
           `Atentamente,`,
           `Equipo de Control PrintForge P2P`,
@@ -23870,12 +24107,24 @@ END-ISO-10303-21;`;
           `• Sblocco Fondi: il compenso verrà svincolato all'officina solo alla presa in carico ufficiale del corriere.`,
           '',
           `Puoi visionare le 3 foto e seguire lo stato in tempo reale nella tua Escrow Room:`,
-          `https://printforge.dev/#order-room`,
+          escrowUrl,
           '',
           `Cordiali saluti,`,
           `Il Team PrintForge Quality & Dispatch`,
           `dispatch@printforge.dev`
         ].join('\n');
+      }
+
+      if (typeof sendLifecycleEmailViaApi === 'function') {
+        sendLifecycleEmailViaApi({
+          eventType: 'qc_photos_ready',
+          orderId: orderId,
+          requestRow: activeReq || order,
+          clientEmail: clientEmail,
+          makerEmail: (activeReq && activeReq.makerEmail) || order.makerEmail || (AppState.user && AppState.user.email) || '',
+          clientName: clientName,
+          makerName: makerName
+        });
       }
 
       recordSentEmail({
@@ -23886,7 +24135,10 @@ END-ISO-10303-21;`;
         summary: summary,
         body: body,
         type: 'qc_photos_ready',
+        eventType: 'qc_photos_ready',
+        recipientRole: 'client',
         requestId: orderId,
+        skipApiSend: true,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
 
@@ -23929,7 +24181,7 @@ END-ISO-10303-21;`;
     /* ========================================================================= */
 
     // 1. DA CLIENTE: Conferma Prenotazione Opera in Vetrina (Showcase Booking Confirmed)
-    function sendShowcaseBookingConfirmedEmailToClient(req) {
+    function sendShowcaseBookingConfirmedEmailToClient(req, options = {}) {
       if (!req) return;
       const lang = (typeof currentLang !== 'undefined' && currentLang) || 'it';
       const isEn = lang === 'en';
@@ -23941,6 +24193,7 @@ END-ISO-10303-21;`;
       const makerName = req.acceptedBy || req.maker || (isEn ? 'PrintForge Master Artisan' : 'Creator d\'Autore PrintForge');
       const partTitle = req.title || (isEn ? 'Artisan Showcase Creation' : 'Opera d\'Autore da Vetrina');
       const budgetStr = formatEuroClean(req.escrowTotal || req.budget || '€ 0,00');
+      const escrowUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl('/escrow') : 'https://print-forge-seven.vercel.app/escrow';
 
       let subject = '';
       let summary = '';
@@ -23967,7 +24220,7 @@ END-ISO-10303-21;`;
           'The artisan is now completing the final surface conditioning and preparing the secure anti-shock packaging.',
           'You will receive an instant notification with tracking details as soon as the package is handed over to the courier.',
           '',
-          'Inspect your booking in your Escrow Room: https://print-forge-seven.vercel.app/#order-room',
+          'Inspect your booking in your Escrow Room: ' + escrowUrl,
           '',
           'Warm regards,',
           'The PrintForge Showcase Protocol',
@@ -24016,7 +24269,7 @@ END-ISO-10303-21;`;
           '4. Il compenso verrà trasferito al Creator unicamente dopo la consegna effettiva e la tua piena soddisfazione.',
           '',
           'Puoi seguire la preparazione nella tua Stanza Escrow:',
-          'https://print-forge-seven.vercel.app/#order-room',
+          escrowUrl,
           '',
           'Cordiali saluti,',
           'Il Team PrintForge Showcase & Escrow Protocol',
@@ -24032,7 +24285,10 @@ END-ISO-10303-21;`;
         summary: summary,
         body: body,
         type: 'client_showcase_confirmed',
+        eventType: 'maker_accepted',
+        recipientRole: 'client',
         requestId: req.id,
+        skipApiSend: Boolean(options && options.skipApiSend),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
 
@@ -24052,16 +24308,13 @@ END-ISO-10303-21;`;
       const isEs = lang === 'es';
 
       const clientEmail = (order && order.clientEmail) || '';
-      if (!clientEmail || !clientEmail.includes('@')) {
-        console.log('Skipping parcel shipped email: no valid client email');
-        return;
-      }
       const clientName = order.clientName || AppState.user?.name || (isEn ? 'Client' : 'Cliente');
       const makerName = order.maker || order.acceptedBy || 'Maker Certificato PrintForge';
       const partTitle = order.title || 'Componente 3D';
       const trackingCode = order.trackingNumber || 'PF-UPS-892104';
       const carrier = order.shippingCarrier || order.carrier || 'UPS Standard';
       const budgetStr = formatEuroClean(order.escrowTotal || order.budget || '€ 0,00');
+      const escrowUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl('/escrow') : 'https://print-forge-seven.vercel.app/escrow';
 
       let subject = '';
       let summary = '';
@@ -24085,7 +24338,7 @@ END-ISO-10303-21;`;
           '🛡️ STRIPE ESCROW STATUS:',
           'Your funds (' + budgetStr + ') remain 100% frozen in Stripe Escrow custody until the courier completes delivery at your destination.',
           '',
-          'Track your parcel in real-time in your Escrow Room: https://print-forge-seven.vercel.app/#order-room',
+          'Track your parcel in real-time in your Escrow Room: ' + escrowUrl,
           '',
           'Best regards,',
           'PrintForge Logistics Hub',
@@ -24101,6 +24354,8 @@ END-ISO-10303-21;`;
           '• Transportista: ' + carrier,
           '• Número de Seguimiento: ' + trackingCode,
           '• Fondos en Escrow: ' + budgetStr + ' (retenidos con seguridad hasta la entrega)',
+          '',
+          'Sigue tu pedido en directo: ' + escrowUrl,
           '',
           'PrintForge Logistics Hub',
           'dispatch@printforge.dev'
@@ -24125,7 +24380,7 @@ END-ISO-10303-21;`;
           'I tuoi fondi (' + budgetStr + ') rimangono rigorosamente custoditi e protetti al 100% nel conto Stripe Escrow. Nessun compenso verrà svincolato all\'officina fino alla verifica ufficiale della consegna al tuo indirizzo.',
           '',
           'Puoi seguire la spedizione e il tracciamento in tempo reale nella tua Stanza Escrow:',
-          'https://print-forge-seven.vercel.app/#order-room',
+          escrowUrl,
           '',
           'Cordiali saluti,',
           'Il Team PrintForge Logistics & Dispatch',
@@ -24133,17 +24388,36 @@ END-ISO-10303-21;`;
         ].join('\n');
       }
 
-      recordSentEmail({
-        to: clientEmail,
-        from: 'dispatch@printforge.dev',
-        senderName: 'PrintForge Logistics Dispatch',
-        subject: subject,
-        summary: summary,
-        body: body,
-        type: 'client_parcel_shipped',
-        requestId: order.id || 'PF-ORD',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      });
+      if (typeof sendLifecycleEmailViaApi === 'function') {
+        sendLifecycleEmailViaApi({
+          eventType: 'parcel_shipped',
+          orderId: order.id || 'PF-ORD',
+          requestRow: order,
+          clientEmail: clientEmail,
+          makerEmail: order.makerEmail || (AppState.user && AppState.user.email) || '',
+          clientName: clientName,
+          makerName: makerName,
+          trackingNumber: trackingCode,
+          carrier: carrier
+        });
+      }
+
+      if (clientEmail && clientEmail.includes('@')) {
+        recordSentEmail({
+          to: clientEmail,
+          from: 'dispatch@printforge.dev',
+          senderName: 'PrintForge Logistics Dispatch',
+          subject: subject,
+          summary: summary,
+          body: body,
+          type: 'client_parcel_shipped',
+          eventType: 'parcel_shipped',
+          recipientRole: 'client',
+          requestId: order.id || 'PF-ORD',
+          skipApiSend: true,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+      }
 
       addAppNotification('📦 PACCO SPEDITO CON CORRIERE', 'Il tuo pacco per "' + partTitle + '" è in viaggio (' + carrier + ': ' + trackingCode + ')!', {
         type: 'parcel_shipped',
@@ -24163,7 +24437,7 @@ END-ISO-10303-21;`;
     window.sendGlobalBroadcastRequestEmailToCreator = sendGlobalBroadcastRequestEmailToCreator;
 
     // 4. PER CREATOR: Richiesta Offerta Diretta nell'Account Personale (Direct Creator Offer / Private Showcase Booking)
-    function sendDirectOfferEmailToCreator(req, targetCreatorEmail) {
+    function sendDirectOfferEmailToCreator(req, targetCreatorEmail, options = {}) {
       if (!req) return;
       const lang = (typeof currentLang !== 'undefined' && currentLang) || 'it';
       const isEn = lang === 'en';
@@ -24179,6 +24453,7 @@ END-ISO-10303-21;`;
       const budgetStr = formatEuroClean(req.escrowTotal || req.budget || '€ 0,00');
       const budgetNum = parseFloat(String(req.budget).replace(/[^0-9.]/g, '')) || 0;
       const mfgValStr = budgetNum > 0 ? ('€ ' + Math.max(0, Math.round(((budgetNum - 0.25)/1.015)*100)/100).toFixed(2).replace('.', ',')) : budgetStr;
+      const richiesteUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl('/richieste') : 'https://print-forge-seven.vercel.app/richieste';
 
       let subject = '';
       let summary = '';
@@ -24200,7 +24475,7 @@ END-ISO-10303-21;`;
           '• Reserved Net Maker Payout: ' + mfgValStr + ' (Protected in Stripe Escrow)',
           '',
           'No other Maker can take this job. It is assigned directly to you in your requests panel.',
-          'Review specifications and confirm: https://print-forge-seven.vercel.app/#requests',
+          'Review specifications and confirm: ' + richiesteUrl,
           '',
           'PrintForge Direct Concierge',
           'dispatch@printforge.dev'
@@ -24214,7 +24489,7 @@ END-ISO-10303-21;`;
           'Has recibido un pedido directo asignado exclusivamente a tu taller en PrintForge.',
           '• Obra / Pieza: ' + partTitle,
           '• Importe reservado: ' + mfgValStr,
-          '• Confirma la commessa en: https://print-forge-seven.vercel.app/#requests',
+          '• Confirma la commessa en: ' + richiesteUrl,
           '',
           'PrintForge Direct Concierge'
         ].join('\n');
@@ -24238,7 +24513,7 @@ END-ISO-10303-21;`;
           'Questa commessa è riservata unicamente al tuo account Creator e non è visibile agli altri maker della piattaforma. Il budget è già bloccato a tuo favore su Stripe Escrow.',
           '',
           'Apri il tuo pannello operativo per visionare i dettagli e confermare la presa in carico:',
-          'https://print-forge-seven.vercel.app/#requests',
+          richiesteUrl,
           '',
           'Cordiali saluti,',
           'Il Team PrintForge Direct VIP Concierge',
@@ -24254,7 +24529,10 @@ END-ISO-10303-21;`;
         summary: summary,
         body: body,
         type: 'creator_direct_offer',
+        eventType: 'request_created',
+        recipientRole: 'creator',
         requestId: req.id,
+        skipApiSend: Boolean(options && options.skipApiSend),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
 
@@ -24414,11 +24692,22 @@ END-ISO-10303-21;`;
       };
       updateEscrowRoom();
 
-      // 4. Send confirmation email to client in current/specified language
+      // 4. Send confirmation emails to BOTH Client & Creator via unified lifecycle API + update local history UI
+      if (typeof sendLifecycleEmailViaApi === 'function') {
+        sendLifecycleEmailViaApi({
+          eventType: 'maker_accepted',
+          orderId: req.id,
+          requestRow: req,
+          clientEmail: req.clientEmail || req.client_email || '',
+          makerEmail: req.makerEmail || (AppState.user && AppState.user.email) || '',
+          clientName: req.clientName || '',
+          makerName: req.acceptedBy || (AppState.user && AppState.user.name) || ''
+        });
+      }
       if (req.isShowcaseOrder || req.isDirectShowcase) {
-        sendShowcaseBookingConfirmedEmailToClient(req);
+        sendShowcaseBookingConfirmedEmailToClient(req, { skipApiSend: true });
       } else {
-        sendProjectAcceptedEmailToClient(req);
+        sendProjectAcceptedEmailToClient(req, { skipApiSend: true });
       }
 
       // APRI IMMEDIATAMENTE LA PAGINA ATTIVITÀ / STUDIO CAD (SIA DA PC CHE DA MOBILE)
@@ -26741,10 +27030,7 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       renderBroadcastTable();
       renderCreatorRequestsFeed();
-      const navLiveReq = document.getElementById('navLiveRequestsCount');
-      if (navLiveReq) {
-        navLiveReq.innerText = AppState.broadcastRequests.filter(r => !r.isAccepted && !r.isRejected && !r.isCompleted).length;
-      }
+      if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
 
       AppState.stage4Completed = true;
       AppState.isDelivered = true;
@@ -26948,8 +27234,24 @@ const warnBox = document.getElementById('budgetWarningBox');
       const clientName = order.clientName || AppState.user?.name || (isEn ? 'Client' : isEs ? 'Cliente' : 'Cliente');
       const makerName = order.maker || (isEn ? 'Certified Maker' : isEs ? 'Creador Certificado' : 'Maker Certificato');
       const makerEmail = (order && order.makerEmail) || '';
+      const activityUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl('/activity') : 'https://print-forge-seven.vercel.app/activity';
+      const chatUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl('/chat') : 'https://print-forge-seven.vercel.app/chat';
+
+      if (typeof sendLifecycleEmailViaApi === 'function') {
+        sendLifecycleEmailViaApi({
+          eventType: decision === 'approved' ? 'qc_approved' : 'qc_rejected',
+          orderId: orderId,
+          requestRow: order,
+          clientEmail: order.clientEmail || (AppState.user && AppState.user.email) || '',
+          makerEmail: makerEmail,
+          clientName: clientName,
+          makerName: makerName,
+          reason: reason
+        });
+      }
+
       if (!makerEmail || !makerEmail.includes('@')) {
-        console.log('Skipping QC decision email: no valid maker recipient');
+        console.log('Skipping local maker email log: resolved server-side via orderId');
         return;
       }
 
@@ -26981,7 +27283,7 @@ const warnBox = document.getElementById('budgetWarningBox');
             '• Escrow funds will automatically be released directly to your account upon the courier delivery scan!',
             '',
             'Manage your job in the PrintForge Workstation:',
-            'https://print-forge-seven.vercel.app/#activity',
+            activityUrl,
             '',
             'Best regards,',
             'The PrintForge Verification Protocol',
@@ -27027,7 +27329,7 @@ const warnBox = document.getElementById('budgetWarningBox');
             '• Il 100% dei fondi rimane custodito in garanzia fiduciaria Stripe e verrà svincolato automaticamente sul tuo conto non appena il corriere scansionerà la consegna a destinazione.',
             '',
             'Accedi alla tua area operativa PrintForge:',
-            'https://print-forge-seven.vercel.app/#activity',
+            activityUrl,
             '',
             'Cordiali saluti,',
             'Il Team PrintForge Quality & Dispatch',
@@ -27052,7 +27354,7 @@ const warnBox = document.getElementById('budgetWarningBox');
             '2. Refine the component or take clearer QC photos.',
             '3. Once updated, upload the revised photos for the client\'s confirmation to unlock the shipping label.',
             '',
-            'Open Deal Chat: https://print-forge-seven.vercel.app/#chat',
+            'Open Deal Chat: ' + chatUrl,
             '',
             'Best regards,',
             'PrintForge Quality Team',
@@ -27068,7 +27370,7 @@ const warnBox = document.getElementById('budgetWarningBox');
             '"' + reason + '"',
             '',
             'Abre el chat 1-1 con el cliente para coordinar las correcciones.',
-            'https://print-forge-seven.vercel.app/#chat',
+            chatUrl,
             '',
             'PrintForge Quality Team'
           ].join('\n');
@@ -27089,7 +27391,7 @@ const warnBox = document.getElementById('budgetWarningBox');
             '3. Carica nuovamente le foto nel banco di lavoro: il cliente potrà confermarle immediatamente e sbloccare l\'etichetta PDF.',
             '',
             'Apri subito la Deal Chat con il cliente:',
-            'https://print-forge-seven.vercel.app/#chat',
+            chatUrl,
             '',
             'Cordiali saluti,',
             'Il Team PrintForge Quality & Mediation',
@@ -27106,7 +27408,10 @@ const warnBox = document.getElementById('budgetWarningBox');
         summary: summary,
         body: body,
         type: decision === 'approved' ? 'qc_decision_approved' : 'qc_decision_rejected',
+        eventType: decision === 'approved' ? 'qc_approved' : 'qc_rejected',
+        recipientRole: 'creator',
         requestId: orderId,
+        skipApiSend: true,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
 
@@ -30114,12 +30419,25 @@ const warnBox = document.getElementById('budgetWarningBox');
 
     function normalizeViewId(rawView) {
       if (!rawView) return 'client-home';
-      const v = String(rawView).trim().replace(/^#/, '');
-      if (!v || v === 'home') return 'client-home';
-      if (v === 'esplora') return 'explore';
-      if (v === 'escrow') return 'order-room';
-      if (v === 'my-requests' || v === 'instant-quote' || v === 'richieste-cliente' || v === 'richieste') return 'client-request';
+      const v = String(rawView).trim().replace(/^[#/]+/, '').replace(/\/+$/, '').toLowerCase();
+      if (!v || v === 'home' || v === 'client') return 'client-home';
+      if (v === 'esplora' || v === 'showcase' || v === 'vetrina' || v === 'vetrina-2d') return 'explore';
+      if (v === 'escrow' || v === 'escrow-room' || v === 'order-room') return 'order-room';
+      if (v === 'activity' || v === 'attivita' || v === 'workstation') return 'activity';
+      if (v === 'chat' || v === 'deal-chat') return 'deal-chat';
+      if (v === 'portfolio' || v === 'creator-portfolio') return 'creator-portfolio';
+      if (v === 'live-requests' || v === 'my-requests' || v === 'instant-quote' || v === 'richieste-cliente') return 'client-request';
+      if (v === 'creator-requests' || v === 'bacheca') return 'creator-requests';
+      if (v === 'richieste' || v === 'requests') {
+        return (typeof AppState !== 'undefined' && AppState.user && AppState.user.role === 'creator') ? 'creator-requests' : 'client-request';
+      }
       return PF_VALID_VIEWS.includes(v) ? v : null;
+    }
+
+    function resolvePathnameToViewId(pathname) {
+      const clean = String(pathname || '').trim().replace(/^\/+|\/+$/g, '').toLowerCase();
+      if (!clean) return null;
+      return normalizeViewId(clean);
     }
 
     function getScopedLastViewKey() {
@@ -30302,9 +30620,17 @@ const warnBox = document.getElementById('budgetWarningBox');
       try {
         const hashNow = window.location.hash || '';
         if (hashNow.includes('access_token') || hashNow.includes('refresh_token')) return;
-        const targetPath = (viewId === 'explore')
-          ? '/esplora'
-          : (viewId === 'client-home' ? '/' : `/#${viewId}`);
+        const pathMap = {
+          'client-home': '/',
+          'explore': '/esplora',
+          'client-request': '/live-requests',
+          'creator-requests': '/richieste',
+          'order-room': '/escrow',
+          'activity': '/activity',
+          'deal-chat': '/chat',
+          'creator-portfolio': '/portfolio'
+        };
+        const targetPath = pathMap[viewId] || `/#${viewId}`;
         const currentFull = `${window.location.pathname}${window.location.hash}`;
         if (currentFull !== targetPath) {
           window.history.replaceState(null, '', targetPath);
@@ -30315,6 +30641,9 @@ const warnBox = document.getElementById('budgetWarningBox');
     /* 4. Navigation & Strict Gating for Studio CAD */
     function navigateTo(viewId, navOptions = {}) {
       if (typeof closeUserProfileDropdown === 'function') closeUserProfileDropdown();
+
+      const aliasResolved = (typeof normalizeViewId === 'function') ? normalizeViewId(viewId) : viewId;
+      if (aliasResolved) viewId = aliasResolved;
 
       const prevView = AppState.currentView;
       const isRestoring = Boolean(navOptions && navOptions.isRestoring);
@@ -30367,14 +30696,6 @@ const warnBox = document.getElementById('budgetWarningBox');
           return;
         }
       }
-
-      if (viewId === 'my-requests' || viewId === 'instant-quote' || viewId === 'richieste-cliente' || viewId === 'richieste') {
-        viewId = 'client-request';
-        if (!isRestoring && typeof goToClientWizardStep === 'function') goToClientWizardStep(1);
-      }
-      if (viewId === 'home') viewId = 'client-home';
-      if (viewId === 'esplora') viewId = 'explore';
-      if (viewId === 'escrow') viewId = 'order-room';
       // Permetti al creator di navigare liberamente sia sulla bacheca che sulla pagina attività
       if (viewId === 'creator-requests') {
         if (!AppState.user || !AppState.user.isLoggedIn || AppState.user.role !== 'creator') {
@@ -30692,7 +31013,9 @@ const warnBox = document.getElementById('budgetWarningBox');
       });
 
       window.addEventListener('popstate', () => {
-        const pathView = window.location.pathname === '/esplora' ? 'explore' : null;
+        const pathView = (typeof resolvePathnameToViewId === 'function')
+          ? resolvePathnameToViewId(window.location.pathname)
+          : (window.location.pathname === '/esplora' ? 'explore' : null);
         const hashView = window.location.hash ? normalizeViewId(window.location.hash) : null;
         const nextView = pathView || hashView;
         if (nextView && nextView !== AppState.currentView) {
@@ -32541,26 +32864,39 @@ const warnBox = document.getElementById('budgetWarningBox');
         newRequest.hasQcPhotos = false;
         newRequest.qcPhotos = [];
         const rawShowcasePhoto = (cWork && cWork.photoUrl) || draft.aiImage || null;
-        const safeShowcasePhoto = (rawShowcasePhoto && (!newRequest.showcaseWorkId || !String(rawShowcasePhoto).startsWith('data:'))) ? rawShowcasePhoto : null;
-        newRequest.workPhotoUrl = safeShowcasePhoto;
-        newRequest.aiImage = safeShowcasePhoto;
+        newRequest.workPhotoUrl = rawShowcasePhoto || null;
+        newRequest.aiImage = rawShowcasePhoto || null;
+        newRequest.isFlash = isFlashOrder;
 
         console.log('🎯 Ordine diretto da vetrina assegnato al Creator:', targetCr.name, 'in attesa di presa in carico');
+      } else {
+        newRequest.isFlash = isFlashOrder;
+      }
+
+      if (window.__pfBroadcastSubmitInFlight) {
+        console.warn('⚠️ [BroadcastSubmit] Invio già in corso, click duplicato ignorato.');
+        return { skipped: true };
       }
 
       const submitErrBanner = document.getElementById('clientRequestSubmitErrorBanner');
       if (submitErrBanner) submitErrBanner.classList.add('hidden');
 
       AppState.activeDealRfpId = rfpId;
+      window.__pfBroadcastSubmitInFlight = true;
 
       const submitBtn = document.getElementById('btnSubmitRfpForm');
+      const submitBtnSpan = submitBtn ? (submitBtn.querySelector('span') || null) : null;
+      const prevBtnText = submitBtnSpan ? submitBtnSpan.textContent : '';
       if (submitBtn) {
         submitBtn.disabled = true;
+        submitBtn.setAttribute('aria-busy', 'true');
         submitBtn.classList.add('opacity-70', 'pointer-events-none');
+        if (submitBtnSpan && prevBtnText) submitBtnSpan.textContent = isEn ? 'Sending...' : isEs ? 'Enviando...' : 'Invio in corso...';
       }
 
+      let saveResult = null;
       try {
-        await saveRequestToSupabase(newRequest);
+        saveResult = await saveRequestToSupabase(newRequest);
         window._currentShowcaseWorkOrder = null;
         window._directAssignedCreator = null;
       } catch (saveErr) {
@@ -32570,7 +32906,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           pagePath: window.location.pathname + window.location.hash,
           error: errMsg
         });
-        if (submitErrBanner) {
+        if (!overrideDraft && submitErrBanner) {
           const errTxt = document.getElementById('clientRequestSubmitErrorText');
           const errHint = document.getElementById('clientRequestSubmitErrorHint');
           if (errTxt) errTxt.textContent = errMsg;
@@ -32584,36 +32920,68 @@ const warnBox = document.getElementById('budgetWarningBox');
           submitErrBanner.classList.remove('hidden');
           try { submitErrBanner.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
         }
+        if (overrideDraft) {
+          throw saveErr;
+        }
         if (typeof showToast === 'function') {
           showToast('❌ ' + errMsg, 'error');
         }
-        return;
+        return { success: false, error: errMsg };
       } finally {
+        window.__pfBroadcastSubmitInFlight = false;
         if (submitBtn) {
           submitBtn.disabled = false;
+          submitBtn.removeAttribute('aria-busy');
           submitBtn.classList.remove('opacity-70', 'pointer-events-none');
+          if (submitBtnSpan && prevBtnText) submitBtnSpan.textContent = prevBtnText;
         }
       }
-      if (!Array.isArray(AppState.broadcastRequests)) AppState.broadcastRequests = [];
-      const _upsertIdx = AppState.broadcastRequests.findIndex(r => r && r.id === newRequest.id);
-      if (_upsertIdx >= 0) {
-        AppState.broadcastRequests[_upsertIdx] = newRequest;
+
+      const finalRequest = (saveResult && saveResult.request) ? saveResult.request : newRequest;
+      const finalRfpId = finalRequest.id || rfpId;
+      const wasDeduplicated = Boolean(saveResult && saveResult.deduplicated);
+      const serverEmailDelivery = (saveResult && saveResult.emailDelivery) || null;
+
+      if (!finalRequest.workPhotoUrl && newRequest.workPhotoUrl) finalRequest.workPhotoUrl = newRequest.workPhotoUrl;
+      if (!finalRequest.aiImage && newRequest.aiImage) finalRequest.aiImage = newRequest.aiImage;
+
+      if (typeof upsertBroadcastRequestInState === 'function') {
+        upsertBroadcastRequestInState(finalRequest);
       } else {
-        AppState.broadcastRequests.unshift(newRequest);
+        if (!Array.isArray(AppState.broadcastRequests)) AppState.broadcastRequests = [];
+        const _upsertIdx = AppState.broadcastRequests.findIndex(r => r && r.id === finalRfpId);
+        if (_upsertIdx >= 0) {
+          AppState.broadcastRequests[_upsertIdx] = finalRequest;
+        } else {
+          AppState.broadcastRequests.unshift(finalRequest);
+        }
       }
+
       const _preRenderTableEl = document.getElementById('broadcastTableContainer');
       if (_preRenderTableEl) _preRenderTableEl.dataset.lastRenderSig = '';
-      if (typeof persistDealChatMessage === 'function' && newRequest.messages && newRequest.messages[0]) {
-        persistDealChatMessage(newRequest, newRequest.messages[0]);
+
+      if (wasDeduplicated) {
+        if (!overrideDraft) {
+          if (typeof clearClientRequestDraft === 'function') clearClientRequestDraft();
+          if (typeof resetRequestSpecifications === 'function') resetRequestSpecifications(true);
+          if (typeof goToClientWizardStep === 'function') goToClientWizardStep(1);
+        }
+        focusLiveRequestInClientView(finalRfpId, { showExistingToast: true });
+        return { success: true, deduplicated: true, request: finalRequest };
       }
-      broadcastRealtimeEvent('request_created', { request: newRequest, isFlash: isFlashOrder });
+
+      if (typeof persistDealChatMessage === 'function' && finalRequest.messages && finalRequest.messages[0]) {
+        persistDealChatMessage(finalRequest, finalRequest.messages[0]);
+      }
 
       // Invia email notifica ai Creator: distinta tra offerta globale e richiesta diretta sul profilo/vetrina
       try {
-        if (newRequest.isShowcaseOrder || newRequest.isDirectShowcase || newRequest.targetCreatorEmail) {
-          sendDirectOfferEmailToCreator(newRequest, newRequest.targetCreatorEmail || newRequest.makerEmail);
+        if (finalRequest.isShowcaseOrder || finalRequest.isDirectShowcase || finalRequest.targetCreatorEmail) {
+          sendDirectOfferEmailToCreator(finalRequest, finalRequest.targetCreatorEmail || finalRequest.makerEmail, {
+            skipApiSend: Boolean(serverEmailDelivery && serverEmailDelivery.creatorDelivered)
+          });
         } else {
-          sendGlobalBroadcastRequestEmailToCreator(newRequest);
+          sendGlobalBroadcastRequestEmailToCreator(finalRequest);
         }
       } catch(e) {
         console.warn('Errore invio email notifica creator:', e);
@@ -32625,9 +32993,9 @@ const warnBox = document.getElementById('budgetWarningBox');
           type: 'flash_order_broadcast',
           isFlash: true,
           title: '⚡ Ordine Flash 24-48h · Disponibile ora',
-          message: 'Commessa #' + rfpId + ' (' + draft.title + ') con consegna in 24-48h e priorità assoluta! Prendi in carico subito.',
+          message: 'Commessa #' + finalRfpId + ' (' + draft.title + ') con consegna in 24-48h e priorità assoluta! Prendi in carico subito.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          requestId: rfpId,
+          requestId: finalRfpId,
           read: false
         };
         if (!window.AppState.notifications) window.AppState.notifications = [];
@@ -32645,9 +33013,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           : '⚡ ORDINE FLASH 24-48H INVIATO! Tutti i Creator accreditati sono stati allertati in tempo reale.', 'info');
       }
 
-      // Aggiornamento contatore live HUD navbar e badge feed
-      const navLiveReq = document.getElementById('navLiveRequestsCount');
-      if (navLiveReq) navLiveReq.innerText = AppState.broadcastRequests.length;
+      if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
 
       const _postRenderTableEl = document.getElementById('broadcastTableContainer');
       if (_postRenderTableEl) _postRenderTableEl.dataset.lastRenderSig = '';
@@ -32659,35 +33025,32 @@ const warnBox = document.getElementById('budgetWarningBox');
       AppState.activeEscrowOrder = null;
       updateEscrowRoom();
 
-      // Invia email di conferma transazionale al cliente per presa in carico e deposito escrow
-      sendRequestSubmittedEmailToClient(newRequest);
+      // Invia email di conferma transazionale al cliente (evitando duplicati se già consegnata server-side)
+      sendRequestSubmittedEmailToClient(finalRequest, {
+        skipApiSend: Boolean(serverEmailDelivery && serverEmailDelivery.clientDelivered)
+      });
 
-      // Reset automatico completo di tutte le specifiche dopo l'invio dell'ordine e ritorno a Passo 1
-      if (typeof clearClientRequestDraft === 'function') clearClientRequestDraft();
-      if (typeof resetRequestSpecifications === 'function') {
-        resetRequestSpecifications(true);
-      }
-      if (typeof goToClientWizardStep === 'function') {
-        goToClientWizardStep(1);
+      // Reset automatico completo solo se arriva dal wizard custom (non vetrina)
+      if (!overrideDraft) {
+        if (typeof clearClientRequestDraft === 'function') clearClientRequestDraft();
+        if (typeof resetRequestSpecifications === 'function') {
+          resetRequestSpecifications(true);
+        }
+        if (typeof goToClientWizardStep === 'function') {
+          goToClientWizardStep(1);
+        }
       }
 
       const toastSuccess = isEn
-        ? `Request ${rfpId} published! Waiting for a Maker — 1-on-1 Chat and Escrow Checkout will unlock in Active Requests.`
+        ? `Request ${finalRfpId} published! Waiting for a Maker — 1-on-1 Chat and Escrow Checkout will unlock in Active Requests.`
         : isEs
-        ? `¡Solicitud ${rfpId} publicada! Esperando a un Maker para desbloquear Chat 1 a 1 y Checkout Escrow.`
-        : `Richiesta ${rfpId} pubblicata! Appena un Maker la prende in carico si sbloccheranno Chat uno a uno e Checkout Escrow qui sotto.`;
+        ? `¡Solicitud ${finalRfpId} publicada! Esperando a un Maker para desbloquear Chat 1 a 1 y Checkout Escrow.`
+        : `Richiesta ${finalRfpId} pubblicata! Appena un Maker la prende in carico si sbloccheranno Chat uno a uno e Checkout Escrow qui sotto.`;
       showToast(toastSuccess, 'success');
 
-      // Navigazione immediata alla vista Richieste Attive del Cliente (senza aprire Checkout)
-      navigateTo('client-request');
-      renderBroadcastTable();
-      renderCreatorRequestsFeed();
-      setTimeout(() => {
-        const bTable = document.getElementById('clientRequestsSectionWrapper') || document.getElementById('broadcastTableContainer');
-        if (bTable) {
-          bTable.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 150);
+      // Navigazione immediata alla vista Richieste Attive del Cliente con scroll ed evidenziazione della card appena creata
+      focusLiveRequestInClientView(finalRfpId);
+      return { success: true, deduplicated: false, request: finalRequest };
     }
     window.openOrderReviewModal = openOrderReviewModal;
     window.closeOrderReviewModal = closeOrderReviewModal;
@@ -33105,48 +33468,18 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       const userEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
       const userId = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
-      const isUuid = typeof isUuidString === 'function' && isUuidString(userId);
-      const isCreatorRole = Boolean(AppState.user && AppState.user.role === 'creator');
 
-      // MULTI-TENANT ISOLATION RIGOROSO:
-      // In "Richieste attive" lato Client mostra ESCLUSIVAMENTE le richieste in cui client_id === currentUser.id
-      // Nessun bypass di debug, nessun match parziale email (@), nessuna cache condivisa cross-account.
-      const visibleRequests = (AppState.broadcastRequests || []).filter(r => {
-        if (!r || !r.id || r.id.startsWith("USER-PROFILE-") || r.isDeleted) return false;
-        if (String(r.id).startsWith("REV-") || (r.title && String(r.title).startsWith("CREATOR_REVIEW:")) || r.status === "CERTIFIED_REVIEW") return false;
-        if (isCreatorRole) return false;
-
-        const isDeletedPermanently = Boolean(
-          r.deletedByClient ||
-          r.hiddenForClient ||
-          r.isDeleted ||
-          (typeof getDeletedRequestIds === "function" && getDeletedRequestIds().has(r.id))
-        );
-        if (isDeletedPermanently) return false;
-
-        const isPresetDemo = (r.id === "RFP-3891" || r.id === "RFP-9821" || r.id === "RFP-4120" || r.id === "RFP-1044" || String(r.id).startsWith("RFP-3891") || String(r.id).startsWith("RFP-9821"));
-        if (isPresetDemo) return false;
-
-        const reqClientId = String(r.client_id || r.userId || "").toLowerCase().trim();
-        const reqEmail = String(r.clientEmail || r.client_email || "").toLowerCase().trim();
-
-        if (isUuid) {
-          if (reqClientId && reqClientId === userId) return true;
-          if ((!reqClientId || !(typeof isUuidString === 'function' && isUuidString(reqClientId))) && userEmail && reqEmail && reqEmail === userEmail) return true;
-          return false;
-        }
-        return Boolean((userId && reqClientId && reqClientId === userId) || (userEmail && reqEmail && reqEmail === userEmail));
-      });
+      // MULTI-TENANT ISOLATION & SINGLE SOURCE OF TRUTH (condiviso con Navbar):
+      const visibleRequests = typeof getClientVisibleBroadcastRequests === 'function'
+        ? getClientVisibleBroadcastRequests()
+        : [];
 
       if (countBadge) {
         const countSuffix = isEn ? 'Your active requests' : isEs ? 'Tus solicitudes activas' : 'Le tue richieste inviate';
         countBadge.innerText = `${visibleRequests.length} ${countSuffix}`;
       }
 
-      const navLiveReq = document.getElementById('navLiveRequestsCount');
-      if (navLiveReq) {
-        navLiveReq.innerText = visibleRequests.filter(r => !r.isAccepted && !r.isRejected).length;
-      }
+      if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
 
       const paidSetRef = (typeof getPaidEscrowIds === 'function') ? getPaidEscrowIds() : new Set();
       const tableSig = `${userId}|${currentLang}|${visibleRequests.map(r => {
@@ -33252,8 +33585,18 @@ const warnBox = document.getElementById('budgetWarningBox');
         const realMakerName = escapeHtml(r.maker || r.acceptedBy || 'Maker Certificato');
         const realMakerUid = escapeHtml(r.makerUserId || r.assigned_creator_id || 'maker_milano_hub');
 
+        const clientCardPhoto = (r.workPhotoUrl && typeof isUserUploadedPhoto === 'function' && isUserUploadedPhoto(r.workPhotoUrl))
+          ? r.workPhotoUrl
+          : ((r.aiImage && typeof isUserUploadedPhoto === 'function' && isUserUploadedPhoto(r.aiImage)) ? r.aiImage : '');
+
         return `
-          <div class="p-4 sm:p-5 rounded-2xl bg-[#0D0D12] border border-white/10 hover:border-white/20 transition space-y-3">
+          <div data-rfp-id="${safeId}" class="p-4 sm:p-5 rounded-2xl bg-[#0D0D12] border border-white/10 hover:border-white/20 transition space-y-3">
+            ${clientCardPhoto ? `
+              <div class="h-28 rounded-xl overflow-hidden border border-white/10 relative bg-[#12131A] shadow-inner">
+                <img src="${clientCardPhoto}" class="w-full h-full object-cover" alt="${escapeHtml(r.title)}" />
+                ${(r.isDirectShowcase || r.isShowcaseOrder) ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-emerald-500/90 text-black font-mono text-[9px] font-black shadow">OPERA DA VETRINA</span>` : ''}
+              </div>
+            ` : ''}
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
               <div class="flex items-center gap-2">
                 <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] font-mono text-zinc-300">#${safeId}</span>
@@ -33408,7 +33751,9 @@ const warnBox = document.getElementById('budgetWarningBox');
         return;
       }
 
-      // 1. Richieste aperte + 2. Commesse prese in carico dal Maker (helper condivisi con la Navbar)
+      // 1. Richieste aperte + 2. Commesse prese in carico dal Maker (helper condivisi con la Navbar — Single Source of Truth)
+      const myMakerEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
+      const myMakerUid = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
       const visibleRequests = typeof getCreatorOpenBroadcastRequests === 'function'
         ? getCreatorOpenBroadcastRequests()
         : [];
@@ -33421,8 +33766,12 @@ const warnBox = document.getElementById('budgetWarningBox');
         countLabel.innerText = `${visibleRequests.length} ${jobsTxt}`;
       }
 
-      const navLiveReq = document.getElementById('navLiveRequestsCount');
-      if (navLiveReq) navLiveReq.innerText = visibleRequests.length;
+      if (typeof syncRequestsCountBadges === 'function') {
+        syncRequestsCountBadges();
+      } else {
+        const navLiveReq = document.getElementById('navLiveRequestsCount');
+        if (navLiveReq) navLiveReq.innerText = visibleRequests.length;
+      }
 
       const countDot = document.getElementById('creatorOpenRequestsDot');
       if (countDot) {
@@ -34335,6 +34684,29 @@ function renderDealChat(rfpId) {
         requestId: rfp.id,
         message: msgObj
       });
+
+      // 3. Notifica Email alla controparte via API Resend (con cooldown 45s per evitare spam durante chat attiva)
+      try {
+        if (typeof sendLifecycleEmailViaApi === 'function') {
+          if (!window.__pfChatEmailCooldown) window.__pfChatEmailCooldown = {};
+          const cooldownKey = `${rfp.id}:${currentRole}`;
+          const nowTs = Date.now();
+          const lastSentTs = window.__pfChatEmailCooldown[cooldownKey] || 0;
+          if (nowTs - lastSentTs >= 45000) {
+            window.__pfChatEmailCooldown[cooldownKey] = nowTs;
+            sendLifecycleEmailViaApi({
+              eventType: 'chat_message',
+              orderId: rfp.id,
+              requestRow: rfp,
+              clientEmail: rfp.clientEmail || rfp.client_email || '',
+              makerEmail: rfp.makerEmail || rfp.targetCreatorEmail || '',
+              senderRole: currentRole,
+              senderName: senderName,
+              messagePreview: text || (msgObj.photo ? '[Foto allegata]' : '')
+            });
+          }
+        }
+      } catch (e) {}
 
       // Stop typing broadcast
       if (dealTypingTimeout) {
@@ -37824,11 +38196,49 @@ function renderDealChat(rfpId) {
     }
     window.populateShowcaseOrderView = populateShowcaseOrderView;
 
-    function submitShowcaseOrder() {
+    function showShowcaseOrderError(msg) {
+      const banner = document.getElementById('showcaseOrderErrorBanner');
+      const textEl = document.getElementById('showcaseOrderErrorText');
+      if (textEl) textEl.textContent = String(msg || 'Impossibile inviare la richiesta al Maker.');
+      if (banner) {
+        banner.classList.remove('hidden');
+        try { banner.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      }
+      if (typeof showToast === 'function') showToast('❌ ' + String(msg || 'Errore invio richiesta'), 'error');
+    }
+
+    function hideShowcaseOrderError() {
+      const banner = document.getElementById('showcaseOrderErrorBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    async function submitShowcaseOrder() {
+      if (window.__pfShowcaseSubmitInFlight) {
+        console.warn('⚠️ [ShowcaseOrder] Invio già in corso, click duplicato ignorato.');
+        return;
+      }
+
+      hideShowcaseOrderError();
+
       const work = window._currentShowcaseWorkOrder;
       if (!work) {
         showToast('Nessuna opera selezionata dalla vetrina.', 'warning');
         navigateTo('explore');
+        return;
+      }
+
+      if (!AppState.user || !AppState.user.isLoggedIn) {
+        showToast('Effettua l\'accesso per ordinare quest\'opera direttamente dal Maker.', 'warning');
+        navigateTo('login-gate');
+        return;
+      }
+
+      if (String(AppState.user.role || '').toLowerCase() === 'creator') {
+        showShowcaseOrderError(
+          currentLang === 'en'
+            ? 'You are signed in as a Creator. Switch to Client mode in the top profile menu to contact a Maker from the 2D Showcase.'
+            : 'Sei collegato come Creator. Passa al ruolo Cliente dal menu profilo in alto per contattare il Maker di questa opera.'
+        );
         return;
       }
 
@@ -37843,10 +38253,15 @@ function renderDealChat(rfpId) {
       ], { toastFallback: getShippingRequiredBannerText() });
       if (!shipValid) return;
 
-      if (!AppState.user || !AppState.user.isLoggedIn) {
-        showToast('Effettua l\'accesso per ordinare quest\'opera direttamente dal Maker.', 'warning');
-        navigateTo('login-gate');
-        return;
+      // Idempotenza client-side immediata: se esiste già una richiesta attiva per questa opera e utente, reindirizza senza creare duplicati
+      if (typeof findExistingActiveShowcaseRequest === 'function') {
+        const existingShowcaseReq = findExistingActiveShowcaseRequest(work.id);
+        if (existingShowcaseReq) {
+          window._currentShowcaseWorkOrder = null;
+          window._directAssignedCreator = null;
+          focusLiveRequestInClientView(existingShowcaseReq.id, { showExistingToast: true });
+          return;
+        }
       }
 
       const shipName = (document.getElementById('showcaseShipName')?.value || '').trim();
@@ -37918,8 +38333,34 @@ function renderDealChat(rfpId) {
         targetCreatorEmail: work.creatorEmail || ''
       };
 
+      const btn = document.getElementById('btnSubmitShowcaseOrder');
+      const btnTextSpan = document.getElementById('i18n-showcaseOrderBtnContact');
+      const originalBtnLabel = btnTextSpan ? btnTextSpan.textContent : 'CONTATTA IL MAKER';
+      const sendingLabel = currentLang === 'en' ? 'Sending...' : currentLang === 'es' ? 'Enviando...' : 'Invio in corso...';
+
+      window.__pfShowcaseSubmitInFlight = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
+        btn.classList.add('opacity-70', 'pointer-events-none');
+      }
+      if (btnTextSpan) btnTextSpan.textContent = sendingLabel;
+
       AppState.pendingOrderDraft = null;
-      executeFinalBroadcastSubmit(orderDraft);
+      try {
+        await executeFinalBroadcastSubmit(orderDraft);
+      } catch (err) {
+        const errMsg = (err && err.message) || 'Errore durante la creazione della richiesta su PrintForge.';
+        showShowcaseOrderError(errMsg);
+      } finally {
+        window.__pfShowcaseSubmitInFlight = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.removeAttribute('aria-busy');
+          btn.classList.remove('opacity-70', 'pointer-events-none');
+        }
+        if (btnTextSpan) btnTextSpan.textContent = originalBtnLabel;
+      }
     }
     window.submitShowcaseOrder = submitShowcaseOrder;
 
@@ -39572,7 +40013,9 @@ function renderDealChat(rfpId) {
       const rawHashBoot = (window.location.hash || '').replace(/^#/, '');
       const isOAuthHashBoot = rawHashBoot.includes('access_token') || rawHashBoot.includes('refresh_token');
       const explicitQueryView = normalizeViewId(urlParams.get('view'));
-      const explicitPathView = (window.location.pathname === '/esplora') ? 'explore' : null;
+      const explicitPathView = (typeof resolvePathnameToViewId === 'function')
+        ? resolvePathnameToViewId(window.location.pathname)
+        : (window.location.pathname === '/esplora' ? 'explore' : null);
       const explicitHashView = (!isOAuthHashBoot && rawHashBoot !== 'client' && rawHashBoot !== 'home') ? normalizeViewId(rawHashBoot) : null;
       const savedLastView = savedViewState ? normalizeViewId(savedViewState.view) : null;
       const stripePaymentResult = urlParams.get('stripe_payment');

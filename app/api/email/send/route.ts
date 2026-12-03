@@ -1,46 +1,158 @@
-import { Resend } from 'resend';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  isValidRealEmail,
+  resolveOrderParticipantsEmails,
+  sendOrderLifecycleEmails,
+  sendViaResend,
+  type OrderEmailEventType,
+} from '@/lib/email/notifications';
 
-export async function POST(req: Request) {
+const LIFECYCLE_EVENTS = new Set<OrderEmailEventType>([
+  'showcase_request_created',
+  'custom_request_created',
+  'maker_accepted',
+  'checkout_paid',
+  'chat_message',
+  'qc_photos_ready',
+  'qc_approved',
+  'qc_rejected',
+  'parcel_shipped',
+]);
+
+export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { to, subject, html, text } = body || {};
+    const body = (await req.json().catch(() => ({}))) as Record<string, any>;
+    const eventType = String(body.eventType || '').trim() as OrderEmailEventType;
+    const orderId = String(body.orderId || body.requestId || '').trim();
+    const requestOrigin = req.headers.get('origin') || body.appOrigin || undefined;
 
-    if (!to) {
-      return NextResponse.json({ success: false, error: 'Missing "to" address' }, { status: 400 });
-    }
+    // 1. Structured Transactional Lifecycle Mode (resolves verified emails + links from Supabase)
+    if (eventType && LIFECYCLE_EVENTS.has(eventType) && orderId) {
+      const outcomes = await sendOrderLifecycleEmails({
+        eventType,
+        orderId,
+        requestRow: body.requestRow || undefined,
+        fallbackClientEmail: body.clientEmail || body.to || null,
+        fallbackMakerEmail: body.makerEmail || body.targetCreatorEmail || null,
+        fallbackClientName: body.clientName || null,
+        fallbackMakerName: body.makerName || null,
+        appOrigin: requestOrigin,
+        messageText: body.messageText,
+        senderRole: body.senderRole === 'creator' ? 'creator' : 'client',
+        senderName: body.senderName,
+        trackingNumber: body.trackingNumber,
+        carrier: body.carrier,
+        qcReason: body.qcReason,
+        amountEur: typeof body.amountEur === 'number' ? body.amountEur : undefined,
+      });
 
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) {
+      const deliveredList = [outcomes.clientOutcome, outcomes.makerOutcome].filter(
+        (o) => o && o.realDelivered
+      );
+      const anyAttempted = [outcomes.clientOutcome, outcomes.makerOutcome].filter(Boolean);
+      const allFailed =
+        anyAttempted.length > 0 && deliveredList.length === 0;
+
+      if (anyAttempted.length === 0) {
+        console.warn('[Email API] Lifecycle event skipped: no real recipients resolved', {
+          eventType,
+          orderId,
+        });
+        return NextResponse.json(
+          {
+            success: false,
+            realDelivered: false,
+            code: 'no_recipients_resolved',
+            error: 'Nessuna email destinatario valida risolta dai profili Supabase.',
+          },
+          { status: 400 }
+        );
+      }
+
+      if (allFailed) {
+        const firstErr = anyAttempted[0]!;
+        return NextResponse.json(
+          {
+            success: false,
+            realDelivered: false,
+            code: firstErr.code || 'resend_delivery_failed',
+            error: firstErr.error || 'Invio email tramite Resend fallito.',
+            outcomes,
+          },
+          { status: firstErr.code === 'missing_resend_api_key' ? 500 : 502 }
+        );
+      }
+
       return NextResponse.json({
         success: true,
-        realDelivered: false,
-        notice: 'RESEND_API_KEY non ancora configurata nelle variabili d\'ambiente di Vercel. L\'email è registrata nello storico audit interno.'
+        realDelivered: deliveredList.length > 0,
+        id: deliveredList[0]?.id || null,
+        outcomes,
       });
     }
 
-    const resend = new Resend(apiKey);
-    const fromAddress = process.env.EMAIL_FROM || 'PrintForge <onboarding@resend.dev>';
-
-    const { data, error } = await resend.emails.send({
-      from: fromAddress,
-      to: Array.isArray(to) ? to : [to],
-      subject: subject || 'Notifica Transazionale PrintForge',
-      html: html || (text ? `<div style="font-family: sans-serif; white-space: pre-wrap;">${text}</div>` : '<p>Notifica PrintForge</p>'),
-    });
-
-    if (error) {
-      console.error('[Resend Error]:', error);
-      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+    // 2. Direct / Legacy Email Mode (resolves fallback real email from DB orderId if needed)
+    let recipient = body.to;
+    if ((!recipient || !isValidRealEmail(String(recipient))) && orderId) {
+      const resolved = await resolveOrderParticipantsEmails({
+        orderId,
+        fallbackClientEmail: body.clientEmail || null,
+        fallbackMakerEmail: body.makerEmail || null,
+      });
+      if (body.recipientRole === 'creator' && resolved.makerEmail) {
+        recipient = resolved.makerEmail;
+      } else if (resolved.clientEmail) {
+        recipient = resolved.clientEmail;
+      }
     }
 
-    return NextResponse.json({
-      success: true,
-      realDelivered: true,
-      id: data?.id
+    if (!recipient || (Array.isArray(recipient) ? recipient.length === 0 : !isValidRealEmail(String(recipient)))) {
+      return NextResponse.json(
+        {
+          success: false,
+          realDelivered: false,
+          code: 'invalid_recipient',
+          error: 'Indirizzo email destinatario mancante o non valido.',
+        },
+        { status: 400 }
+      );
+    }
+
+    const textContent = String(body.text || body.summary || '');
+    const htmlContent = body.html
+      ? String(body.html)
+      : textContent
+      ? `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;white-space:pre-wrap;line-height:1.55;">${textContent}</div>`
+      : '<p>Notifica PrintForge</p>';
+
+    const outcome = await sendViaResend({
+      to: recipient,
+      subject: String(body.subject || 'Notifica Transazionale PrintForge'),
+      html: htmlContent,
+      text: textContent || String(body.subject || 'Notifica PrintForge'),
+      replyTo: body.replyTo,
+      eventType: body.type || 'direct_email',
+      requestId: orderId || undefined,
     });
+
+    if (!outcome.success) {
+      return NextResponse.json(
+        outcome,
+        { status: outcome.code === 'invalid_recipient' ? 400 : 502 }
+      );
+    }
+
+    return NextResponse.json(outcome);
   } catch (err: any) {
     console.error('[Email Send API Exception]:', err);
-    return NextResponse.json({ success: false, error: err?.message || 'Internal Error' }, { status: 500 });
+    return NextResponse.json(
+      {
+        success: false,
+        realDelivered: false,
+        code: 'internal_error',
+        error: err?.message || 'Internal Error',
+      },
+      { status: 500 }
+    );
   }
 }
