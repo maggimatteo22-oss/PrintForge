@@ -15208,6 +15208,13 @@
     function closeSupportModal() {
       const modal = document.getElementById('modalSupportCenter');
       if (modal) modal.classList.add('hidden');
+      const fb = document.getElementById('supportTicketFeedback');
+      if (fb) {
+        fb.classList.add('hidden');
+        fb.textContent = '';
+      }
+      const btn = document.getElementById('btnSubmitSupportTicket');
+      if (btn) btn.disabled = false;
     }
     window.closeSupportModal = closeSupportModal;
 
@@ -32936,6 +32943,13 @@ const warnBox = document.getElementById('budgetWarningBox');
         modal.classList.add('hidden');
         modal.style.display = 'none';
       }
+      const bannerEl = document.getElementById('checkoutValidationBanner');
+      if (bannerEl) bannerEl.classList.add('hidden');
+      const btn = document.getElementById('btnConfirmEscrowAndDispatch');
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70', 'pointer-events-none');
+      }
     }
 
     function selectOrderPaymentMethod(method) {
@@ -39814,6 +39828,7 @@ function renderDealChat(rfpId) {
     }
 
     async function initiateStripeConnectOnboarding(actionMode) {
+      if (typeof clearPayoutSubmitErrorBanner === 'function') clearPayoutSubmitErrorBanner();
       const holder = (document.getElementById('payoutAccountHolder')?.value?.trim() || AppState.user?.payoutConfig?.accountHolder || AppState.user?.name || '').trim();
       const ibanRaw = document.getElementById('payoutIban')?.value?.trim() || AppState.user?.payoutConfig?.iban || AppState.user?.creatorData?.iban || '';
       const taxId = (document.getElementById('payoutTaxId')?.value?.trim() || AppState.user?.payoutConfig?.taxId || '').toUpperCase().trim() || null;
@@ -39821,19 +39836,21 @@ function renderDealChat(rfpId) {
       if (actionMode !== 'dashboard_link') {
         const holderCheck = validateCreatorAccountHolder(holder);
         if (!holderCheck.valid) {
-          showToast(holderCheck.errorMessage, 'error');
           openPayoutConfigModal();
+          if (typeof showPayoutSubmitErrorBanner === 'function') showPayoutSubmitErrorBanner(holderCheck.errorMessage);
+          showToast(holderCheck.errorMessage, 'error');
           return;
         }
         const ibanCheck = validateCreatorIbanStrict(ibanRaw);
         if (!ibanCheck.valid) {
-          showToast(ibanCheck.errorMessage, 'error');
           openPayoutConfigModal();
+          if (typeof showPayoutSubmitErrorBanner === 'function') showPayoutSubmitErrorBanner(ibanCheck.errorMessage);
+          showToast(ibanCheck.errorMessage, 'error');
           return;
         }
       }
 
-      showToast(currentLang === 'it' ? 'Connessione a Stripe Connect Express in corso...' : 'Connecting to Stripe Connect Express...', 'info');
+      showToast(currentLang === 'it' ? 'Connessione a Stripe Connect in corso...' : 'Connecting to Stripe Connect...', 'info');
       try {
         const apiRes = await authorizedStripeConnectRequest('POST', '/api/stripe/connect', {
           action: actionMode || 'onboarding_link',
@@ -39846,7 +39863,9 @@ function renderDealChat(rfpId) {
         });
         const data = apiRes.data || {};
         if (!apiRes.ok) {
-          showToast(data?.error || 'Impossibile avviare Stripe Connect.', apiRes.isSessionExpired ? 'warning' : 'error');
+          const errMsg = data?.error || 'Impossibile avviare Stripe Connect. I dati inseriti restano salvati nel modulo.';
+          if (typeof showPayoutSubmitErrorBanner === 'function') showPayoutSubmitErrorBanner(errMsg);
+          showToast(errMsg, apiRes.isSessionExpired ? 'warning' : 'error');
           return;
         }
 
@@ -39874,7 +39893,11 @@ function renderDealChat(rfpId) {
         renderPayoutModalStatusBanner();
       } catch (e) {
         console.warn('Stripe Connect onboarding error:', e);
-        showToast(currentLang === 'it' ? 'Errore di rete durante l\'avvio di Stripe Connect.' : 'Network error starting Stripe Connect.', 'error');
+        const netMsg = currentLang === 'it'
+          ? 'Errore di rete durante l\'avvio di Stripe Connect. I dati inseriti sono stati conservati.'
+          : 'Network error starting Stripe Connect.';
+        if (typeof showPayoutSubmitErrorBanner === 'function') showPayoutSubmitErrorBanner(netMsg);
+        showToast(netMsg, 'error');
       }
     }
     window.initiateStripeConnectOnboarding = initiateStripeConnectOnboarding;
@@ -40344,8 +40367,21 @@ function renderDealChat(rfpId) {
         modal.style.display = 'none';
       }
       clearPayoutSubmitErrorBanner();
+      const ibanFeedback = document.getElementById('payoutIbanLiveFeedback');
+      if (ibanFeedback) {
+        ibanFeedback.classList.add('hidden');
+        ibanFeedback.innerHTML = '';
+      }
+      const holderFeedback = document.getElementById('payoutHolderLiveFeedback');
+      if (holderFeedback) {
+        holderFeedback.classList.add('hidden');
+        holderFeedback.innerHTML = '';
+      }
       const submitBtn = document.getElementById('btnPayoutSubmit');
       if (submitBtn) submitBtn.disabled = false;
+      if (typeof renderPayoutModalStatusBanner === 'function') {
+        try { renderPayoutModalStatusBanner(); } catch (e) {}
+      }
       const topHeader = document.getElementById('mainAppHeader');
       if (topHeader) topHeader.style.display = '';
     }
