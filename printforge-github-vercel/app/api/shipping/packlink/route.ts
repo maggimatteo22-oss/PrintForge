@@ -1,11 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { packlinkClient, PacklinkAddress, PacklinkParcel } from '@/lib/shipping/packlinkClient';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import {
+  authenticateSupabaseRequest,
+  createUserScopedSupabaseClient,
+  getSupabasePublicConfig,
+} from '@/lib/supabase/serverAuth';
+import { parseBroadcastNotes } from '@/lib/stripe/escrowState';
+import {
+  cleanText,
+  SHIPPING_REQUIRED_ERROR,
+  validateShippingAddress,
+} from '@/lib/validation/orderValidation';
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { action, orderId, shipmentData, shipmentReference, senderAddress } = body;
+    const { action, orderId, shipmentData, shipmentReference, senderAddress, accessToken } = body;
+
+    const authHeader = req.headers.get('authorization') || '';
+    const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
+      ? authHeader.slice(7).trim()
+      : '';
+    const effectiveToken = bearerToken || cleanText(accessToken);
+    const { hasUsableServiceKey } = getSupabasePublicConfig();
+    const db =
+      (hasUsableServiceKey
+        ? supabaseAdmin
+        : createUserScopedSupabaseClient(effectiveToken)) || supabaseAdmin;
 
     // =========================================================================
     // 1. ACTION: get_or_create_label (Production Flow with Escrow Verification)
@@ -15,9 +37,19 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: 'orderId obbligatorio' }, { status: 400 });
       }
 
+      if (effectiveToken) {
+        const authRes = await authenticateSupabaseRequest(req, { fallbackToken: effectiveToken });
+        if (authRes.error || !authRes.user) {
+          return NextResponse.json(
+            { success: false, error: authRes.error || 'Sessione scaduta. Rieffettua il login.' },
+            { status: authRes.status || 401 }
+          );
+        }
+      }
+
       // A. Query Supabase for the order (check broadcast_requests first, then orders)
       let table = 'broadcast_requests';
-      let { data: order, error: orderErr } = await supabaseAdmin
+      let { data: order } = await db
         .from('broadcast_requests')
         .select('*')
         .eq('id', orderId)
@@ -25,13 +57,22 @@ export async function POST(req: NextRequest) {
 
       if (!order) {
         table = 'orders';
-        const res = await supabaseAdmin
+        const res = await db
           .from('orders')
           .select('*')
           .eq('id', orderId)
           .maybeSingle();
         order = res.data;
       }
+
+      if (!order) {
+        return NextResponse.json(
+          { success: false, error: 'Ordine non trovato nel database.' },
+          { status: 404 }
+        );
+      }
+
+      const meta = parseBroadcastNotes(order?.notes).meta || {};
 
       // B. Idempotency Check 1: If order already has an official label PDF URL, return immediately!
       if (order?.shipping_label_url) {
@@ -47,31 +88,135 @@ export async function POST(req: NextRequest) {
 
       let reference = order?.packlink_reference;
 
-      // C. If NO packlink_reference exists yet, create the shipment draft
+      // C. If NO packlink_reference exists yet, validate BOTH sender and recipient addresses cleanly before creating shipment
       if (!reference) {
+        const senderValidation = validateShippingAddress(
+          {
+            name: senderAddress?.makerName || order?.maker_name || meta.makerName,
+            street: senderAddress?.street || meta.makerAddressStreet,
+            city: senderAddress?.city || meta.makerAddressCity,
+            cap: senderAddress?.cap || senderAddress?.postal_code || meta.makerAddressCap,
+            prov: senderAddress?.prov || meta.makerAddressProv || 'IT',
+            phone: senderAddress?.phone || meta.makerAddressPhone,
+            country: senderAddress?.country || 'IT',
+          },
+          {
+            name: 'creatorAddrMakerName',
+            street: 'creatorAddrStreet',
+            city: 'creatorAddrCity',
+            cap: 'creatorAddrCap',
+            prov: 'creatorAddrProv',
+            phone: 'creatorAddrPhone',
+          }
+        );
+
+        if (!senderValidation.valid || !senderValidation.value) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: 'sender_address_incomplete',
+              error:
+                senderValidation.firstErrorMessage ||
+                'Compila prima i dati completi dell\'indirizzo mittente (officina, via, CAP, città, provincia, telefono).',
+              fieldErrors: senderValidation.errors,
+            },
+            { status: 400 }
+          );
+        }
+
+        const recipientValidation = validateShippingAddress(
+          {
+            name:
+              order?.shipping_address?.name ||
+              meta.shippingName ||
+              order?.client_name,
+            street:
+              order?.shipping_address?.street ||
+              order?.shipping_street ||
+              meta.shippingStreet,
+            city:
+              order?.shipping_address?.city ||
+              meta.shippingCity ||
+              order?.client_city,
+            cap:
+              order?.shipping_address?.cap ||
+              order?.shipping_cap ||
+              meta.shippingCap,
+            prov:
+              order?.shipping_address?.prov ||
+              order?.shipping_prov ||
+              meta.shippingProv ||
+              'IT',
+            phone:
+              order?.shipping_address?.phone ||
+              meta.shippingPhone,
+            country:
+              order?.shipping_address?.country ||
+              meta.shippingCountry ||
+              'IT',
+          },
+          {
+            name: 'checkoutShipName',
+            street: 'checkoutShipStreet',
+            city: 'checkoutShipCity',
+            cap: 'checkoutShipCap',
+            prov: 'checkoutShipProv',
+            phone: 'checkoutShipPhone',
+          }
+        );
+
+        if (!recipientValidation.valid || !recipientValidation.value) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: 'recipient_address_incomplete',
+              error:
+                recipientValidation.firstErrorMessage ||
+                SHIPPING_REQUIRED_ERROR,
+              fieldErrors: recipientValidation.errors,
+            },
+            { status: 400 }
+          );
+        }
+
+        const sender = senderValidation.value;
+        const recipient = recipientValidation.value;
+        const senderEmail = cleanText(senderAddress?.email || meta.makerEmail || '');
+        const recipientEmail = cleanText(order?.client_email || meta.clientEmail || '');
+        if (!senderEmail || !recipientEmail) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: 'shipping_email_missing',
+              error: 'Indirizzo email mittente o destinatario mancante per la spedizione.',
+            },
+            { status: 400 }
+          );
+        }
+
         // Build Maker / Sender Address
         const fromAddr: PacklinkAddress = {
-          name: senderAddress?.makerName || order?.maker_name || 'Maker Hub 3D',
+          name: sender.name,
           surname: 'PrintForge Partner',
           company: 'PrintForge Network',
-          street1: senderAddress?.street || 'Via Roma 10',
-          city: senderAddress?.city || 'Milano',
-          postal_code: senderAddress?.cap || senderAddress?.postal_code || '20121',
-          country: (senderAddress?.country || 'IT').toUpperCase(),
-          email: senderAddress?.email || 'maker@printforge.example',
-          phone: senderAddress?.phone || '+39 02 0000 0000'
+          street1: sender.street,
+          city: sender.city,
+          postal_code: sender.cap,
+          country: sender.country,
+          email: senderEmail,
+          phone: sender.phone
         };
 
         // Build Client / Recipient Address
         const toAddr: PacklinkAddress = {
-          name: order?.client_name || 'Cliente PrintForge',
+          name: recipient.name,
           surname: 'Ricevente',
-          street1: order?.shipping_address?.street || order?.shipping_street || 'Via Roma 10',
-          city: order?.client_city || order?.shipping_address?.city || 'Milano',
-          postal_code: order?.shipping_address?.cap || order?.shipping_cap || '20121',
-          country: (order?.shipping_address?.country || 'IT').toUpperCase(),
-          email: order?.client_email || 'mario.rossi@esempio.it',
-          phone: order?.shipping_address?.phone || '+39 02 0000 0000'
+          street1: recipient.street,
+          city: recipient.city,
+          postal_code: recipient.cap,
+          country: recipient.country,
+          email: recipientEmail,
+          phone: recipient.phone
         };
 
         // Standard 3D print parcel specifications
@@ -100,7 +245,7 @@ export async function POST(req: NextRequest) {
 
         // ACCORGIMENTO 2: Salva IMMEDIATAMENTE packlink_reference su Supabase prima del pagamento/download
         if (order) {
-          await supabaseAdmin
+          await db
             .from(table)
             .update({
               packlink_reference: reference,
@@ -118,7 +263,7 @@ export async function POST(req: NextRequest) {
 
       // F. Salva i risultati definitivi su Supabase (PDF URL e codice di tracciamento reale)
       if (order && pollResult.labelUrl) {
-        await supabaseAdmin
+        await db
           .from(table)
           .update({
             packlink_reference: reference,

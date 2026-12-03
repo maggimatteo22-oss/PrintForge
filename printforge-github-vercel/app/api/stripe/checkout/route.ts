@@ -3,6 +3,10 @@ import type Stripe from 'stripe';
 import { stripe } from '@/lib/stripe/stripeClient';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import {
+  createUserScopedSupabaseClient,
+  getSupabasePublicConfig,
+} from '@/lib/supabase/serverAuth';
+import {
   calculatePlatformFeeRate,
   findMakerStripeAccount,
   isUuid,
@@ -12,6 +16,11 @@ import {
   parseMoney,
   serializeMergedBroadcastNotes,
 } from '@/lib/stripe/escrowState';
+import {
+  cleanText,
+  validateCheckoutPaymentPayload,
+  validateShippingAddress,
+} from '@/lib/validation/orderValidation';
 
 function resolveOrigin(req: NextRequest, returnOrigin?: unknown): string {
   if (typeof returnOrigin === 'string' && returnOrigin.trim()) {
@@ -87,6 +96,9 @@ export async function POST(req: NextRequest) {
       stripeFeeEur,
       totalAmountCents,
       paymentMethod,
+      paymentValidation,
+      shippingAddress,
+      accessToken,
       returnOrigin,
     } = body || {};
 
@@ -97,10 +109,35 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const paymentCheck = validateCheckoutPaymentPayload(paymentMethod, paymentValidation);
+    if (!paymentCheck.valid) {
+      return NextResponse.json(
+        {
+          error:
+            paymentCheck.firstErrorMessage ||
+            'Compila prima tutti i dati del metodo di pagamento selezionato.',
+          code: 'validation_error',
+          fieldErrors: paymentCheck.errors,
+        },
+        { status: 400 }
+      );
+    }
+
+    const authHeader = req.headers.get('authorization') || '';
+    const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
+      ? authHeader.slice(7).trim()
+      : '';
+    const effectiveToken = bearerToken || cleanText(accessToken);
+    const { hasUsableServiceKey } = getSupabasePublicConfig();
+    const db =
+      (hasUsableServiceKey
+        ? supabaseAdmin
+        : createUserScopedSupabaseClient(effectiveToken)) || supabaseAdmin;
+
     const origin = resolveOrigin(req, returnOrigin);
 
     // 1. Lookup canonical broadcast_requests row first
-    const { data: broadcastReq, error: bErr } = await supabaseAdmin
+    const { data: broadcastReq, error: bErr } = await db
       .from('broadcast_requests')
       .select('*')
       .eq('id', orderId)
@@ -119,14 +156,10 @@ export async function POST(req: NextRequest) {
       const stUpper = String(broadcastReq.status || '').toUpperCase();
 
       // Strict server-side ownership verification when auth header or client_id is present
-      const authHeader = req.headers.get('authorization') || '';
-      const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
-        ? authHeader.slice(7).trim()
-        : '';
       let verifiedCallerUid: string | null = null;
       let verifiedCallerEmail: string | null = null;
-      if (bearerToken) {
-        const { data: authData } = await supabaseAdmin.auth.getUser(bearerToken);
+      if (effectiveToken) {
+        const { data: authData } = await db.auth.getUser(effectiveToken);
         verifiedCallerUid = authData?.user?.id || null;
         verifiedCallerEmail = authData?.user?.email?.toLowerCase().trim() || null;
       }
@@ -266,17 +299,60 @@ export async function POST(req: NextRequest) {
       }
 
       const effectiveTitle =
-        (typeof title === 'string' && title.trim()) ||
-        broadcastReq.title ||
-        'Manifattura 3D Su Richiesta';
+        cleanText(title) || cleanText(broadcastReq.title);
       const effectiveMaterial =
-        (typeof material === 'string' && material.trim()) ||
-        broadcastReq.material ||
-        'PETG';
+        cleanText(material) || cleanText(broadcastReq.material);
       const effectiveDimensions =
-        (typeof dimensions === 'string' && dimensions.trim()) ||
-        broadcastReq.dimensions ||
-        '';
+        cleanText(dimensions) || cleanText(broadcastReq.dimensions);
+
+      if (!effectiveTitle || !effectiveMaterial) {
+        return NextResponse.json(
+          {
+            error: 'Dati tecnici della commessa incompleti (titolo o materiale mancante).',
+            code: 'validation_error',
+          },
+          { status: 400 }
+        );
+      }
+
+      const bodyShip =
+        shippingAddress && typeof shippingAddress === 'object'
+          ? (shippingAddress as Record<string, unknown>)
+          : {};
+      const shipCheck = validateShippingAddress(
+        {
+          name: bodyShip.name ?? meta.shippingName ?? broadcastReq.client_name,
+          street: bodyShip.street ?? meta.shippingStreet,
+          city: bodyShip.city ?? meta.shippingCity,
+          cap: bodyShip.cap ?? meta.shippingCap,
+          prov: bodyShip.prov ?? meta.shippingProv,
+          phone: bodyShip.phone ?? meta.shippingPhone,
+          country: bodyShip.country ?? meta.shippingCountry ?? 'IT',
+          notes: bodyShip.notes ?? meta.shippingNotes,
+        },
+        {
+          name: 'checkoutShipName',
+          street: 'checkoutShipStreet',
+          city: 'checkoutShipCity',
+          cap: 'checkoutShipCap',
+          prov: 'checkoutShipProv',
+          phone: 'checkoutShipPhone',
+        }
+      );
+
+      if (!shipCheck.valid || !shipCheck.value) {
+        return NextResponse.json(
+          {
+            error:
+              shipCheck.firstErrorMessage ||
+              "Compila prima l'indirizzo di spedizione completo prima di pagare.",
+            code: 'validation_error',
+            fieldErrors: shipCheck.errors,
+          },
+          { status: 400 }
+        );
+      }
+      const verifiedShip = shipCheck.value;
 
       const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
       let mfgCents =
@@ -393,7 +469,7 @@ export async function POST(req: NextRequest) {
 
       const session = await createSessionWithSafePaymentMethods(sessionParams);
 
-      // Persist pending checkout metadata without marking request as paid yet
+      // Persist pending checkout & verified shipping metadata without marking request as paid yet
       const pendingNotes = serializeMergedBroadcastNotes(broadcastReq.notes, {
         paymentStatus: 'checkout_pending',
         stripeCheckoutSessionId: session.id,
@@ -403,11 +479,23 @@ export async function POST(req: NextRequest) {
         pendingStripeFeeEur: Number(feeEur.toFixed(2)),
         pendingTotalEur: Number((finalTotalCents / 100).toFixed(2)),
         paymentMethod: paymentMethod ? String(paymentMethod) : undefined,
+        shippingName: verifiedShip.name,
+        shippingStreet: verifiedShip.street,
+        shippingCity: verifiedShip.city,
+        shippingCap: verifiedShip.cap,
+        shippingProv: verifiedShip.prov,
+        shippingPhone: verifiedShip.phone,
+        shippingCountry: verifiedShip.country,
+        shippingNotes: verifiedShip.notes || undefined,
+        shippingFull: verifiedShip.full,
       });
 
-      await supabaseAdmin
+      await db
         .from('broadcast_requests')
-        .update({ notes: pendingNotes })
+        .update({
+          notes: pendingNotes,
+          client_city: `${verifiedShip.city} (${verifiedShip.prov})`,
+        })
         .eq('id', orderId);
 
       return NextResponse.json({
@@ -420,7 +508,7 @@ export async function POST(req: NextRequest) {
 
     // 2. Fallback: legacy public.orders UUID flow
     if (isUuid(orderId)) {
-      const { data: order, error: orderErr } = await supabaseAdmin
+      const { data: order, error: orderErr } = await db
         .from('orders')
         .select(
           '*, maker:profiles!maker_id(stripe_account_id, full_name), client:profiles!client_id(email)'
@@ -432,6 +520,46 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           { error: 'Ordine non trovato nel database' },
           { status: 404 }
+        );
+      }
+
+      const bodyShip =
+        shippingAddress && typeof shippingAddress === 'object'
+          ? (shippingAddress as Record<string, unknown>)
+          : {};
+      const orderShip =
+        (order as any).shipping_address &&
+        typeof (order as any).shipping_address === 'object'
+          ? ((order as any).shipping_address as Record<string, unknown>)
+          : {};
+      const legacyShipCheck = validateShippingAddress(
+        {
+          name: bodyShip.name ?? orderShip.name ?? (order as any).client_name,
+          street: bodyShip.street ?? orderShip.street ?? (order as any).shipping_street,
+          city: bodyShip.city ?? orderShip.city ?? (order as any).client_city,
+          cap: bodyShip.cap ?? orderShip.cap ?? (order as any).shipping_cap,
+          prov: bodyShip.prov ?? orderShip.prov ?? (order as any).shipping_prov ?? 'IT',
+          phone: bodyShip.phone ?? orderShip.phone,
+        },
+        {
+          name: 'checkoutShipName',
+          street: 'checkoutShipStreet',
+          city: 'checkoutShipCity',
+          cap: 'checkoutShipCap',
+          prov: 'checkoutShipProv',
+          phone: 'checkoutShipPhone',
+        }
+      );
+      if (!legacyShipCheck.valid) {
+        return NextResponse.json(
+          {
+            error:
+              legacyShipCheck.firstErrorMessage ||
+              "Compila prima l'indirizzo di spedizione completo.",
+            code: 'validation_error',
+            fieldErrors: legacyShipCheck.errors,
+          },
+          { status: 400 }
         );
       }
 

@@ -4065,6 +4065,22 @@
       fill: none !important;
     }
 
+    /* Validazione rigorosa campi obbligatori (massima specificità sopra ogni tema) */
+    .pf-input-error,
+    html.light .pf-input-error {
+      border-color: #EF4444 !important;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35) !important;
+    }
+    .pf-field-error-msg {
+      color: #F87171 !important;
+    }
+    html.light .pf-field-error-msg {
+      color: #DC2626 !important;
+    }
+    .pf-btn-incomplete {
+      opacity: 0.72;
+    }
+
   </style>
 <style id="desktop-scaling-style">
     /* Desktop UI Scale: Rende gli elementi a schermo un pelo più grandi su PC */
@@ -4076,6 +4092,22 @@
         max-width: 1024px !important;
       }
     }
+    /* Validazione rigorosa campi obbligatori (massima specificità sopra ogni tema) */
+    .pf-input-error,
+    html.light .pf-input-error {
+      border-color: #EF4444 !important;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35) !important;
+    }
+    .pf-field-error-msg {
+      color: #F87171 !important;
+    }
+    html.light .pf-field-error-msg {
+      color: #DC2626 !important;
+    }
+    .pf-btn-incomplete {
+      opacity: 0.72;
+    }
+
   </style>
 </head>
 <body class="min-h-screen relative overflow-x-hidden selection:bg-[#FFFFFF]/25 selection:text-[#FFFFFF] font-sans antialiased text-zinc-100">
@@ -4601,7 +4633,7 @@
             </button>
           </div>
 
-          <form onsubmit="handleCreatorWorkUpload(event)" class="space-y-4 text-xs font-sans">
+          <form id="formCreatorPortfolioUpload" novalidate onsubmit="handleCreatorWorkUpload(event)" class="space-y-4 text-xs font-sans">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               
               <!-- Colonna Sinistra: Foto 2D -->
@@ -4609,7 +4641,7 @@
                 <label class="text-[11px] font-mono text-zinc-400 block font-bold">
                   <span id="i18n-portfolioPhotoLabel">Fotografia 2D Reale del Pezzo Stampato *</span>
                 </label>
-                <div onclick="document.getElementById('portfolioPhotoInput').click()" 
+                <div id="portfolioPhotoDropzone" onclick="document.getElementById('portfolioPhotoInput').click()" 
                      class="border-2 border-dashed border-white/15 hover:border-white/40 rounded-2xl p-4 text-center cursor-pointer bg-white/[0.02] hover:bg-white/[0.04] transition flex flex-col items-center justify-center min-h-[170px]">
                   <input type="file" id="portfolioPhotoInput" accept="image/png,image/jpeg,image/webp" onchange="previewPortfolioPhoto(event)" class="hidden" />
                   <div id="portfolioPhotoPreviewBox" class="space-y-2 flex flex-col items-center">
@@ -4691,7 +4723,7 @@
                   <label class="text-[10px] font-mono text-zinc-400 block uppercase font-bold" id="i18n-portfolioColorLabel">Colore *</label>
                   <span class="text-[9px] font-mono text-emerald-400 font-bold px-1.5 py-0.2 rounded bg-emerald-500/10 border border-emerald-500/20" id="portfolioColorHexDisplay">#F97316</span>
                 </div>
-                <button type="button" onclick="openStylishColorWheelModal('portfolio')" class="w-full py-1.5 px-2.5 rounded-xl bg-[#121217] hover:bg-[#1A1A22] border border-white/10 hover:border-white/30 flex items-center justify-between cursor-pointer transition shadow-sm group min-h-[38px]">
+                <button type="button" id="portfolioColorBtn" onclick="openStylishColorWheelModal('portfolio')" class="w-full py-1.5 px-2.5 rounded-xl bg-[#121217] hover:bg-[#1A1A22] border border-white/10 hover:border-white/30 flex items-center justify-between cursor-pointer transition shadow-sm group min-h-[38px]">
                   <div class="flex items-center gap-2 min-w-0">
                     <span id="portfolioColorDotPreview" class="w-4 h-4 rounded-full border border-white/60 block shadow-sm shrink-0" style="background-color: #F97316;"></span>
                     <span class="text-xs font-mono font-bold text-white truncate" id="portfolioColorNameDisplay">Arancione Meccanico</span>
@@ -6317,7 +6349,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-2.5 items-center">
                   <!-- Bottone Ruota Colori Interattiva Studio -->
                   <div class="sm:col-span-5 relative">
-                    <button type="button" onclick="openStylishColorWheelModal()" class="w-full py-2 px-3 rounded-lg sm:rounded-xl bg-[#181922] hover:bg-[#20222E] border border-white/20 hover:border-white/40 flex items-center justify-between cursor-pointer transition shadow-md group min-h-[42px]">
+                    <button type="button" id="reqColorWheelBtn" onclick="openStylishColorWheelModal()" class="w-full py-2 px-3 rounded-lg sm:rounded-xl bg-[#181922] hover:bg-[#20222E] border border-white/20 hover:border-white/40 flex items-center justify-between cursor-pointer transition shadow-md group min-h-[42px]">
                       <div class="flex items-center gap-2 min-w-0">
                         <div class="relative shrink-0">
                           <span id="activeColorDotPreview" class="w-5 h-5 rounded-full border border-white/70 block transition-transform group-hover:scale-110 shadow-md" style="background-color: #F97316;"></span>
@@ -6469,7 +6501,7 @@
               <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
               <span>Indietro</span>
             </button>
-            <button type="button" onclick="goToClientWizardStep(3)" class="w-full sm:w-auto btn-kowalski-primary px-6 py-3 rounded-xl font-cyber font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-95 transition">
+            <button type="button" id="btnWizardStep2Next" onclick="goToClientWizardStep(3)" class="w-full sm:w-auto btn-kowalski-primary px-6 py-3 rounded-xl font-cyber font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-95 transition">
               <span>PROSEGUI A BUDGET &amp; SPEDIZIONE</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
@@ -6708,11 +6740,15 @@
                 <span>3. Indirizzo di Spedizione e Consegna (per Etichetta Corriere PDF) *</span>
               </label>
               <div class="space-y-2 font-sans">
-                <input type="text" id="reqShippingStreet" placeholder="Via / Piazza e N. Civico (es. Via Roma 10)" class="w-full bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input type="text" id="reqShippingName" placeholder="Nome e Cognome / Ragione Sociale *" autocomplete="name" class="w-full bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
+                  <input type="tel" id="reqShippingPhone" placeholder="Telefono per Corriere (es. +39 333 1234567) *" autocomplete="tel" class="w-full bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
+                </div>
+                <input type="text" id="reqShippingStreet" placeholder="Via / Piazza e N. Civico (es. Via Roma 10) *" autocomplete="street-address" class="w-full bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <input type="text" id="reqShippingCity" placeholder="Città (es. Milano)" class="bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
-                  <input type="text" id="reqShippingCap" placeholder="CAP (es. 20121)" class="bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
-                  <input type="text" id="reqShippingProv" placeholder="Provincia (es. MI)" maxlength="2" class="uppercase bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
+                  <input type="text" id="reqShippingCity" placeholder="Città (es. Milano) *" autocomplete="address-level2" class="bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
+                  <input type="text" id="reqShippingCap" placeholder="CAP (es. 20121) *" maxlength="10" autocomplete="postal-code" class="bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
+                  <input type="text" id="reqShippingProv" placeholder="Provincia (es. MI) *" maxlength="4" class="uppercase bg-[#121215] border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-white outline-none transition" />
                 </div>
               </div>
             </div>
@@ -6800,8 +6836,8 @@
             </div>
 
             <!-- Check di Manleva e Garanzia Tolleranza Zero -->
-            <div class="p-2.5 sm:p-3.5 rounded-lg sm:rounded-xl bg-[#1E2120] border border-emerald-500/30 flex items-start gap-2.5 sm:gap-3">
-              <input type="checkbox" id="checkLegalCompliance" required checked class="mt-0.5 rounded bg-black text-white border-white/20 shrink-0" />
+            <div id="legalComplianceBox" class="p-2.5 sm:p-3.5 rounded-lg sm:rounded-xl bg-[#1E2120] border border-emerald-500/30 flex items-start gap-2.5 sm:gap-3 transition-all">
+              <input type="checkbox" id="checkLegalCompliance" required class="mt-0.5 rounded bg-black text-white border-white/20 shrink-0" />
               <label for="checkLegalCompliance" class="text-[10px] sm:text-[11px] text-zinc-300 font-sans leading-relaxed" id="i18n-legalText">
                 <strong class="text-white">Garanzia Tolleranza Zero &amp; Manleva Legale:</strong> Dichiaro che il modello CAD non costituisce componente di armi, oggetti illegali o protetti da copyright commerciale di terzi. Accetto che l'eventuale pagamento al Checkout venga custodito in <strong class="text-emerald-400">Escrow Stripe</strong> fino al caricamento delle 3 foto di collaudo con calibro e svincolato al ritiro tracciato del corriere.
               </label>
@@ -6977,23 +7013,34 @@
           </h3>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-1">
+          <div class="space-y-1">
+            <label class="text-[10px] font-mono text-zinc-400 uppercase block" id="i18n-showcaseShipNameLabel">Nome e Cognome / Ragione Sociale *</label>
+            <input type="text" id="showcaseShipName" placeholder="es. Mario Rossi" autocomplete="name" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-sans focus:outline-none focus:border-emerald-400 transition" />
+          </div>
+          <div class="space-y-1">
+            <label class="text-[10px] font-mono text-zinc-400 uppercase block" id="i18n-showcaseShipPhoneLabel">Telefono per Corriere *</label>
+            <input type="tel" id="showcaseShipPhone" placeholder="es. +39 333 1234567" autocomplete="tel" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-mono focus:outline-none focus:border-emerald-400 transition" />
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="space-y-1 sm:col-span-2">
             <label class="text-[10px] font-mono text-zinc-400 uppercase block" id="i18n-showcaseShipStreetLabel">Via e Numero Civico *</label>
-            <input type="text" id="showcaseShipStreet" placeholder="es. Via Roma 10" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-sans focus:outline-none focus:border-emerald-400 transition" />
+            <input type="text" id="showcaseShipStreet" placeholder="es. Via Roma 10" autocomplete="street-address" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-sans focus:outline-none focus:border-emerald-400 transition" />
           </div>
           <div class="space-y-1">
             <label class="text-[10px] font-mono text-zinc-400 uppercase block" id="i18n-showcaseShipCityLabel">Città *</label>
-            <input type="text" id="showcaseShipCity" placeholder="es. Milano" value="Milano" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-sans focus:outline-none focus:border-emerald-400 transition" />
+            <input type="text" id="showcaseShipCity" placeholder="es. Milano" autocomplete="address-level2" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-sans focus:outline-none focus:border-emerald-400 transition" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="space-y-1">
               <label class="text-[10px] font-mono text-zinc-400 uppercase block" id="i18n-showcaseShipCapLabel">CAP *</label>
-              <input type="text" id="showcaseShipCap" placeholder="20121" value="20121" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-mono focus:outline-none focus:border-emerald-400 transition" />
+              <input type="text" id="showcaseShipCap" placeholder="20121" maxlength="10" autocomplete="postal-code" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-mono focus:outline-none focus:border-emerald-400 transition" />
             </div>
             <div class="space-y-1">
               <label class="text-[10px] font-mono text-zinc-400 uppercase block" id="i18n-showcaseShipProvLabel">Prov. *</label>
-              <input type="text" id="showcaseShipProv" placeholder="MI" value="MI" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-mono uppercase focus:outline-none focus:border-emerald-400 transition" />
+              <input type="text" id="showcaseShipProv" placeholder="MI" maxlength="4" class="w-full bg-[#14151E] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 font-mono uppercase focus:outline-none focus:border-emerald-400 transition" />
             </div>
           </div>
         </div>
@@ -8084,7 +8131,7 @@
           </button>
         </div>
 
-        <form id="creatorAddressForm" onsubmit="handleCreatorAddressSubmit(event)" class="space-y-3.5 font-sans">
+        <form id="creatorAddressForm" novalidate onsubmit="handleCreatorAddressSubmit(event)" class="space-y-3.5 font-sans">
           <!-- Nome Officina / Maker -->
           <div class="space-y-1">
             <label class="text-[11px] font-mono text-zinc-300 font-medium">Nome Officina / Maker *</label>
@@ -8113,10 +8160,10 @@
             </div>
           </div>
 
-          <!-- Telefono per Corriere (Opzionale) -->
+          <!-- Telefono per Corriere (Obbligatorio per Etichetta Packlink PRO) -->
           <div class="space-y-1">
-            <label class="text-[11px] font-mono text-zinc-300 font-medium">Telefono per il Corriere (Opzionale)</label>
-            <input type="tel" id="creatorAddrPhone" placeholder="Es. +39 02 0000 0000" class="w-full bg-[#14151C] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-400 font-mono" />
+            <label class="text-[11px] font-mono text-zinc-300 font-medium">Telefono per il Corriere *</label>
+            <input type="tel" id="creatorAddrPhone" required placeholder="Es. +39 333 1234567" class="w-full bg-[#14151C] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-400 font-mono" />
           </div>
 
           <!-- Privacy Box -->
@@ -9037,6 +9084,33 @@
           </div>
         </div>
 
+        <!-- Avviso Validazione Checkout & Spedizione -->
+        <div id="checkoutValidationBanner" class="hidden p-2.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-mono flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-red-400 shrink-0"></i>
+          <span id="checkoutValidationBannerText">Compila prima l'indirizzo di spedizione</span>
+        </div>
+
+        <!-- 2B. Indirizzo di Spedizione & Consegna (Obbligatorio prima di pagare) -->
+        <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
+          <div class="flex items-center justify-between text-[10px] font-mono text-zinc-400 uppercase">
+            <span class="flex items-center gap-1.5 font-bold text-white" id="i18n-checkoutShippingTitle">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400"></i>
+              INDIRIZZO DI SPEDIZIONE *
+            </span>
+            <span class="text-[9px] text-zinc-400">Etichetta Corriere</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <input type="text" id="checkoutShipName" placeholder="Nome e Cognome / Ragione Sociale *" autocomplete="name" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2.5 py-1.5 text-white font-sans text-xs focus:outline-none focus:border-emerald-400" />
+            <input type="tel" id="checkoutShipPhone" placeholder="Telefono Corriere *" autocomplete="tel" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-emerald-400" />
+          </div>
+          <input type="text" id="checkoutShipStreet" placeholder="Via / Piazza e N. Civico *" autocomplete="street-address" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2.5 py-1.5 text-white font-sans text-xs focus:outline-none focus:border-emerald-400" />
+          <div class="grid grid-cols-12 gap-1.5">
+            <input type="text" id="checkoutShipCity" placeholder="Città *" autocomplete="address-level2" class="col-span-6 bg-[#121319] border border-white/15 rounded-lg px-2.5 py-1.5 text-white font-sans text-xs focus:outline-none focus:border-emerald-400" />
+            <input type="text" id="checkoutShipCap" placeholder="CAP *" maxlength="10" autocomplete="postal-code" class="col-span-4 bg-[#121319] border border-white/15 rounded-lg px-2 py-1.5 text-white font-mono text-xs text-center focus:outline-none focus:border-emerald-400" />
+            <input type="text" id="checkoutShipProv" placeholder="Prov *" maxlength="4" class="col-span-2 bg-[#121319] border border-white/15 rounded-lg px-1.5 py-1.5 text-white font-mono text-xs text-center uppercase focus:outline-none focus:border-emerald-400" />
+          </div>
+        </div>
+
         <!-- 3. Selezione Metodo di Pagamento Protetto (Minimal, No Fake Demo Data) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between text-[10px] font-mono text-zinc-400 uppercase">
@@ -9065,13 +9139,13 @@
           <!-- Metodo Carta Pulito (Zero dati finti precompilati) -->
           <div id="reviewCardInputBox" class="p-2.5 rounded-xl bg-black/40 border border-white/[0.08] space-y-1.5 hidden">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              <input type="text" id="reviewCardNumber" placeholder="Numero di carta" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-emerald-400" />
+              <input type="text" id="reviewCardNumber" inputmode="numeric" maxlength="23" autocomplete="cc-number" oninput="formatReviewCardNumberInput(this)" placeholder="Numero di carta *" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-emerald-400" />
               <div class="grid grid-cols-2 gap-1.5">
-                <input type="text" id="reviewCardExpiry" placeholder="MM/AA" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2 py-1.5 text-white font-mono text-xs text-center focus:outline-none focus:border-emerald-400" />
-                <input type="password" id="reviewCardCvc" placeholder="CVC" maxlength="4" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2 py-1.5 text-white font-mono text-xs text-center focus:outline-none focus:border-emerald-400" />
+                <input type="text" id="reviewCardExpiry" inputmode="numeric" maxlength="5" autocomplete="cc-exp" oninput="formatReviewCardExpiryInput(this)" placeholder="MM/AA *" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2 py-1.5 text-white font-mono text-xs text-center focus:outline-none focus:border-emerald-400" />
+                <input type="password" id="reviewCardCvc" inputmode="numeric" maxlength="4" autocomplete="cc-csc" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" placeholder="CVC *" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2 py-1.5 text-white font-mono text-xs text-center focus:outline-none focus:border-emerald-400" />
               </div>
             </div>
-            <input type="text" id="reviewCardHolder" placeholder="Nome e cognome titolare" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-emerald-400" />
+            <input type="text" id="reviewCardHolder" autocomplete="cc-name" placeholder="Nome e cognome titolare *" class="w-full bg-[#121319] border border-white/15 rounded-lg px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-emerald-400" />
           </div>
 
           <!-- Apple Pay / Google Pay / Klarna minimal feedback -->
@@ -10477,10 +10551,14 @@
         isShipped: extra.isShipped !== undefined ? extra.isShipped : Boolean(rfp && rfp.isShipped === true),
         trackingNumber: extra.trackingNumber !== undefined ? extra.trackingNumber : ((rfp && rfp.trackingNumber) || undefined),
         shippingCarrier: extra.shippingCarrier !== undefined ? extra.shippingCarrier : ((rfp && rfp.shippingCarrier) || undefined),
+        shippingName: extra.shippingName !== undefined ? extra.shippingName : ((rfp && rfp.shippingName) || undefined),
+        shippingPhone: extra.shippingPhone !== undefined ? extra.shippingPhone : ((rfp && rfp.shippingPhone) || undefined),
         shippingStreet: extra.shippingStreet !== undefined ? extra.shippingStreet : ((rfp && rfp.shippingStreet) || undefined),
         shippingCity: extra.shippingCity !== undefined ? extra.shippingCity : ((rfp && rfp.shippingCity) || undefined),
         shippingCap: extra.shippingCap !== undefined ? extra.shippingCap : ((rfp && rfp.shippingCap) || undefined),
         shippingProv: extra.shippingProv !== undefined ? extra.shippingProv : ((rfp && rfp.shippingProv) || undefined),
+        shippingCountry: extra.shippingCountry !== undefined ? extra.shippingCountry : ((rfp && rfp.shippingCountry) || undefined),
+        shippingNotes: extra.shippingNotes !== undefined ? extra.shippingNotes : ((rfp && rfp.shippingNotes) || undefined),
         shippingFull: extra.shippingFull !== undefined ? extra.shippingFull : ((rfp && rfp.shippingFull) || undefined),
         hasQcPhotos: extra.hasQcPhotos !== undefined ? extra.hasQcPhotos : Boolean(rfp && (rfp.hasQcPhotos === true || (Array.isArray(rfp.qcPhotos) && rfp.qcPhotos.length > 0))),
         deletedByClient: extra.deletedByClient !== undefined ? extra.deletedByClient : Boolean(rfp && rfp.deletedByClient === true),
@@ -10689,17 +10767,22 @@
 
     function handleCreatorAddressSubmit(e) {
       if (e) e.preventDefault();
-      const makerName = document.getElementById('creatorAddrMakerName')?.value.trim() || (AppState.user && AppState.user.name) || 'Officina Maker';
-      const street = document.getElementById('creatorAddrStreet')?.value.trim();
-      const city = document.getElementById('creatorAddrCity')?.value.trim();
-      const cap = document.getElementById('creatorAddrCap')?.value.trim();
-      const prov = document.getElementById('creatorAddrProv')?.value.trim().toUpperCase();
-      const phone = document.getElementById('creatorAddrPhone')?.value.trim() || '';
+      const addrOk = validateFieldGroup([
+        { el: 'creatorAddrMakerName', check: (el) => el.value.trim().length >= 2 },
+        { el: 'creatorAddrStreet', check: (el) => el.value.trim().length >= 4 },
+        { el: 'creatorAddrCap', check: (el) => { const v = el.value.trim(); return /^\d+$/.test(v) ? v.length === 5 : /^[A-Za-z0-9\s-]{4,10}$/.test(v); } },
+        { el: 'creatorAddrCity', check: (el) => el.value.trim().length >= 2 },
+        { el: 'creatorAddrProv', check: (el) => el.value.trim().length >= 2 },
+        { el: 'creatorAddrPhone', check: (el) => { const v = el.value.trim(); return v.replace(/\D/g, '').length >= 6 && /^[+]?[\d\s().-]{6,24}$/.test(v); } }
+      ], { toastFallback: getShippingRequiredBannerText() });
+      if (!addrOk) return;
 
-      if (!street || !city || !cap) {
-        showToast(currentLang === 'it' ? 'Compila indirizzo, città e CAP della tua officina' : 'Please fill in street, city and postal code', 'warning');
-        return;
-      }
+      const makerName = document.getElementById('creatorAddrMakerName')?.value.trim() || '';
+      const street = document.getElementById('creatorAddrStreet')?.value.trim() || '';
+      const city = document.getElementById('creatorAddrCity')?.value.trim() || '';
+      const cap = document.getElementById('creatorAddrCap')?.value.trim() || '';
+      const prov = (document.getElementById('creatorAddrProv')?.value.trim() || '').toUpperCase();
+      const phone = document.getElementById('creatorAddrPhone')?.value.trim() || '';
 
       const addrObj = { makerName, street, city, cap, prov, phone };
       saveCreatorAddress(addrObj);
@@ -11382,11 +11465,13 @@
         shippingPrice: typeof meta.shippingEur === 'number' ? meta.shippingEur : (typeof meta.shippingPrice === 'number' ? meta.shippingPrice : 6.05),
         stripeFeeEur: typeof meta.stripeFeeEur === 'number' ? meta.stripeFeeEur : undefined,
         totalPaidEur: typeof meta.totalPaidEur === 'number' ? meta.totalPaidEur : undefined,
+        shippingName: meta.shippingName || dbR.client_name || '',
+        shippingPhone: meta.shippingPhone || '',
         shippingStreet: meta.shippingStreet || '',
-        shippingCity: meta.shippingCity || dbR.client_city || 'Milano',
-        shippingCap: meta.shippingCap || '20121',
-        shippingProv: meta.shippingProv || 'MI',
-        shippingFull: meta.shippingFull || (meta.shippingStreet ? `${meta.shippingStreet}, ${meta.shippingCap || '20121'} ${meta.shippingCity || dbR.client_city || 'Milano'} (${meta.shippingProv || 'MI'})` : (dbR.client_city ? `${dbR.client_city}` : 'Via Roma 10, 20121 Milano (MI)')),
+        shippingCity: meta.shippingCity || '',
+        shippingCap: meta.shippingCap || '',
+        shippingProv: meta.shippingProv || '',
+        shippingFull: meta.shippingFull || (meta.shippingStreet ? `${meta.shippingStreet}, ${meta.shippingCap || ''} ${meta.shippingCity || ''} (${meta.shippingProv || ''})` : ''),
         fileName: dbR.file_name || 'modello.stl',
         maker: (isAcc || isCompletedReq) ? (dbR.maker_name || meta.makerName || meta.targetCreatorName || 'Maker Certificato') : null,
         maker_name: (isAcc || isCompletedReq) ? (dbR.maker_name || meta.makerName || null) : null,
@@ -12722,7 +12807,7 @@
     async function saveRequestToSupabase(req) {
       if (!req || !req.id) return;
       try {
-        const authCtx = await getSupabaseAuthContext();
+        const authCtx = await getSupabaseAuthContext({ ensureFresh: true });
         const currentUserEmail = (AppState.user && AppState.user.isLoggedIn && AppState.user.email)
           ? AppState.user.email.toLowerCase().trim()
           : (authCtx.email || '');
@@ -12734,7 +12819,7 @@
 
         const resolvedClientEmail = (req.clientEmail || req.client_email || currentUserEmail || '').toLowerCase().trim();
         const resolvedUserId = String(currentUserId).trim();
-        const resolvedClientName = req.clientName || (AppState.user && AppState.user.isLoggedIn && AppState.user.name) || 'Cliente';
+        const resolvedClientName = (req.shippingName || req.clientName || (AppState.user && AppState.user.isLoggedIn && AppState.user.name) || '').trim();
         const clientUuid = isUuidString(authCtx.userId)
           ? authCtx.userId
           : (isUuidString(resolvedUserId) ? resolvedUserId : null);
@@ -12755,8 +12840,10 @@
               maker_id: targetCreatorUuid,
               clientEmail: resolvedClientEmail,
               deadline: req.deadline || (typeof document !== 'undefined' && document.getElementById('reqDeadline')?.value) || 'Standard 3-5 giorni',
+              shippingName: req.shippingName || resolvedClientName,
+              shippingPhone: req.shippingPhone || '',
               shippingStreet: req.shippingStreet || '',
-              shippingCity: req.shippingCity || req.clientCity || '',
+              shippingCity: req.shippingCity || '',
               shippingCap: req.shippingCap || '',
               shippingProv: req.shippingProv || '',
               shippingFull: req.shippingFull || '',
@@ -12779,20 +12866,98 @@
           colorHexStr = req.colorHex.trim();
         }
 
+        // 0. Server-side strict validation & insert via Next.js API Route (/api/requests)
+        let inserted = false;
+        let lastErrorMsg = '';
+        let shouldAllowStaticFallback = false;
+
+        if (authCtx && authCtx.isAuthenticated && authCtx.accessToken) {
+          try {
+            const apiRes = await fetch('/api/requests', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + authCtx.accessToken
+              },
+              body: JSON.stringify({
+                kind: 'broadcast_request',
+                accessToken: authCtx.accessToken,
+                id: rfpIdStr,
+                title: String(req.title || '').trim(),
+                usage: String(req.usage || '').trim(),
+                material: String(req.material || '').trim(),
+                color: String(req.color || '').trim(),
+                colorHex: colorHexStr,
+                tolerance: String(req.tolerance || 'Standard ±0.2 mm').trim(),
+                infill: String(req.infill || '').trim(),
+                quantity: String(req.quantity || '').trim(),
+                dimensions: String(req.dimensions || '').trim(),
+                budget: String(req.budget || '').trim(),
+                budgetEur: typeof req.manufacturingEur === 'number' && req.manufacturingEur > 0
+                  ? req.manufacturingEur
+                  : (typeof parseEuroNumber === 'function' ? parseEuroNumber(req.budget) : 0),
+                fileName: String(req.fileName || 'part.stl').trim(),
+                clientName: resolvedClientName,
+                shippingName: req.shippingName || resolvedClientName,
+                shippingPhone: req.shippingPhone || '',
+                shippingStreet: req.shippingStreet || '',
+                shippingCity: req.shippingCity || '',
+                shippingCap: req.shippingCap || '',
+                shippingProv: req.shippingProv || '',
+                shippingFull: req.shippingFull || '',
+                legalAccepted: Boolean(req.legalAccepted !== false),
+                deadline: req.deadline || 'Standard 3-5 giorni',
+                notes: notesStr,
+                rawUserNotes: req.rawUserNotes || req.notes || '',
+                status: String(req.status || 'open').trim(),
+                maker_id: targetCreatorUuid,
+                isDirectShowcase: Boolean(req.isDirectShowcase || req.isShowcaseOrder),
+                isShowcaseOrder: Boolean(req.isShowcaseOrder || req.isDirectShowcase),
+                targetCreatorId: req.targetCreatorId || targetCreatorUuid || null,
+                targetCreatorName: req.targetCreatorName || null,
+                targetCreatorEmail: req.targetCreatorEmail || null,
+                workPhotoUrl: safeWorkPhotoUrl,
+                showcaseWorkId: req.showcaseWorkId || null
+              })
+            });
+            const apiData = await apiRes.json().catch(() => ({}));
+            if (apiRes.ok && apiData && apiData.success) {
+              inserted = true;
+              console.log('✅ [API /api/requests] Validato e salvato con successo:', rfpIdStr);
+            } else if (apiRes.status === 404 || apiRes.status === 405) {
+              shouldAllowStaticFallback = true;
+            } else {
+              const serverMsg = (apiData && apiData.error) || ('Errore validazione server (HTTP ' + apiRes.status + ')');
+              if (apiData && apiData.fieldErrors && typeof applyServerFieldErrors === 'function') {
+                applyServerFieldErrors(apiData.fieldErrors);
+              }
+              throw new Error(serverMsg);
+            }
+          } catch (apiErr) {
+            if (apiErr && apiErr.name === 'TypeError') {
+              shouldAllowStaticFallback = true;
+            } else {
+              throw apiErr;
+            }
+          }
+        } else {
+          shouldAllowStaticFallback = true;
+        }
+
         const basePayload = {
           id: rfpIdStr,
-          title: String(req.title || 'Componente 3D').trim(),
-          client_name: String(resolvedClientName || 'Cliente').trim(),
-          client_city: String(req.clientCity || req.shippingCity || 'Milano (MI)').trim(),
+          title: String(req.title || '').trim(),
+          client_name: resolvedClientName,
+          client_city: `${String(req.shippingCity || req.clientCity || '').trim()} (${String(req.shippingProv || 'IT').trim()})`,
           client_email: String(resolvedClientEmail || '').trim(),
-          material: String(req.material || 'PETG Tecnico').trim(),
-          color: String(req.color || 'Arancione Meccanico').trim(),
+          material: String(req.material || '').trim(),
+          color: String(req.color || '').trim(),
           color_hex: colorHexStr,
           tolerance: String(req.tolerance || 'Standard ±0.2 mm').trim(),
-          infill: String(req.infill || '50% Meccanico Strutturale').trim(),
-          quantity: String(req.quantity || '1 pezzo').trim(),
-          dimensions: String(req.dimensions || '80 × 60 × 25 mm').trim(),
-          budget: String(req.budget || '€ 0,00').trim(),
+          infill: String(req.infill || '').trim(),
+          quantity: String(req.quantity || '').trim(),
+          dimensions: String(req.dimensions || '').trim(),
+          budget: String(req.budget || '').trim(),
           notes: notesStr,
           status: String(req.status || 'open').trim(),
           file_name: String(req.fileName || 'part.stl').trim(),
@@ -12807,35 +12972,35 @@
         };
 
         const creds = getSupabaseCredentials();
-        let inserted = false;
-        let lastErrorMsg = '';
 
-        // 1. Authenticated REST insert using logged-in user JWT (with graceful fallback ONLY if DB lacks strict columns yet)
-        try {
-          let restRes = await rawSupabaseRest('broadcast_requests', 'POST', strictPayload, { 'Prefer': 'return=minimal' });
-          if (restRes && restRes.status === 400) {
-            const errPeek = await restRes.text().catch(() => '');
-            if (errPeek.includes('request_id') || errPeek.includes('client_id') || errPeek.includes('maker_id') || errPeek.includes('PGRST204') || errPeek.includes('42703')) {
-              restRes = await rawSupabaseRest('broadcast_requests', 'POST', basePayload, { 'Prefer': 'return=minimal' });
-            } else {
-              lastErrorMsg = `REST HTTP 400: ${errPeek}`;
+        // 1. Static/fallback REST insert ONLY when API route is unavailable (e.g. static HTML preview)
+        if (!inserted && shouldAllowStaticFallback) {
+          try {
+            let restRes = await rawSupabaseRest('broadcast_requests', 'POST', strictPayload, { 'Prefer': 'return=minimal' });
+            if (restRes && restRes.status === 400) {
+              const errPeek = await restRes.text().catch(() => '');
+              if (errPeek.includes('request_id') || errPeek.includes('client_id') || errPeek.includes('maker_id') || errPeek.includes('PGRST204') || errPeek.includes('42703')) {
+                restRes = await rawSupabaseRest('broadcast_requests', 'POST', basePayload, { 'Prefer': 'return=minimal' });
+              } else {
+                lastErrorMsg = `REST HTTP 400: ${errPeek}`;
+              }
             }
+            if (restRes && (restRes.ok || restRes.status === 201 || restRes.status === 200 || restRes.status === 204)) {
+              inserted = true;
+              console.log('✅ [Supabase Authenticated REST] Inserito con isolamento account:', strictPayload.id);
+            } else if (restRes && !lastErrorMsg) {
+              const errBody = await restRes.text().catch(() => '');
+              lastErrorMsg = `REST HTTP ${restRes.status}: ${errBody}`;
+              console.warn('⚠️ [Supabase REST Warning]:', restRes.status, errBody);
+            }
+          } catch(restErr) {
+            lastErrorMsg = restErr && restErr.message ? restErr.message : String(restErr);
+            console.warn('⚠️ [Supabase REST Exception]:', restErr);
           }
-          if (restRes && (restRes.ok || restRes.status === 201 || restRes.status === 200 || restRes.status === 204)) {
-            inserted = true;
-            console.log('✅ [Supabase Authenticated REST] Inserito con isolamento account:', strictPayload.id);
-          } else if (restRes && !lastErrorMsg) {
-            const errBody = await restRes.text().catch(() => '');
-            lastErrorMsg = `REST HTTP ${restRes.status}: ${errBody}`;
-            console.warn('⚠️ [Supabase REST Warning]:', restRes.status, errBody);
-          }
-        } catch(restErr) {
-          lastErrorMsg = restErr && restErr.message ? restErr.message : String(restErr);
-          console.warn('⚠️ [Supabase REST Exception]:', restErr);
         }
 
-        // 2. Secondary fallback via authenticated Supabase SDK
-        if (!inserted && typeof window.supabase !== 'undefined') {
+        // 2. Secondary fallback via authenticated Supabase SDK (strictly on static fallback)
+        if (!inserted && shouldAllowStaticFallback && typeof window.supabase !== 'undefined') {
           try {
             if (!supabaseClient || typeof supabaseClient.from !== 'function') {
               supabaseClient = window.supabase.createClient(creds.url, creds.key, {
@@ -29999,6 +30164,7 @@ const warnBox = document.getElementById('budgetWarningBox');
       'reqTitle', 'reqUsage', 'reqMaterial', 'dimX', 'dimY', 'dimZ',
       'reqColor', 'customColorTextInput', 'nativeColorPicker',
       'reqCustomQtyInput', 'reqQuantity', 'reqInfill', 'reqBudget', 'reqDeadline',
+      'reqShippingName', 'reqShippingPhone',
       'reqShippingStreet', 'reqShippingCity', 'reqShippingCap', 'reqShippingProv',
       'aiPromptInput'
     ];
@@ -30730,6 +30896,390 @@ const warnBox = document.getElementById('budgetWarningBox');
     };
 
     
+    // =========================================================================
+    // VALIDAZIONE RIGOROSA UNIFICATA & HIGHLIGHT ERRORI INLINE
+    // =========================================================================
+    function getRequiredFieldMessage() {
+      const lang = typeof currentLang !== 'undefined' ? currentLang : 'it';
+      return lang === 'en'
+        ? 'Please fill in this field first'
+        : lang === 'es'
+        ? 'Completa primero este campo'
+        : 'Compila prima questo campo';
+    }
+
+    function getShippingRequiredBannerText() {
+      const lang = typeof currentLang !== 'undefined' ? currentLang : 'it';
+      return lang === 'en'
+        ? 'Please complete the shipping address first'
+        : lang === 'es'
+        ? 'Completa primero la dirección de envío'
+        : "Compila prima l'indirizzo di spedizione";
+    }
+
+    function parsePositiveDimensionsText(val) {
+      const clean = String(val || '').trim();
+      if (!clean) return false;
+      const nums = clean.match(/\d+(?:[.,]\d+)?/g);
+      if (!nums || nums.length === 0) return false;
+      return nums.some(n => parseFloat(n.replace(',', '.')) > 0);
+    }
+
+    function isValidPostalCodeValue(cap) {
+      const clean = String(cap || '').trim();
+      if (!clean) return false;
+      if (/^\d+$/.test(clean)) return clean.length === 5;
+      return /^[A-Za-z0-9\s-]{4,10}$/.test(clean);
+    }
+
+    function isValidPhoneValue(phone) {
+      const clean = String(phone || '').trim();
+      if (!clean) return false;
+      const digits = clean.replace(/\D/g, '');
+      return digits.length >= 6 && /^[+]?[\d\s().-]{6,24}$/.test(clean);
+    }
+
+    function resolveValidationVisualTarget(targetEl) {
+      if (!targetEl) return null;
+      const id = targetEl.id || '';
+      if (id) {
+        const customTrigger = document.getElementById('customTrigger_' + id);
+        if (customTrigger) return customTrigger;
+      }
+      if (id === 'portfolioPhotoInput') {
+        return document.getElementById('portfolioPhotoDropzone') || targetEl;
+      }
+      if (id === 'portfolioColor') {
+        return document.getElementById('portfolioColorBtn') || targetEl;
+      }
+      if (id === 'portfolioInfill') {
+        return document.getElementById('portfolioInfillVisualDisplay') || targetEl;
+      }
+      if (id === 'reqColor') {
+        return document.getElementById('customColorTextInput') || document.getElementById('reqColorWheelBtn') || targetEl;
+      }
+      if (id === 'checkLegalCompliance') {
+        return document.getElementById('legalComplianceBox') || targetEl;
+      }
+      return targetEl;
+    }
+
+    function resolveValidationErrorAnchor(targetEl, visualEl) {
+      if (!targetEl) return visualEl;
+      const id = targetEl.id || '';
+      if (id) {
+        const customWrapper = document.getElementById('customWrapper_' + id);
+        if (customWrapper) return customWrapper;
+      }
+      if (visualEl && visualEl.parentElement) {
+        const p = visualEl.parentElement;
+        if (p.classList && p.classList.contains('relative') && p.querySelector('span')) {
+          return p;
+        }
+      }
+      return visualEl || targetEl;
+    }
+
+    function clearFieldValidationError(elOrId) {
+      const targetEl = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+      if (!targetEl) return;
+      const visualEl = resolveValidationVisualTarget(targetEl);
+      const anchorEl = resolveValidationErrorAnchor(targetEl, visualEl);
+      [targetEl, visualEl].forEach(el => {
+        if (!el || !el.classList) return;
+        el.classList.remove('border-red-500', 'ring-2', 'ring-red-500/40', 'pf-input-error');
+        el.removeAttribute('aria-invalid');
+      });
+      if (targetEl.id) {
+        document.querySelectorAll('.pf-field-error-msg[data-for="' + targetEl.id + '"]').forEach(n => n.remove());
+      }
+      if (anchorEl && anchorEl.parentElement) {
+        const next = anchorEl.nextElementSibling;
+        if (next && next.classList && next.classList.contains('pf-field-error-msg')) {
+          next.remove();
+        }
+      }
+    }
+
+    function showFieldValidationError(elOrId, customMsg) {
+      const targetEl = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+      if (!targetEl) return null;
+      clearFieldValidationError(targetEl);
+
+      const visualEl = resolveValidationVisualTarget(targetEl);
+      const anchorEl = resolveValidationErrorAnchor(targetEl, visualEl);
+      const msgText = customMsg || getRequiredFieldMessage();
+
+      if (visualEl && visualEl.classList) {
+        visualEl.classList.add('border-red-500', 'ring-2', 'ring-red-500/40', 'pf-input-error');
+        visualEl.setAttribute('aria-invalid', 'true');
+      }
+
+      if (anchorEl && anchorEl.parentElement) {
+        const errEl = document.createElement('p');
+        errEl.className = 'pf-field-error-msg text-[11px] font-mono font-bold text-red-400 mt-1 flex items-center gap-1 leading-snug';
+        if (targetEl.id) errEl.setAttribute('data-for', targetEl.id);
+        errEl.textContent = msgText;
+        anchorEl.insertAdjacentElement('afterend', errEl);
+      }
+
+      if (!targetEl.dataset.pfClearBound) {
+        targetEl.dataset.pfClearBound = '1';
+        const onClear = () => {
+          clearFieldValidationError(targetEl);
+          if (typeof updateFormButtonsReadiness === 'function') updateFormButtonsReadiness();
+        };
+        targetEl.addEventListener('input', onClear);
+        targetEl.addEventListener('change', onClear);
+      }
+      if (visualEl && visualEl !== targetEl && !visualEl.dataset.pfClearBound) {
+        visualEl.dataset.pfClearBound = '1';
+        visualEl.addEventListener('click', () => clearFieldValidationError(targetEl));
+      }
+      return visualEl || targetEl;
+    }
+
+    function applyServerFieldErrors(fieldErrors) {
+      if (!fieldErrors || typeof fieldErrors !== 'object') return null;
+      let firstVisual = null;
+      for (const [fieldId, msg] of Object.entries(fieldErrors)) {
+        const el = document.getElementById(fieldId);
+        if (!el) continue;
+        const visual = showFieldValidationError(el, String(msg || getRequiredFieldMessage()));
+        if (!firstVisual) firstVisual = visual || el;
+      }
+      if (firstVisual) {
+        try { firstVisual.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      }
+      return firstVisual;
+    }
+    window.applyServerFieldErrors = applyServerFieldErrors;
+
+    function isValidLuhnCardNumber(digits) {
+      const clean = String(digits || '').replace(/\D/g, '');
+      if (clean.length < 13 || clean.length > 19) return false;
+      let sum = 0;
+      let dbl = false;
+      for (let i = clean.length - 1; i >= 0; i--) {
+        let d = parseInt(clean.charAt(i), 10);
+        if (dbl) {
+          d *= 2;
+          if (d > 9) d -= 9;
+        }
+        sum += d;
+        dbl = !dbl;
+      }
+      return (sum % 10) === 0;
+    }
+
+    function isValidCardExpiryMmYy(val) {
+      const m = String(val || '').trim().match(/^(\d{2})\s*\/\s*(\d{2}|\d{4})$/);
+      if (!m) return false;
+      const month = parseInt(m[1], 10);
+      let year = parseInt(m[2], 10);
+      if (month < 1 || month > 12) return false;
+      if (year < 100) year += 2000;
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth() + 1;
+      if (year < curYear) return false;
+      if (year === curYear && month < curMonth) return false;
+      return true;
+    }
+
+    function formatReviewCardNumberInput(el) {
+      if (!el) return;
+      const digits = String(el.value || '').replace(/\D/g, '').slice(0, 19);
+      el.value = digits.replace(/(.{4})/g, '$1 ').trim();
+      clearFieldValidationError(el);
+      if (typeof updateFormButtonsReadiness === 'function') updateFormButtonsReadiness();
+    }
+    window.formatReviewCardNumberInput = formatReviewCardNumberInput;
+
+    function formatReviewCardExpiryInput(el) {
+      if (!el) return;
+      let digits = String(el.value || '').replace(/\D/g, '').slice(0, 4);
+      if (digits.length >= 3) {
+        digits = digits.slice(0, 2) + '/' + digits.slice(2);
+      }
+      el.value = digits;
+      clearFieldValidationError(el);
+      if (typeof updateFormButtonsReadiness === 'function') updateFormButtonsReadiness();
+    }
+    window.formatReviewCardExpiryInput = formatReviewCardExpiryInput;
+
+    function validateFieldGroup(rules, opts = {}) {
+      let firstInvalidTarget = null;
+      let firstInvalidFocusEl = null;
+      let firstMsg = '';
+
+      (rules || []).forEach(rule => {
+        if (!rule) return;
+        const target = typeof rule.el === 'string' ? document.getElementById(rule.el) : rule.el;
+        if (target) clearFieldValidationError(target);
+      });
+
+      (rules || []).forEach(rule => {
+        if (!rule) return;
+        const target = typeof rule.el === 'string' ? document.getElementById(rule.el) : rule.el;
+        if (!target) return;
+        const ok = typeof rule.check === 'function'
+          ? Boolean(rule.check(target))
+          : String(target.value || '').trim().length > 0;
+        if (!ok) {
+          if (typeof rule.beforeShow === 'function') rule.beforeShow(target);
+          const inlineMsg = rule.message || getRequiredFieldMessage();
+          const visual = showFieldValidationError(target, inlineMsg);
+          if (!firstInvalidTarget) {
+            firstInvalidTarget = visual || target;
+            firstInvalidFocusEl = (visual && visual !== target && target.tagName === 'SELECT' && typeof visual.focus === 'function')
+              ? visual
+              : (target.type === 'file' || target.type === 'hidden') ? visual : target;
+            firstMsg = rule.toastMessage || opts.toastFallback || inlineMsg;
+          }
+        }
+      });
+
+      if (firstInvalidTarget) {
+        try {
+          firstInvalidTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (e) {}
+        setTimeout(() => {
+          try {
+            if (firstInvalidFocusEl && typeof firstInvalidFocusEl.focus === 'function') {
+              firstInvalidFocusEl.focus({ preventScroll: true });
+            }
+          } catch (e) {}
+        }, 120);
+        if (!opts.silentToast && typeof showToast === 'function') {
+          showToast(firstMsg || getRequiredFieldMessage(), 'warning');
+        }
+        return false;
+      }
+      return true;
+    }
+
+    function getClientStep1Rules() {
+      const expandDims = () => {
+        const panel = document.getElementById('exactDimensionsCollapse');
+        if (panel && panel.classList.contains('hidden')) {
+          panel.classList.remove('hidden');
+        }
+      };
+      return [
+        { el: 'reqTitle', check: (el) => el.value.trim().length >= 2 },
+        { el: 'reqUsage', check: (el) => el.value.trim().length >= 2 },
+        { el: 'reqMaterial', check: (el) => el.value.trim().length >= 2 },
+        { el: 'dimX', check: (el) => { const hasFile = Boolean(AppState.clientSelectedFile); return hasFile || parseFloat(el.value) > 0; }, beforeShow: expandDims },
+        { el: 'dimY', check: (el) => { const hasFile = Boolean(AppState.clientSelectedFile); return hasFile || parseFloat(el.value) > 0; }, beforeShow: expandDims },
+        { el: 'dimZ', check: (el) => { const hasFile = Boolean(AppState.clientSelectedFile); return hasFile || parseFloat(el.value) > 0; }, beforeShow: expandDims }
+      ];
+    }
+
+    function getClientStep2Rules() {
+      return [
+        {
+          el: 'reqColor',
+          check: () => {
+            const custom = document.getElementById('customColorTextInput')?.value?.trim() || '';
+            const sel = document.getElementById('reqColor')?.value?.trim() || '';
+            const wheelText = document.getElementById('colorSelectedNameDisplay')?.innerText?.trim() || '';
+            return Boolean(custom || sel || (wheelText && !wheelText.toLowerCase().includes('seleziona')));
+          }
+        },
+        { el: 'reqCustomQtyInput', check: (el) => parseInt(el.value, 10) >= 1 },
+        { el: 'reqInfill', check: (el) => el.value.trim().length >= 2 }
+      ];
+    }
+
+    function getClientStep3Rules() {
+      return [
+        { el: 'reqBudget', check: (el) => parseFloat(String(el.value || '').replace(',', '.')) > 0 },
+        { el: 'reqShippingName', check: (el) => el.value.trim().length >= 2, toastMessage: getShippingRequiredBannerText() },
+        { el: 'reqShippingPhone', check: (el) => isValidPhoneValue(el.value), toastMessage: getShippingRequiredBannerText() },
+        { el: 'reqShippingStreet', check: (el) => el.value.trim().length >= 4, toastMessage: getShippingRequiredBannerText() },
+        { el: 'reqShippingCity', check: (el) => el.value.trim().length >= 2, toastMessage: getShippingRequiredBannerText() },
+        { el: 'reqShippingCap', check: (el) => isValidPostalCodeValue(el.value), toastMessage: getShippingRequiredBannerText() },
+        { el: 'reqShippingProv', check: (el) => el.value.trim().length >= 2, toastMessage: getShippingRequiredBannerText() },
+        { el: 'checkLegalCompliance', check: (el) => Boolean(el.checked) }
+      ];
+    }
+
+    function checkRulesSilently(rules) {
+      return (rules || []).every(rule => {
+        const target = typeof rule.el === 'string' ? document.getElementById(rule.el) : rule.el;
+        if (!target) return true;
+        return typeof rule.check === 'function' ? Boolean(rule.check(target)) : String(target.value || '').trim().length > 0;
+      });
+    }
+
+    function setBtnReadinessState(btnId, isReady) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.setAttribute('aria-disabled', isReady ? 'false' : 'true');
+      btn.classList.toggle('pf-btn-incomplete', !isReady);
+    }
+
+    function updateFormButtonsReadiness() {
+      setBtnReadinessState('btnWizardStep1Next', checkRulesSilently(getClientStep1Rules()));
+      setBtnReadinessState('btnWizardStep2Next', checkRulesSilently(getClientStep2Rules()));
+      setBtnReadinessState('btnSubmitRfpForm', checkRulesSilently(getClientStep3Rules()));
+
+      const portfolioOk = checkRulesSilently([
+        { el: 'portfolioPhotoInput', check: () => Boolean(window._currentPortfolioPhotoDataUrl) },
+        { el: 'portfolioTitle', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioDesc', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioCategory', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioMaterial', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioColor', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioDimensions', check: (el) => parsePositiveDimensionsText(el.value) },
+        { el: 'portfolioQuantity', check: (el) => el.value.trim().length >= 1 },
+        { el: 'portfolioInfill', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioPrice', check: (el) => parseFloat(String(el.value || '').replace(',', '.')) > 0 }
+      ]);
+      setBtnReadinessState('btnPublishPortfolioSubmit', portfolioOk);
+
+      const showcaseOk = checkRulesSilently([
+        { el: 'showcaseShipName', check: (el) => el.value.trim().length >= 2 },
+        { el: 'showcaseShipPhone', check: (el) => isValidPhoneValue(el.value) },
+        { el: 'showcaseShipStreet', check: (el) => el.value.trim().length >= 4 },
+        { el: 'showcaseShipCity', check: (el) => el.value.trim().length >= 2 },
+        { el: 'showcaseShipCap', check: (el) => isValidPostalCodeValue(el.value) },
+        { el: 'showcaseShipProv', check: (el) => el.value.trim().length >= 2 }
+      ]);
+      setBtnReadinessState('btnSubmitShowcaseOrder', showcaseOk);
+
+      const checkoutShipOk = checkRulesSilently([
+        { el: 'checkoutShipName', check: (el) => el.value.trim().length >= 2 },
+        { el: 'checkoutShipPhone', check: (el) => isValidPhoneValue(el.value) },
+        { el: 'checkoutShipStreet', check: (el) => el.value.trim().length >= 4 },
+        { el: 'checkoutShipCity', check: (el) => el.value.trim().length >= 2 },
+        { el: 'checkoutShipCap', check: (el) => isValidPostalCodeValue(el.value) },
+        { el: 'checkoutShipProv', check: (el) => el.value.trim().length >= 2 }
+      ]);
+      const checkoutMfgOk = (parseFloat(document.getElementById('checkoutAgreedMfgInput')?.value || '0') || 0) > 0;
+      const checkoutCardOk = (typeof currentSelectedPaymentMethod === 'undefined' || currentSelectedPaymentMethod === 'card')
+        ? checkRulesSilently([
+            { el: 'reviewCardNumber', check: (el) => isValidLuhnCardNumber(el.value) },
+            { el: 'reviewCardExpiry', check: (el) => isValidCardExpiryMmYy(el.value) },
+            { el: 'reviewCardCvc', check: (el) => /^\d{3,4}$/.test(el.value.trim()) },
+            { el: 'reviewCardHolder', check: (el) => el.value.trim().length >= 2 }
+          ])
+        : true;
+      setBtnReadinessState('btnConfirmEscrowAndDispatch', checkoutShipOk && checkoutMfgOk && checkoutCardOk);
+    }
+    window.updateFormButtonsReadiness = updateFormButtonsReadiness;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      ['formBroadcastRequest', 'formCreatorPortfolioUpload', 'view-showcase-order', 'modalOrderReviewEscrow', 'creatorAddressForm'].forEach(id => {
+        const container = document.getElementById(id);
+        if (!container) return;
+        container.addEventListener('input', updateFormButtonsReadiness);
+        container.addEventListener('change', updateFormButtonsReadiness);
+      });
+      setTimeout(updateFormButtonsReadiness, 150);
+    });
+
     function goToClientWizardStep(step, opts = {}) {
       const s1 = document.getElementById('clientWizardStep1');
       const s2 = document.getElementById('clientWizardStep2');
@@ -30739,16 +31289,27 @@ const warnBox = document.getElementById('budgetWarningBox');
         return;
       }
 
-      window.__pfCurrentWizardStep = step;
-
-      // Se il titolo non è ancora stato compilato, assegna un default per non bloccare l'utente
-      if (step === 2 && !window.__pfRestoringDraft) {
-        const titleInput = document.getElementById('reqTitle');
-        if (titleInput && !titleInput.value.trim()) {
-          const matVal = document.getElementById('reqMaterial')?.value || '3D';
-          titleInput.value = 'Componente ' + (matVal.includes(' ') ? matVal.split(' ')[0] : matVal);
+      const enforceValidation = !window.__pfRestoringDraft && !(opts && opts.skipValidation);
+      if (enforceValidation && step >= 2) {
+        if (!validateFieldGroup(getClientStep1Rules())) {
+          if (window.__pfCurrentWizardStep !== 1) {
+            goToClientWizardStep(1, { skipValidation: true, skipScroll: true });
+            validateFieldGroup(getClientStep1Rules());
+          }
+          return;
         }
       }
+      if (enforceValidation && step >= 3) {
+        if (!validateFieldGroup(getClientStep2Rules())) {
+          if (window.__pfCurrentWizardStep !== 2) {
+            goToClientWizardStep(2, { skipValidation: true, skipScroll: true });
+            validateFieldGroup(getClientStep2Rules());
+          }
+          return;
+        }
+      }
+
+      window.__pfCurrentWizardStep = step;
 
       s1.classList.add('hidden');
       s2.classList.add('hidden');
@@ -30827,68 +31388,71 @@ const warnBox = document.getElementById('budgetWarningBox');
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
-      // 1. Validazione & Accettazione Automatica Manleva Legale (Zero Blocchi)
-      const checkLegal = document.getElementById('checkLegalCompliance');
-      if (checkLegal && !checkLegal.checked) {
-        checkLegal.checked = true;
+      // Validazione rigorosa di tutti i 3 passaggi (senza alcun valore finto o auto-check silenzioso)
+      if (!validateFieldGroup(getClientStep1Rules())) {
+        if (window.__pfCurrentWizardStep !== 1) {
+          goToClientWizardStep(1, { skipValidation: true, skipScroll: true });
+          validateFieldGroup(getClientStep1Rules());
+        }
+        return;
+      }
+      if (!validateFieldGroup(getClientStep2Rules())) {
+        if (window.__pfCurrentWizardStep !== 2) {
+          goToClientWizardStep(2, { skipValidation: true, skipScroll: true });
+          validateFieldGroup(getClientStep2Rules());
+        }
+        return;
+      }
+      if (!validateFieldGroup(getClientStep3Rules())) {
+        return;
       }
 
-      // 2. Sessione utente automatica (Zero blocchi: apre sempre il riepilogo commessa!)
       if (!AppState.user || !AppState.user.isLoggedIn) {
-        AppState.user = {
-          id: 'usr_' + Date.now(),
-          email: document.getElementById('reqClientEmail')?.value?.trim() || (AppState.user && AppState.user.email) || '',
-          name: 'Cliente PrintForge',
-          role: 'client',
-          isLoggedIn: true
-        };
-        try {
-          localStorage.setItem('pf_auth_user', JSON.stringify(AppState.user));
-        } catch(e) {}
+        if (typeof saveClientRequestDraft === 'function') saveClientRequestDraft();
+        showToast(
+          isEn ? 'Please sign in before submitting your request.' : 'Effettua l\'accesso prima di inviare la richiesta.',
+          'warning'
+        );
+        navigateTo('login-gate');
+        return;
       }
-      let title = document.getElementById('reqTitle')?.value?.trim();
-      if (!title) {
-        title = isEn ? 'New Custom Bid (Pending Specs)' : isEs ? 'Nueva Apuesta a Medida' : 'Nuova Scommessa di Stampa (Da Definire)';
-      }
-      const usage = document.getElementById('reqUsage')?.value || 'Parte Meccanica Funzionale';
-      const material = document.getElementById('reqMaterial')?.value || 'PETG Tecnico';
+
+      const title = (document.getElementById('reqTitle')?.value || '').trim();
+      const usage = (document.getElementById('reqUsage')?.value || '').trim();
+      const material = (document.getElementById('reqMaterial')?.value || '').trim();
 
       // Rilevamento Colore
-      const customColText = document.getElementById('customColorTextInput')?.value?.trim();
-      const selectCol = document.getElementById('reqColor')?.value;
+      const customColText = document.getElementById('customColorTextInput')?.value?.trim() || '';
+      const selectCol = document.getElementById('reqColor')?.value?.trim() || '';
+      const wheelColName = document.getElementById('colorSelectedNameDisplay')?.innerText?.trim() || '';
       const wheelColHex = document.getElementById('nativeColorPicker')?.value || '#F97316';
-      const color = customColText || selectCol || 'Arancione Meccanico';
+      const color = customColText || selectCol || wheelColName;
       const colorHexVal = wheelColHex;
 
       // Rilevamento Quantità
       const customQtyVal = parseInt(document.getElementById('reqCustomQtyInput')?.value, 10);
-      let quantity = document.getElementById('reqQuantity')?.value || '1 pezzo (Prototipo)';
-      if (!isNaN(customQtyVal) && customQtyVal > 0) {
-        quantity = customQtyVal === 1 ? '1 pezzo' : `${customQtyVal} pezzi`;
-      }
+      const quantity = (!isNaN(customQtyVal) && customQtyVal >= 1)
+        ? (customQtyVal === 1 ? '1 pezzo' : `${customQtyVal} pezzi`)
+        : '';
 
-      // Rilevamento Dimensioni XYZ - SE VUOTE NON MOSTRARE 85x85x42 MA 0 x 0 x 0 mm (AZZERATO)
+      // Rilevamento Dimensioni XYZ
       const rawDimX = parseFloat(document.getElementById('dimX')?.value);
       const rawDimY = parseFloat(document.getElementById('dimY')?.value);
       const rawDimZ = parseFloat(document.getElementById('dimZ')?.value);
       const dx = (!isNaN(rawDimX) && rawDimX > 0) ? Math.round(rawDimX) : 0;
       const dy = (!isNaN(rawDimY) && rawDimY > 0) ? Math.round(rawDimY) : 0;
       const dz = (!isNaN(rawDimZ) && rawDimZ > 0) ? Math.round(rawDimZ) : 0;
-      const dimensionsStr = (dx > 0 && dy > 0 && dz > 0) ? `${dx} × ${dy} × ${dz} mm` : '0 × 0 × 0 mm';
+      const dimensionsStr = (dx > 0 && dy > 0 && dz > 0) ? `${dx} × ${dy} × ${dz} mm` : '';
 
       const tolerance = document.getElementById('reqTolerance')?.value || 'Standard ±0.2 mm';
-      const infill = document.getElementById('reqInfill')?.value || '50% Meccanico Strutturale';
+      const infill = (document.getElementById('reqInfill')?.value || '').trim();
       const postProcess = document.getElementById('reqPostProcess')?.value || 'Grezzo (Rimozione supporti standard)';
 
       // Calcolo Prezzo Esatto Ordine Cliente
       const rawBudgetVal = document.getElementById('reqBudget')?.value;
-      let parsedBudget = parseFloat(rawBudgetVal);
-      const hasTypedBudget = !isNaN(parsedBudget) && parsedBudget > 0;
-      let recPrice = window.__lastComputedQuotePrice || 0;
-      let recMfg = window.__lastComputedBaseMfg || recPrice;
-
-      // Se il cliente ha inserito il prezzo di suo pugno nell'ultima fase, quello è il prezzo ESATTO; altrimenti parte da € 0,00 (concordabile in chat)
-      const exactOrderPrice = hasTypedBudget ? parsedBudget : 0;
+      const parsedBudget = parseFloat(String(rawBudgetVal || '').replace(',', '.'));
+      const recPrice = window.__lastComputedQuotePrice || 0;
+      const exactOrderPrice = (!isNaN(parsedBudget) && parsedBudget > 0) ? parsedBudget : 0;
 
       const minThreshold = (recPrice > 0) ? Math.max(12, Math.round(recPrice * 0.75)) : 12;
 
@@ -30947,21 +31511,26 @@ const warnBox = document.getElementById('budgetWarningBox');
           : 'Modello CAD (.stl)'
       );
 
+      const shipName = document.getElementById('reqShippingName')?.value?.trim() || '';
+      const shipPhone = document.getElementById('reqShippingPhone')?.value?.trim() || '';
       const street = document.getElementById('reqShippingStreet')?.value?.trim() || '';
-      const city = document.getElementById('reqShippingCity')?.value?.trim() || 'Milano';
-      const cap = document.getElementById('reqShippingCap')?.value?.trim() || '20121';
-      const prov = (document.getElementById('reqShippingProv')?.value?.trim() || 'MI').toUpperCase();
-      const shippingFull = street ? `${street}, ${cap} ${city} (${prov})` : `${city} (${prov})`;
+      const city = document.getElementById('reqShippingCity')?.value?.trim() || '';
+      const cap = document.getElementById('reqShippingCap')?.value?.trim() || '';
+      const prov = (document.getElementById('reqShippingProv')?.value?.trim() || '').toUpperCase();
+      const shippingFull = `${shipName} — ${street}, ${cap} ${city} (${prov}) · Tel. ${shipPhone}`;
       const clientEmail = (AppState.user && AppState.user.email) || document.getElementById('reqClientEmail')?.value?.trim() || '';
 
       // Bozza Commessa per il Modal di Riepilogo
       const orderDraft = {
         title: title,
+        shippingName: shipName,
+        shippingPhone: shipPhone,
         shippingStreet: street,
         shippingCity: city,
         shippingCap: cap,
         shippingProv: prov,
         shippingFull: shippingFull,
+        legalAccepted: true,
         usage: usage,
         material: material,
         color: color,
@@ -31161,6 +31730,12 @@ const warnBox = document.getElementById('budgetWarningBox');
         budgetNum: totalAllInclusive,
         budgetStr: formatEuroClean(totalAllInclusive),
         isCustomLowBudget: false,
+        shippingName: req.shippingName || req.clientName || (AppState.user && AppState.user.name) || '',
+        shippingPhone: req.shippingPhone || (AppState.user && AppState.user.phone) || '',
+        shippingStreet: req.shippingStreet || '',
+        shippingCity: req.shippingCity || '',
+        shippingCap: req.shippingCap || '',
+        shippingProv: req.shippingProv || '',
         isDirectShowcase: Boolean(req.isDirectShowcase || req.isShowcaseOrder),
         isShowcaseOrder: Boolean(req.isShowcaseOrder || req.isDirectShowcase)
       };
@@ -31443,6 +32018,35 @@ const warnBox = document.getElementById('budgetWarningBox');
       const isAppleDevice = /iPhone|iPad|Macintosh|Mac OS/i.test(navigator.userAgent);
       selectOrderPaymentMethod(isAppleDevice ? 'apple_pay' : 'card');
 
+      // Popola e pulisci stato validazione indirizzo spedizione & carta
+      const bannerEl = document.getElementById('checkoutValidationBanner');
+      if (bannerEl) bannerEl.classList.add('hidden');
+      const shipNameEl = document.getElementById('checkoutShipName');
+      const shipPhoneEl = document.getElementById('checkoutShipPhone');
+      const shipStreetEl = document.getElementById('checkoutShipStreet');
+      const shipCityEl = document.getElementById('checkoutShipCity');
+      const shipCapEl = document.getElementById('checkoutShipCap');
+      const shipProvEl = document.getElementById('checkoutShipProv');
+      if (shipNameEl) shipNameEl.value = draft.shippingName || '';
+      if (shipPhoneEl) shipPhoneEl.value = draft.shippingPhone || '';
+      if (shipStreetEl) shipStreetEl.value = draft.shippingStreet || '';
+      if (shipCityEl) shipCityEl.value = draft.shippingCity || '';
+      if (shipCapEl) shipCapEl.value = draft.shippingCap || '';
+      if (shipProvEl) shipProvEl.value = draft.shippingProv || '';
+
+      [
+        'checkoutShipName', 'checkoutShipPhone', 'checkoutShipStreet',
+        'checkoutShipCity', 'checkoutShipCap', 'checkoutShipProv',
+        'checkoutAgreedMfgInput',
+        'reviewCardNumber', 'reviewCardExpiry', 'reviewCardCvc', 'reviewCardHolder'
+      ].forEach(clearFieldValidationError);
+
+      ['reviewCardNumber', 'reviewCardExpiry', 'reviewCardCvc', 'reviewCardHolder'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (typeof updateFormButtonsReadiness === 'function') updateFormButtonsReadiness();
+
       // Reset stato pulsante conferma
       const btn = document.getElementById('btnConfirmEscrowAndDispatch');
       if (btn) {
@@ -31494,7 +32098,12 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (klarnaBox) klarnaBox.classList.toggle('hidden', method !== 'klarna');
       if (cardBox) cardBox.classList.toggle('hidden', method !== 'card');
 
+      ['reviewCardNumber', 'reviewCardExpiry', 'reviewCardCvc', 'reviewCardHolder'].forEach(clearFieldValidationError);
+      const bannerEl = document.getElementById('checkoutValidationBanner');
+      if (bannerEl) bannerEl.classList.add('hidden');
+
       updateReviewModalCtaText();
+      if (typeof updateFormButtonsReadiness === 'function') updateFormButtonsReadiness();
     }
 
     function updateReviewModalCtaText() {
@@ -31531,8 +32140,43 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       recalculateModalCheckoutTotals();
 
+      const bannerEl = document.getElementById('checkoutValidationBanner');
+      const bannerTextEl = document.getElementById('checkoutValidationBannerText');
+      if (bannerEl) bannerEl.classList.add('hidden');
+
+      // 1. Validazione rigorosa Indirizzo di Spedizione completo (blocco transazione se incompleto)
+      const shippingOk = validateFieldGroup([
+        { el: 'checkoutShipName', check: (el) => el.value.trim().length >= 2, toastMessage: getShippingRequiredBannerText() },
+        { el: 'checkoutShipPhone', check: (el) => isValidPhoneValue(el.value), toastMessage: getShippingRequiredBannerText() },
+        { el: 'checkoutShipStreet', check: (el) => el.value.trim().length >= 4, toastMessage: getShippingRequiredBannerText() },
+        { el: 'checkoutShipCity', check: (el) => el.value.trim().length >= 2, toastMessage: getShippingRequiredBannerText() },
+        { el: 'checkoutShipCap', check: (el) => isValidPostalCodeValue(el.value), toastMessage: getShippingRequiredBannerText() },
+        { el: 'checkoutShipProv', check: (el) => el.value.trim().length >= 2, toastMessage: getShippingRequiredBannerText() }
+      ], { toastFallback: getShippingRequiredBannerText() });
+
+      if (!shippingOk) {
+        if (bannerEl) {
+          if (bannerTextEl) bannerTextEl.textContent = getShippingRequiredBannerText();
+          bannerEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      // 2. Validazione Importo Concordato (>= € 0,50)
+      const mfgOk = validateFieldGroup([
+        {
+          el: 'checkoutAgreedMfgInput',
+          check: (el) => (parseFloat(String(el.value || '').replace(',', '.')) || 0) > 0,
+          toastMessage: currentLang === 'en'
+            ? 'Please enter an agreed manufacturing amount first.'
+            : 'Inserisci l\'importo finale concordato (minimo € 0,50) prima di procedere al Checkout Stripe.'
+        }
+      ]);
+      if (!mfgOk) return;
+
       const totalCents = Math.round((Number(draft.totalCheckout) || 0) * 100);
       if (totalCents < 50) {
+        showFieldValidationError('checkoutAgreedMfgInput', getRequiredFieldMessage());
         showToast(
           currentLang === 'en'
             ? 'Please enter an agreed total of at least € 0.50 before proceeding to Stripe Checkout.'
@@ -31544,6 +32188,63 @@ const warnBox = document.getElementById('budgetWarningBox');
         return;
       }
 
+      // 3. Validazione rigorosa Dati Metodo di Pagamento (Carta / Portafoglio Digitale)
+      const activeMethod = currentSelectedPaymentMethod || 'card';
+      let cardLast4Safe = '';
+      let cardHolderSafe = '';
+      let cardValidatedSafe = false;
+
+      if (activeMethod === 'card') {
+        const cardOk = validateFieldGroup([
+          { el: 'reviewCardNumber', check: (el) => isValidLuhnCardNumber(el.value) },
+          { el: 'reviewCardExpiry', check: (el) => isValidCardExpiryMmYy(el.value) },
+          { el: 'reviewCardCvc', check: (el) => /^\d{3,4}$/.test(el.value.trim()) },
+          { el: 'reviewCardHolder', check: (el) => el.value.trim().length >= 2 }
+        ]);
+        if (!cardOk) {
+          if (bannerEl) {
+            if (bannerTextEl) {
+              bannerTextEl.textContent = currentLang === 'en'
+                ? 'Please complete all required card details before continuing.'
+                : 'Compila prima tutti i dati della carta per procedere al pagamento.';
+            }
+            bannerEl.classList.remove('hidden');
+          }
+          return;
+        }
+        const rawDigits = String(document.getElementById('reviewCardNumber')?.value || '').replace(/\D/g, '');
+        cardLast4Safe = rawDigits.slice(-4);
+        cardHolderSafe = String(document.getElementById('reviewCardHolder')?.value || '').trim();
+        cardValidatedSafe = true;
+      }
+
+      const verifiedShippingAddress = {
+        name: document.getElementById('checkoutShipName')?.value.trim() || '',
+        phone: document.getElementById('checkoutShipPhone')?.value.trim() || '',
+        street: document.getElementById('checkoutShipStreet')?.value.trim() || '',
+        city: document.getElementById('checkoutShipCity')?.value.trim() || '',
+        cap: document.getElementById('checkoutShipCap')?.value.trim() || '',
+        prov: (document.getElementById('checkoutShipProv')?.value.trim() || '').toUpperCase(),
+        country: 'IT'
+      };
+      draft.shippingName = verifiedShippingAddress.name;
+      draft.shippingPhone = verifiedShippingAddress.phone;
+      draft.shippingStreet = verifiedShippingAddress.street;
+      draft.shippingCity = verifiedShippingAddress.city;
+      draft.shippingCap = verifiedShippingAddress.cap;
+      draft.shippingProv = verifiedShippingAddress.prov;
+
+      const localReq = (AppState.broadcastRequests || []).find(r => r && r.id === draft.rfpId);
+      if (localReq) {
+        localReq.shippingName = verifiedShippingAddress.name;
+        localReq.shippingPhone = verifiedShippingAddress.phone;
+        localReq.shippingStreet = verifiedShippingAddress.street;
+        localReq.shippingCity = verifiedShippingAddress.city;
+        localReq.shippingCap = verifiedShippingAddress.cap;
+        localReq.shippingProv = verifiedShippingAddress.prov;
+        localReq.shippingFull = `${verifiedShippingAddress.name} — ${verifiedShippingAddress.street}, ${verifiedShippingAddress.cap} ${verifiedShippingAddress.city} (${verifiedShippingAddress.prov}) · Tel. ${verifiedShippingAddress.phone}`;
+      }
+
       btn.disabled = true;
       btn.classList.add('opacity-70', 'pointer-events-none');
       const lang = currentLang || 'it';
@@ -31552,7 +32253,9 @@ const warnBox = document.getElementById('budgetWarningBox');
       btn.innerHTML = `<span class="animate-spin inline-block mr-2 font-mono">⟳</span> <span>${t.authorizing}</span>`;
 
       try {
-        const authCtx = (typeof getSupabaseAuthContext === 'function') ? await getSupabaseAuthContext() : {};
+        const authCtx = (typeof getSupabaseAuthContext === 'function')
+          ? await getSupabaseAuthContext({ ensureFresh: true })
+          : {};
         const reqHeaders = { 'Content-Type': 'application/json' };
         if (authCtx && authCtx.isAuthenticated && authCtx.accessToken) {
           reqHeaders['Authorization'] = 'Bearer ' + authCtx.accessToken;
@@ -31562,6 +32265,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           headers: reqHeaders,
           body: JSON.stringify({
             orderId: draft.rfpId,
+            accessToken: (authCtx && authCtx.accessToken) || undefined,
             clientId: (authCtx && authCtx.authUid) || draft.userId || (AppState.user && (AppState.user.userId || AppState.user.id)) || '',
             clientEmail: draft.clientEmail || (AppState.user && AppState.user.email) || '',
             makerName: draft.makerName || '',
@@ -31574,7 +32278,14 @@ const warnBox = document.getElementById('budgetWarningBox');
             shippingEur: Number(draft.shippingNum) || 0,
             stripeFeeEur: Number(draft.stripeFee) || 0,
             totalAmountCents: totalCents,
-            paymentMethod: currentSelectedPaymentMethod || 'card',
+            paymentMethod: activeMethod,
+            paymentValidation: {
+              method: activeMethod,
+              cardValidated: cardValidatedSafe,
+              cardLast4: cardLast4Safe,
+              cardHolder: cardHolderSafe
+            },
+            shippingAddress: verifiedShippingAddress,
             returnOrigin: window.location.origin
           })
         });
@@ -31599,6 +32310,13 @@ const warnBox = document.getElementById('budgetWarningBox');
           return;
         }
         if (!res.ok || !data || !data.checkoutUrl) {
+          if (data && data.fieldErrors) {
+            applyServerFieldErrors(data.fieldErrors);
+            if (bannerEl) {
+              if (bannerTextEl) bannerTextEl.textContent = data.error || getShippingRequiredBannerText();
+              bannerEl.classList.remove('hidden');
+            }
+          }
           throw new Error((data && data.error) || ('Errore Checkout Stripe (HTTP ' + res.status + ')'));
         }
 
@@ -31676,13 +32394,16 @@ const warnBox = document.getElementById('budgetWarningBox');
         qcPhotos: [],
         userId: authenticatedUid,
         title: draft.title,
-        clientName: AppState.user.name || draft.clientName || (isEn ? 'Client' : 'Cliente'),
-        clientCity: draft.shippingCity ? `${draft.shippingCity} (${draft.shippingProv || 'IT'})` : 'Milano (MI)',
+        clientName: draft.shippingName || AppState.user.name || draft.clientName || (isEn ? 'Client' : 'Cliente'),
+        clientCity: draft.shippingCity ? `${draft.shippingCity} (${draft.shippingProv || 'IT'})` : '',
+        shippingName: draft.shippingName || AppState.user.name || '',
+        shippingPhone: draft.shippingPhone || '',
         shippingStreet: draft.shippingStreet || '',
-        shippingCity: draft.shippingCity || 'Milano',
-        shippingCap: draft.shippingCap || '20121',
-        shippingProv: draft.shippingProv || 'MI',
-        shippingFull: draft.shippingFull || (draft.shippingStreet ? `${draft.shippingStreet}, ${draft.shippingCap || '20121'} ${draft.shippingCity || 'Milano'} (${draft.shippingProv || 'MI'})` : 'Via Roma 14, 20121 Milano (MI)'),
+        shippingCity: draft.shippingCity || '',
+        shippingCap: draft.shippingCap || '',
+        shippingProv: draft.shippingProv || '',
+        shippingFull: draft.shippingFull || '',
+        legalAccepted: Boolean(draft.legalAccepted !== false),
         clientEmail: authenticatedEmail,
         usage: draft.usage,
         material: draft.material,
@@ -31791,18 +32512,18 @@ const warnBox = document.getElementById('budgetWarningBox');
         newRequest.aiImage = safeShowcasePhoto;
 
         console.log('🎯 Ordine diretto da vetrina assegnato al Creator:', targetCr.name, 'in attesa di presa in carico');
-        window._currentShowcaseWorkOrder = null;
-        window._directAssignedCreator = null;
       }
 
       AppState.activeDealRfpId = rfpId;
 
       try {
         await saveRequestToSupabase(newRequest);
+        window._currentShowcaseWorkOrder = null;
+        window._directAssignedCreator = null;
       } catch (saveErr) {
         console.error('❌ [Supabase Save Error]:', saveErr);
         if (typeof showToast === 'function') {
-          showToast('❌ Errore: la richiesta non è stata salvata su Supabase Cloud.', 'error');
+          showToast('❌ ' + ((saveErr && saveErr.message) || 'Errore: la richiesta non è stata salvata su Supabase Cloud.'), 'error');
         }
         return;
       }
@@ -36016,6 +36737,8 @@ function renderDealChat(rfpId) {
           pImg.classList.remove('hidden');
           pBox.classList.add('hidden');
         }
+        clearFieldValidationError('portfolioPhotoInput');
+        if (typeof updateFormButtonsReadiness === 'function') updateFormButtonsReadiness();
       };
       reader.readAsDataURL(file);
     }
@@ -36066,7 +36789,22 @@ function renderDealChat(rfpId) {
     async function handleCreatorWorkUpload(e) {
       if (e && e.preventDefault) e.preventDefault();
 
-      // REQUISITO BLOCCANTE: Il creator DEVE avere IBAN valido & verifica Stripe Connect avviata/attiva prima di pubblicare
+      // 1. Validazione rigorosa di TUTTI i campi obbligatori del form pubblicazione opera
+      const portfolioValid = validateFieldGroup([
+        { el: 'portfolioPhotoInput', check: () => Boolean(window._currentPortfolioPhotoDataUrl) },
+        { el: 'portfolioTitle', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioDesc', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioCategory', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioMaterial', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioColor', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioDimensions', check: (el) => parsePositiveDimensionsText(el.value) },
+        { el: 'portfolioQuantity', check: (el) => el.value.trim().length >= 1 },
+        { el: 'portfolioInfill', check: (el) => el.value.trim().length >= 2 },
+        { el: 'portfolioPrice', check: (el) => parseFloat(String(el.value || '').replace(/[^0-9,.]/g, '').replace(',', '.')) > 0 }
+      ]);
+      if (!portfolioValid) return;
+
+      // 2. REQUISITO BLOCCANTE: Il creator DEVE avere IBAN valido & verifica Stripe Connect avviata/attiva prima di pubblicare
       const isConfigured = typeof isPayoutConfigured === 'function' ? isPayoutConfigured() : false;
       const isVerified = typeof isPayoutVerifiedAndEnabled === 'function' ? isPayoutVerifiedAndEnabled() : false;
       if (!isConfigured) {
@@ -36084,76 +36822,121 @@ function renderDealChat(rfpId) {
           ? 'Nota: completa anche il KYC su Stripe Connect prima del rilascio Escrow per abilitare i bonifici (payouts_enabled).'
           : 'Note: complete Stripe Connect KYC verification before Escrow release to enable payouts.', 'info');
       }
+
       const title = (document.getElementById('portfolioTitle')?.value || '').trim();
       const desc = (document.getElementById('portfolioDesc')?.value || '').trim();
-      const category = document.getElementById('portfolioCategory')?.value || 'mechanics';
-      const material = document.getElementById('portfolioMaterial')?.value || 'PETG Tecnico';
-      const color = document.getElementById('portfolioColor')?.value || 'Nero Cyber';
+      const category = (document.getElementById('portfolioCategory')?.value || '').trim();
+      const material = (document.getElementById('portfolioMaterial')?.value || '').trim();
+      const color = (document.getElementById('portfolioColor')?.value || '').trim();
       let colorHex = document.getElementById('portfolioColorHexDisplay')?.innerText?.trim();
       if (!colorHex || !colorHex.startsWith('#')) {
         colorHex = resolveColorNameToHex(color);
       }
       const dimensions = (document.getElementById('portfolioDimensions')?.value || '').trim();
-      const quantity = (document.getElementById('portfolioQuantity')?.value || '1 pezzo (Opera Unica)').trim();
-      const infill = (document.getElementById('portfolioInfill')?.value || '50% Meccanico Strutturale').trim();
+      const quantity = (document.getElementById('portfolioQuantity')?.value || '').trim();
+      const infill = (document.getElementById('portfolioInfill')?.value || '').trim();
       const rawPriceVal = String(document.getElementById('portfolioPrice')?.value || '').replace(/[^0-9,.]/g, '').replace(',', '.');
       const baseMakerPrice = parseFloat(rawPriceVal) || 0;
-      if (baseMakerPrice <= 0) {
-        showToast('Inserisci il compenso netto desiderato per l\'opera.', 'warning');
-        return;
-      }
 
       // Stripe Escrow: Calcola la tassa (1,5% + € 0,25) e pubblica l'opera in Vetrina con la tassa già calcolata!
       const stripeFee = Math.round((baseMakerPrice * 0.015 + 0.25) * 100) / 100;
       const finalPriceWithTax = parseFloat((baseMakerPrice + stripeFee).toFixed(2));
       const price = '€ ' + finalPriceWithTax.toFixed(2).replace('.', ',');
-      if (!title || !desc || !dimensions || !price) {
-        showToast('Compila tutti i campi obbligatori (titolo, descrizione, dimensioni, prezzo).', 'warning');
-        return;
-      }
 
-      const photoUrl = window._currentPortfolioPhotoDataUrl || null;
+      const photoUrl = window._currentPortfolioPhotoDataUrl || '';
       const workId = 'WORK-' + Math.floor(1000 + Math.random() * 9000);
       const creatorName = AppState.user?.name || 'Maker Certificato';
       const creatorEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
-      const creatorUid = (AppState.user && (AppState.user.userId || AppState.user.id)) || (creatorEmail ? ('usr_' + creatorEmail.replace(/[^a-zA-Z0-9]/g, '_')) : 'maker_hub');
 
-      const workObj = {
-        id: workId,
-        title: title,
-        description: desc,
-        category: category,
-        material: material,
-        color: color,
-        colorHex: colorHex,
-        dimensions: dimensions,
-        quantity: quantity,
-        infill: infill,
-        price: price,
-        baseMakerPrice: baseMakerPrice,
-        stripeFee: stripeFee,
-        photoUrl: photoUrl,
-        creatorId: creatorUid,
-        creatorName: creatorName,
-        creatorEmail: creatorEmail,
-        createdAt: new Date().toISOString()
-      };
+      const submitBtn = document.getElementById('btnPublishPortfolioSubmit');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-70', 'pointer-events-none');
+      }
 
-      if (!AppState.portfolioWorks) AppState.portfolioWorks = [];
-      AppState.portfolioWorks.unshift(workObj);
+      let savedWorkObj = null;
+      try {
+        const authCtx = (typeof getSupabaseAuthContext === 'function')
+          ? await getSupabaseAuthContext({ ensureFresh: true })
+          : {};
+        const creatorUid = (authCtx && authCtx.userId) || (AppState.user && (AppState.user.userId || AppState.user.id)) || '';
+        const workObj = {
+          id: workId,
+          title: title,
+          description: desc,
+          category: category,
+          material: material,
+          color: color,
+          colorHex: colorHex,
+          dimensions: dimensions,
+          quantity: quantity,
+          infill: infill,
+          price: price,
+          baseMakerPrice: baseMakerPrice,
+          stripeFee: stripeFee,
+          photoUrl: photoUrl,
+          creatorId: creatorUid,
+          creatorName: creatorName,
+          creatorEmail: creatorEmail,
+          createdAt: new Date().toISOString()
+        };
 
-      // Sincronizzazione Cloud Supabase (se attivo)
-      if (supabaseClient) {
-        try {
-          let resolvedAuthUid = (typeof isUuidString === 'function' && isUuidString(creatorUid)) ? creatorUid : null;
-          if (!resolvedAuthUid && typeof getSupabaseAuthContext === 'function') {
-            try {
-              const authCtx = await getSupabaseAuthContext();
-              if (authCtx && authCtx.uid && typeof isUuidString === 'function' && isUuidString(authCtx.uid)) {
-                resolvedAuthUid = authCtx.uid;
-              }
-            } catch (authErr) {}
+        let insertedViaApi = false;
+        let allowStaticFallback = false;
+
+        if (authCtx && authCtx.isAuthenticated && authCtx.accessToken) {
+          try {
+            const apiRes = await fetch('/api/requests', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + authCtx.accessToken
+              },
+              body: JSON.stringify({
+                kind: 'portfolio_work',
+                accessToken: authCtx.accessToken,
+                id: workId,
+                title,
+                description: desc,
+                category,
+                material,
+                color,
+                colorHex,
+                dimensions,
+                quantity,
+                infill,
+                baseMakerPrice,
+                price,
+                photoUrl,
+                creatorName,
+                createdAt: workObj.createdAt
+              })
+            });
+            const apiData = await apiRes.json().catch(() => ({}));
+            if (apiRes.ok && apiData && apiData.success) {
+              insertedViaApi = true;
+              savedWorkObj = apiData.work || workObj;
+            } else if (apiRes.status === 404 || apiRes.status === 405) {
+              allowStaticFallback = true;
+            } else {
+              if (apiData && apiData.fieldErrors) applyServerFieldErrors(apiData.fieldErrors);
+              showToast('❌ ' + ((apiData && apiData.error) || 'Compila prima tutti i campi obbligatori.'), 'error');
+              return;
+            }
+          } catch (netErr) {
+            if (netErr && netErr.name === 'TypeError') {
+              allowStaticFallback = true;
+            } else {
+              showToast('❌ ' + (netErr?.message || 'Errore pubblicazione opera.'), 'error');
+              return;
+            }
           }
+        } else {
+          allowStaticFallback = true;
+        }
+
+        if (!insertedViaApi && allowStaticFallback && supabaseClient) {
+          const resolvedAuthUid = (typeof isUuidString === 'function' && isUuidString(creatorUid)) ? creatorUid : null;
           const portfolioInsertPayload = {
             id: workId,
             request_id: workId,
@@ -36174,36 +36957,32 @@ function renderDealChat(rfpId) {
             portfolioInsertPayload.client_id = resolvedAuthUid;
             portfolioInsertPayload.maker_id = resolvedAuthUid;
           }
-          const insRes = await supabaseClient.from('broadcast_requests').insert(portfolioInsertPayload);
+          let insRes = await supabaseClient.from('broadcast_requests').insert(portfolioInsertPayload);
           if (insRes && insRes.error) {
             const fallbackPayload = Object.assign({}, portfolioInsertPayload);
             delete fallbackPayload.request_id;
-            const retryRes = await supabaseClient.from('broadcast_requests').insert(fallbackPayload);
-            if (retryRes && retryRes.error) {
-              await supabaseClient.from('broadcast_requests').insert({
-                id: workId,
-                title: 'PORTFOLIO_WORK: ' + title,
-                client_name: creatorName,
-                client_email: creatorEmail,
-                material: material,
-                color: color,
-                color_hex: colorHex,
-                dimensions: dimensions,
-                quantity: quantity,
-                infill: infill,
-                budget: price,
-                notes: JSON.stringify(workObj),
-                status: 'PORTFOLIO_WORK'
-              });
-            }
+            insRes = await supabaseClient.from('broadcast_requests').insert(fallbackPayload);
           }
-        } catch(err) {
-          console.warn('Salvataggio opera Supabase:', err);
+          if (insRes && insRes.error) {
+            showToast('❌ Impossibile pubblicare l\'opera su Supabase: ' + insRes.error.message, 'error');
+            return;
+          }
+          savedWorkObj = workObj;
+        } else if (!savedWorkObj) {
+          savedWorkObj = workObj;
+        }
+
+        if (!AppState.portfolioWorks) AppState.portfolioWorks = [];
+        AppState.portfolioWorks.unshift(savedWorkObj);
+
+        // TRASMISSIONE REALTIME A TUTTI I CLIENTI CONNESSI
+        broadcastRealtimeEvent('portfolio_work_created', savedWorkObj);
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-70', 'pointer-events-none');
         }
       }
-
-      // TRASMISSIONE REALTIME A TUTTI I CLIENTI CONNESSI
-      broadcastRealtimeEvent('portfolio_work_created', workObj);
 
       // Ripristino completo di tutti i parametri di scelta di default per il Creator
       const pTitle = document.getElementById('portfolioTitle');
@@ -36270,6 +37049,7 @@ function renderDealChat(rfpId) {
         CustomSelectEngine.refreshAll();
       }
 
+      if (typeof updateFormButtonsReadiness === 'function') updateFormButtonsReadiness();
       renderCreatorPortfolioView();
       renderExploreShowcase();
       showToast('✓ Lavoro pubblicato in Vetrina in tempo reale per tutti i clienti!', 'success');
@@ -36943,15 +37723,33 @@ function renderDealChat(rfpId) {
         specInfill.textContent = infText;
       }
 
-      // Pre-popola indirizzo se disponibile dall'utente
+      // Pre-popola indirizzo SOLO se realmente disponibile dal profilo utente (nessun valore finto)
+      const nameEl = document.getElementById('showcaseShipName');
+      if (nameEl && (!nameEl.value || nameEl.value.trim() === '')) {
+        nameEl.value = (AppState.user && AppState.user.name) || '';
+      }
+      const phoneEl = document.getElementById('showcaseShipPhone');
+      if (phoneEl && (!phoneEl.value || phoneEl.value.trim() === '')) {
+        phoneEl.value = (AppState.user && AppState.user.phone) || '';
+      }
       const streetEl = document.getElementById('showcaseShipStreet');
       if (streetEl && (!streetEl.value || streetEl.value.trim() === '')) {
         streetEl.value = (AppState.user && AppState.user.street) || '';
       }
       const cityEl = document.getElementById('showcaseShipCity');
       if (cityEl && (!cityEl.value || cityEl.value.trim() === '')) {
-        cityEl.value = (AppState.user && AppState.user.city) || 'Milano';
+        cityEl.value = (AppState.user && AppState.user.city) || '';
       }
+      const capEl = document.getElementById('showcaseShipCap');
+      if (capEl && (!capEl.value || capEl.value.trim() === '')) {
+        capEl.value = (AppState.user && AppState.user.cap) || '';
+      }
+      const provEl = document.getElementById('showcaseShipProv');
+      if (provEl && (!provEl.value || provEl.value.trim() === '')) {
+        provEl.value = (AppState.user && AppState.user.prov) || '';
+      }
+      ['showcaseShipName', 'showcaseShipPhone', 'showcaseShipStreet', 'showcaseShipCity', 'showcaseShipCap', 'showcaseShipProv'].forEach(clearFieldValidationError);
+      if (typeof updateFormButtonsReadiness === 'function') updateFormButtonsReadiness();
 
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
@@ -36967,26 +37765,32 @@ function renderDealChat(rfpId) {
         return;
       }
 
+      // Validazione rigorosa spedizione completa prima di inviare
+      const shipValid = validateFieldGroup([
+        { el: 'showcaseShipName', check: (el) => el.value.trim().length >= 2, toastMessage: getShippingRequiredBannerText() },
+        { el: 'showcaseShipPhone', check: (el) => isValidPhoneValue(el.value), toastMessage: getShippingRequiredBannerText() },
+        { el: 'showcaseShipStreet', check: (el) => el.value.trim().length >= 4, toastMessage: getShippingRequiredBannerText() },
+        { el: 'showcaseShipCity', check: (el) => el.value.trim().length >= 2, toastMessage: getShippingRequiredBannerText() },
+        { el: 'showcaseShipCap', check: (el) => isValidPostalCodeValue(el.value), toastMessage: getShippingRequiredBannerText() },
+        { el: 'showcaseShipProv', check: (el) => el.value.trim().length >= 2, toastMessage: getShippingRequiredBannerText() }
+      ], { toastFallback: getShippingRequiredBannerText() });
+      if (!shipValid) return;
+
       if (!AppState.user || !AppState.user.isLoggedIn) {
         showToast('Effettua l\'accesso per ordinare quest\'opera direttamente dal Maker.', 'warning');
         navigateTo('login-gate');
         return;
       }
 
+      const shipName = (document.getElementById('showcaseShipName')?.value || '').trim();
+      const shipPhone = (document.getElementById('showcaseShipPhone')?.value || '').trim();
       const street = (document.getElementById('showcaseShipStreet')?.value || '').trim();
-      const city = (document.getElementById('showcaseShipCity')?.value || '').trim() || 'Milano';
-      const cap = (document.getElementById('showcaseShipCap')?.value || '').trim() || '20121';
-      const prov = (document.getElementById('showcaseShipProv')?.value || '').trim() || 'MI';
+      const city = (document.getElementById('showcaseShipCity')?.value || '').trim();
+      const cap = (document.getElementById('showcaseShipCap')?.value || '').trim();
+      const prov = (document.getElementById('showcaseShipProv')?.value || '').trim().toUpperCase();
       const extraNotes = (document.getElementById('showcaseShipNotes')?.value || '').trim();
 
-      if (!street) {
-        showToast('Inserisci la via e numero civico per la consegna con corriere.', 'warning');
-        const stInput = document.getElementById('showcaseShipStreet');
-        if (stInput) stInput.focus();
-        return;
-      }
-
-      const shippingFull = `${street}, ${cap} ${city} (${prov})`;
+      const shippingFull = `${shipName} — ${street}, ${cap} ${city} (${prov}) · Tel. ${shipPhone}`;
 
       let numPrice = 0.00;
       if (work.price) {
@@ -37009,11 +37813,14 @@ function renderDealChat(rfpId) {
 
       const orderDraft = {
         title: work.title,
+        shippingName: shipName,
+        shippingPhone: shipPhone,
         shippingStreet: street,
         shippingCity: city,
         shippingCap: cap,
         shippingProv: prov,
         shippingFull: shippingFull,
+        legalAccepted: true,
         usage: 'Design & Prototipo Certificato',
         material: work.material || 'PETG Tecnico',
         color: work.color || 'Nero Cyber',
