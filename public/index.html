@@ -3732,8 +3732,7 @@
         height: 40px !important;
       }
       #sellerShippingEscrowPortal {
-        padding: 6px 10px !important;
-        space-y: 4px !important;
+        padding: 12px 14px !important;
       }
 
       /* 4. Chat 1-1 adattata con header, messaggi e input tutti visibili contemporaneamente */
@@ -7816,43 +7815,31 @@
             </div>
           </div>
 
-          <!-- Total Funds & Timer Dual Badges -->
+          <!-- Budget Badge -->
           <div class="flex items-center gap-2.5 sm:gap-4 flex-wrap shrink-0">
-            <!-- Box Fondi Bloccati -->
-            <div class="p-2 sm:p-3 sm:px-4 rounded-lg sm:rounded-xl bg-black/40 border border-white/15 text-left md:text-right shadow-inner">
-              <span class="text-[8.5px] sm:text-[9.5px] font-mono text-zinc-400 block uppercase font-bold" id="i18n-escrowFundsLabel">Fondi Bloccati in Escrow</span>
+            <div class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-black/40 border border-white/10 text-left md:text-right">
+              <span class="text-[9px] sm:text-[10px] font-mono text-zinc-400 block uppercase font-bold tracking-wider" id="i18n-escrowFundsLabel">BUDGET</span>
               <span class="text-xl sm:text-2xl md:text-3xl font-display font-black text-white tracking-tight tabular-nums" id="escrowOrderBudget">&euro; 0,00</span>
-            </div>
-
-            <!-- Box Protocollo Svincolo Fondi alla Consegna  -->
-            <div class="p-2 sm:p-3 sm:px-4 rounded-lg sm:rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-left md:text-right shadow-inner">
-              <div class="flex items-center gap-1.5 md:justify-end">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                <span class="text-[8.5px] sm:text-[9.5px] font-mono text-emerald-400 font-bold uppercase" id="i18n-escrowTimerLabel">Protocollo Svincolo Fondi</span>
-              </div>
-              <strong class="font-mono text-sm sm:text-base md:text-lg text-emerald-300 font-bold block tracking-wider" id="escrowCountdown">SVINCOLO ALLA CONSEGNA</strong>
-              <span class="text-[8px] sm:text-[9px] text-zinc-400 block" id="escrowCountdownSub">Svincolo automatico alla consegna certificata del corriere</span>
-              <span id="i18n-escrowZeroTol" class="hidden">GARANZIA TOLLERANZA ZERO</span>
             </div>
           </div>
         </div>
 
-        <!-- Banner Azione Rapida Richiesta Accettata: Checkout Stripe Escrow & Chat 1-1 collegati allo stesso request_id -->
-        <div id="escrowCheckoutActionBanner" class="hidden p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-500/15 via-[#12151C] to-cyan-500/10 border border-emerald-400/40 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Banner Azione Rapida Richiesta Accettata: Checkout & Chat 1-1 -->
+        <div id="escrowCheckoutActionBanner" class="hidden p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-[#101218] border border-emerald-500/30 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="space-y-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[10px] font-bold uppercase tracking-wider" id="escrowCheckoutBannerBadge">✓ RICHIESTA ACCETTATA DAL MAKER</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono text-[10px] font-bold uppercase tracking-wider" id="escrowCheckoutBannerBadge">✓ RICHIESTA ACCETTATA DAL MAKER</span>
               <span class="text-[10px] font-mono text-zinc-400" id="escrowCheckoutBannerReqId">#RFP</span>
             </div>
-            <h4 class="font-cyber font-bold text-white text-xs sm:text-sm" id="escrowCheckoutBannerTitle">Completa il Checkout Stripe Escrow per avviare la produzione</h4>
+            <h4 class="font-cyber font-bold text-white text-xs sm:text-sm" id="escrowCheckoutBannerTitle">Completa il Checkout per avviare la produzione</h4>
             <p class="text-[11px] text-zinc-300 font-sans leading-relaxed" id="escrowCheckoutBannerDesc">
-              Accorda eventuali dettagli nella Chat 1-1 qui sotto oppure procedi al deposito su Stripe Escrow collegato a questa commessa.
+              Apri la Chat 1-1 qui sopra per accordarti oppure procedi al Checkout.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button type="button" id="btnEscrowCheckoutNow" onclick="openCheckoutForRequest(AppState.activeEscrowOrder?.id || AppState.activeDealRfpId)" class="btn-kowalski-primary px-4 py-2.5 rounded-xl font-cyber font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg transition active:scale-95 cursor-pointer">
               <i data-lucide="credit-card" class="w-4 h-4 text-black shrink-0"></i>
-              <span id="btnEscrowCheckoutNowText">CHECKOUT STRIPE ESCROW</span>
+              <span id="btnEscrowCheckoutNowText">CHECKOUT CONCORDATO</span>
             </button>
           </div>
         </div>
@@ -7908,29 +7895,6 @@
 
         <!-- Mini Riquadro Dedicato Risoluzione / Svincolo Fondi Escrow (Visibile a Creator e Cliente a Fase 4) -->
         <div id="escrowResolutionBanner" class="hidden p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#12131C] via-[#0E0F16] to-[#08090C] border border-white/20 shadow-[0_0_25px_rgba(255,255,255,0.06)] space-y-2 sm:space-y-2.5 relative overflow-hidden backdrop-blur-md text-left"></div>
-
-        <!-- Chat 1-a-1 Diretta Integrata nella Escrow Room (Cliente <-> Maker sullo stesso request_id) -->
-        <div id="escrowInlineChatCard" class="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-[#0D0E13] border border-white/15 shadow-xl space-y-2.5">
-          <div class="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <i data-lucide="message-square" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-              <span class="font-cyber font-bold text-xs uppercase tracking-wider text-white truncate" id="escrowInlineChatHeading">CHAT UNO-A-UNO · CLIENTE &amp; MAKER</span>
-              <span class="text-[10px] font-mono text-zinc-400 shrink-0" id="escrowInlineChatReqBadge">#RFP</span>
-            </div>
-            <button type="button" onclick="openDealChatFromEscrow()" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-[10px] font-mono text-zinc-200 hover:text-white transition shrink-0 cursor-pointer" id="btnExpandDealChatFromEscrow">
-              Apri Schermo Intero →
-            </button>
-          </div>
-          <div id="escrowInlineChatMessages" class="max-h-56 overflow-y-auto space-y-2 p-2.5 rounded-xl bg-black/40 border border-white/10 custom-scrollbar text-xs font-sans">
-            <p class="text-[11px] font-mono text-zinc-500 text-center py-4">Caricamento conversazione 1-a-1...</p>
-          </div>
-          <form onsubmit="handleSendEscrowInlineChatMessage(event)" class="flex items-center gap-2">
-            <input type="text" id="escrowInlineChatInput" placeholder="Scrivi un messaggio al Maker / Cliente su questo ordine..." class="flex-1 bg-[#14151C] border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white font-sans focus:border-emerald-400 focus:outline-none transition" autocomplete="off" />
-            <button type="submit" id="btnSendEscrowInlineChat" class="btn-kowalski-primary px-4 py-2 rounded-xl font-cyber font-bold text-[11px] uppercase tracking-wider shrink-0 cursor-pointer">
-              INVIA
-            </button>
-          </form>
-        </div>
 
         <!-- 2-Column Split: Collaudo 3 Foto (Left) vs Spedizione e Tracciamento (Right) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start w-full min-w-0">
@@ -8019,100 +7983,48 @@
           <!-- COLONNA DESTRA: LOGISTICA SPEDIZIONE & ETICHETTA PACKLINK (6 Colonne - Rimodellata & Semplificata) -->
           <div class="lg:col-span-6 w-full min-w-0 space-y-3 sm:space-y-4" id="escrowRightColumn">
             
-            <div id="sellerShippingEscrowPortal" class="p-4 sm:p-5 rounded-2xl bg-[#0D0E13] border border-white/15 space-y-4 shadow-xl packlink-card">
-              
-              <!-- Header Logistica Snello -->
-              <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-9 h-9 rounded-xl bg-white text-black flex items-center justify-center font-bold text-xs shadow-md shrink-0">
-                    <i data-lucide="package-check" class="w-4 h-4"></i>
-                  </div>
-                  <div>
-                    <span class="text-[10px] font-mono font-bold bg-white/10 text-white px-2 py-0.5 rounded border border-white/20 uppercase" id="packSellerLogisticsBadge">SPEDIZIONE TRACCIATA</span>
-                    <h4 class="font-cyber font-bold text-white text-sm tracking-wide mt-0.5" id="packPortalHeading">LOGISTICA &amp; CONSEGNA</h4>
-                  </div>
-                </div>
+            <div id="sellerShippingEscrowPortal" class="p-4 sm:p-5 rounded-2xl bg-[#0D0E13] border border-white/10 space-y-3.5 packlink-card">
+
+              <!-- Header Minimale -->
+              <div class="flex items-center justify-between">
+                <h4 class="font-cyber font-bold text-white text-xs sm:text-sm uppercase tracking-wider" id="packPortalHeading">GESTIONE SPEDIZIONE &amp; SBLOCCO ESCROW AUTOMATICO</h4>
+                <span class="hidden" id="packSellerLogisticsBadge"></span>
               </div>
 
-              <!-- Indirizzo Mittente Officina Maker Salvato & Modificabile -->
-              <div id="creatorSavedAddressBox" class="p-3 sm:p-3.5 rounded-xl bg-[#14151C] border border-white/10 space-y-1.5 text-xs font-mono">
-                <div class="flex items-center justify-between border-b border-white/[0.06] pb-1.5">
-                  <div class="flex items-center gap-1.5 text-emerald-400 font-bold text-[10.5px]">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
-                    <span id="labelCreatorSavedAddrTitle">INDIRIZZO OFFICINA MITTENTE:</span>
-                  </div>
-                  <button type="button" onclick="openCreatorAddressModal(true)" class="text-[10px] text-zinc-400 hover:text-white flex items-center gap-1 underline cursor-pointer">
-                    <i data-lucide="edit-2" class="w-3 h-3"></i>
-                    <span>Modifica Indirizzo</span>
+              <!-- Indirizzo Mittente -->
+              <div id="creatorSavedAddressBox" class="border-t border-white/[0.07] pt-3 space-y-1 text-xs font-sans">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10.5px] font-mono uppercase tracking-wider text-zinc-400" id="labelCreatorSavedAddrTitle">Indirizzo mittente</span>
+                  <button type="button" onclick="openCreatorAddressModal(true)" class="text-[11px] font-mono text-zinc-400 hover:text-white underline cursor-pointer transition">
+                    Modifica indirizzo
                   </button>
                 </div>
-                <div id="creatorSavedAddressDisplay" class="text-zinc-200 text-[11px] leading-snug pt-0.5">
+                <div id="creatorSavedAddressDisplay" class="text-zinc-200 text-xs leading-snug">
                   <!-- Popolato automaticamente in JS -->
                 </div>
               </div>
 
-              <!-- Riga Essenziale: Corriere & Tracking Cliccabile -->
-              <div class="p-3 sm:p-3.5 rounded-xl bg-[#14151C] border border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 text-xs font-mono">
-                <div class="flex items-center justify-between sm:justify-start gap-2">
-                  <div class="flex items-center gap-2">
-                    <i data-lucide="truck" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-                    <span class="text-zinc-400 text-[10.5px]" id="i18n-escrowCarrierLabel">CORRIERE:</span>
-                  </div>
-                  <span id="liveCarrierBadge" class="font-bold text-white px-2.5 py-0.5 rounded bg-white/10 border border-white/15">UPS STANDARD</span>
+              <!-- Corriere & Tracking su una riga compatta -->
+              <div class="border-t border-white/[0.07] pt-3 flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-zinc-500 text-[11px]" id="i18n-escrowCarrierLabel">Corriere:</span>
+                  <span id="liveCarrierBadge" class="font-semibold text-white">UPS STANDARD</span>
                 </div>
-                <div class="flex items-center justify-between sm:justify-start gap-2 min-w-0 pt-1.5 sm:pt-0 border-t border-white/[0.06] sm:border-t-0">
-                  <span class="text-zinc-400 text-[10.5px] shrink-0" id="i18n-escrowTrackingLabel">TRACKING:</span>
-                  <strong id="liveTrackingNumDisplay" class="text-emerald-400 font-bold tracking-wider cursor-pointer hover:underline truncate" onclick="trackShipmentClient()">IN ATTESA DI RITIRO</strong>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-zinc-500 text-[11px] shrink-0" id="i18n-escrowTrackingLabel">Tracking:</span>
+                  <strong id="liveTrackingNumDisplay" class="text-zinc-200 font-semibold tracking-wider cursor-pointer hover:underline truncate" onclick="trackShipmentClient()">IN ATTESA DI RITIRO</strong>
                 </div>
               </div>
 
-              <!-- GUIDA VISIVA SPEDIZIONE CREATOR: 3 STEP SEMPLICI -->
-              <div class="p-3 sm:p-3.5 rounded-xl bg-[#090A0E] border border-emerald-500/30 space-y-2.5">
-                <div class="flex items-center justify-between border-b border-white/[0.08] pb-1.5">
-                  <div class="flex items-center gap-2">
-                    <span class="text-[11px] font-cyber font-bold text-white uppercase tracking-wider">COME SPEDIRE IL PACCO IN 3 PASSI</span>
-                  </div>
-                  <span class="text-[9px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold uppercase">ZERO COSTI ANTICIPATI</span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-sans">
-                  <div class="p-2 rounded-lg bg-white/[0.03] border border-white/10 space-y-1">
-                    <div class="flex items-center gap-1.5 text-emerald-400 font-mono text-[10.5px] font-bold">
-                      <span>1.</span>
-                      <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                      <span>STAMPA ETICHETTA</span>
-                    </div>
-                    <p class="text-[9.5px] text-zinc-300 leading-snug">
-                      Scarica il PDF prepagato qui sotto e incollalo sulla scatola chiusa.
-                    </p>
-                  </div>
-
-                  <div class="p-2 rounded-lg bg-white/[0.03] border border-white/10 space-y-1">
-                    <div class="flex items-center gap-1.5 text-cyan-400 font-mono text-[10.5px] font-bold">
-                      <span>2.</span>
-                      <i data-lucide="package" class="w-3.5 h-3.5"></i>
-                      <span>DEPOSITA AL LOCKER</span>
-                    </div>
-                    <p class="text-[9.5px] text-zinc-300 leading-snug">
-                      Nessuna attesa a casa: lascia la scatola al Locker o punto di ritiro più vicino a te.
-                    </p>
-                  </div>
-
-                  <div class="p-2 rounded-lg bg-white/[0.03] border border-white/10 space-y-1">
-                    <div class="flex items-center gap-1.5 text-emerald-400 font-mono text-[10.5px] font-bold">
-                      <span>3.</span>
-                      <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
-                      <span>INCASSA IL BONIFICO</span>
-                    </div>
-                    <p class="text-[9.5px] text-zinc-300 leading-snug">
-                      Alla consegna al cliente, i fondi Escrow vengono bonificati automaticamente sul tuo IBAN.
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <!-- 3 Passaggi Sintetici in Testo Pulito -->
+              <ol class="border-t border-white/[0.07] pt-3 space-y-1.5 text-xs text-zinc-300 font-sans" id="escrowShippingStepsList">
+                <li><span class="font-mono text-zinc-500 mr-1.5">1.</span>Stampa etichetta PDF</li>
+                <li><span class="font-mono text-zinc-500 mr-1.5">2.</span>Deposita al Locker/punto di ritiro</li>
+                <li><span class="font-mono text-zinc-500 mr-1.5">3.</span>Sblocco automatico fondi alla consegna</li>
+              </ol>
 
               <!-- Azione Creator: Scarica Etichetta di Spedizione (PDF) & Conferma Spedizione -->
-              <div id="sellerShippingActionCard" class="hidden space-y-2">
+              <div id="sellerShippingActionCard" class="hidden border-t border-white/[0.07] pt-3 space-y-2">
                 <button type="button" onclick="downloadPacklinkPdfLabel()" id="btnDownloadPacklinkPdf" class="btn-kowalski-primary w-full py-3 px-4 rounded-xl font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 shadow-xl active:scale-95 transition">
                   <i data-lucide="file-text" class="w-4 h-4"></i>
                   <span id="labelDownloadPacklinkPdf">SCARICA ETICHETTA DI SPEDIZIONE (PDF)</span>
@@ -8123,11 +8035,11 @@
                 </button>
               </div>
 
-              <!-- Azione Cliente: Apri Contestazione Escrow -->
-              <div id="clientShippingInfoCard" class="hidden" style="display: none !important;">
-                <button type="button" onclick="openDisputeModal()" id="btnEscrowDispute" class="btn-kowalski-secondary w-full py-3 px-4 rounded-xl text-zinc-200 hover:text-white font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 active:scale-95 transition border border-white/15 hover:border-amber-400/60 shadow-lg">
-                  <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-amber-400"></i>
-                  <span id="i18n-escrowDispute">Segnala Non Conformità / Contestazione</span>
+              <!-- Azione Cliente Discreta: Contestazione Escrow -->
+              <div id="clientShippingInfoCard" class="hidden border-t border-white/[0.07] pt-3" style="display: none !important;">
+                <button type="button" onclick="openDisputeModal()" id="btnEscrowDispute" class="w-full py-2 px-3 rounded-lg bg-transparent hover:bg-white/[0.04] text-zinc-400 hover:text-zinc-200 font-mono text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition border border-white/10 hover:border-white/25 cursor-pointer">
+                  <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0 text-zinc-500"></i>
+                  <span id="i18n-escrowDispute">NON CONFORME / CONTESTAZIONE</span>
                 </button>
               </div>
 
@@ -12438,10 +12350,7 @@
               }
               updateChatNotificationBadges();
             } else {
-              if (AppState.currentView === 'order-room' && AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === payload.rfpId && typeof renderEscrowInlineChatMessages === 'function') {
-                renderEscrowInlineChatMessages(rfp);
-              }
-              // Notifica e incremento badge sulla nuvoletta per il ricevente
+              // Notifica e incremento badge sulla nuvoletta / pulsante chat per il ricevente
               if (!AppState.unreadDealMessages) AppState.unreadDealMessages = {};
               AppState.unreadDealMessages[payload.rfpId] = (AppState.unreadDealMessages[payload.rfpId] || 0) + 1;
               updateChatNotificationBadges();
@@ -13122,9 +13031,6 @@
           if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId === targetRfp.id) {
             renderDealChatMessages(targetRfp);
           } else {
-            if (AppState.currentView === 'order-room' && AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === targetRfp.id && typeof renderEscrowInlineChatMessages === 'function') {
-              renderEscrowInlineChatMessages(targetRfp);
-            }
             if (isNew) {
               const myIdLow = String(AppState.user.id || AppState.user.userId || '').toLowerCase().trim();
               if (normalizedMsg.senderUserId !== myIdLow) {
@@ -13277,11 +13183,8 @@
             await loadRequestsFromSupabase({ includeCatalog: false });
           }
           if (curV === 'order-room' && AppState.activeEscrowOrder && AppState.activeEscrowOrder.id && typeof loadDealChatMessages === 'function') {
-            const msgs = await loadDealChatMessages(AppState.activeEscrowOrder.id);
-            const rfp = (AppState.broadcastRequests || []).find(r => r && r.id === AppState.activeEscrowOrder.id);
-            if (rfp && msgs && typeof renderEscrowInlineChatMessages === 'function') {
-              renderEscrowInlineChatMessages(rfp);
-            }
+            await loadDealChatMessages(AppState.activeEscrowOrder.id);
+            if (typeof updateChatNotificationBadges === 'function') updateChatNotificationBadges();
           }
         } catch (e) {}
       }, desiredCadenceMs);
@@ -15772,11 +15675,11 @@
         escrowEmptyDesc: 'La Escrow Room si attiva appena un Maker accetta la tua richiesta: puoi usare la Chat 1-1, completare il Checkout su Stripe e monitorare verifica foto e spedizione fino allo Step 4.',
         escrowEmptyCta: 'Invia una Richiesta',
         escrowCreatorEmptyCta: 'Vedi Richieste Disponibili',
-        escrowFundsLabel: 'Fondi Bloccati in Escrow',
+        escrowFundsLabel: 'BUDGET',
         escrowTimerLabel: 'Protocollo Svincolo Fondi',
         escrowZeroTol: 'CUSTODIA STRIPE ESCROW ATTIVA',
         escrowApprove: 'APPROVA PEZZO & SVINCOLA',
-        escrowDispute: 'Non Conforme / Contestazione',
+        escrowDispute: 'NON CONFORME / CONTESTAZIONE',
         escrowExplain: 'In caso di difetti o difformità documentate prima dello svincolo allo Step 4, puoi aprire una contestazione in Escrow per bloccare il trasferimento al Maker e avviare la mediazione.',
         // Login Gate Dedicated Page & Stripe
         gateSecurityBadge: 'Security Gate · Accesso P2P',
@@ -16631,11 +16534,11 @@
         escrowEmptyDesc: 'The Escrow Room opens once a Maker accepts your request: use 1-on-1 Chat, complete Stripe Checkout, and track photo review and delivery through Step 4.',
         escrowEmptyCta: 'Submit a Request',
         escrowCreatorEmptyCta: 'View Available Requests',
-        escrowFundsLabel: 'Funds Held in Escrow',
+        escrowFundsLabel: 'BUDGET',
         escrowTimerLabel: 'Funds Release Protocol',
         escrowZeroTol: 'STRIPE ESCROW CUSTODY ACTIVE',
         escrowApprove: 'APPROVE PART & RELEASE',
-        escrowDispute: 'Non-Compliant / Open Dispute',
+        escrowDispute: 'NON-COMPLIANT / DISPUTE',
         escrowExplain: 'In case of documented defects before Step 4 release, open an Escrow dispute to pause payout to the Maker and initiate mediation.',
         // Login Gate Dedicated Page & Stripe
         gateSecurityBadge: 'Security Gate · Secure Protocol Access',
@@ -17489,11 +17392,11 @@
         escrowEmptyDesc: 'La Sala Escrow se abre en cuanto un Maker acepta tu solicitud: usa el Chat 1-a-1, completa el Checkout en Stripe y sigue revisión y envío hasta el Paso 4.',
         escrowEmptyCta: 'Enviar una Solicitud',
         escrowCreatorEmptyCta: 'Ver Solicitudes Disponibles',
-        escrowFundsLabel: 'Fondos Retenidos en Escrow',
+        escrowFundsLabel: 'PRESUPUESTO',
         escrowTimerLabel: 'Protocolo de Liberación de Fondos',
         escrowZeroTol: 'CUSTODIA STRIPE ESCROW ACTIVA',
         escrowApprove: 'APROBAR PIEZA & LIBERAR',
-        escrowDispute: 'No Conforme / Abrir Disputa',
+        escrowDispute: 'NO CONFORME / DISPUTA',
         escrowExplain: 'En caso de defectos documentados antes de la liberación en el Paso 4, abre una disputa en Escrow para pausar el pago al Maker e iniciar la mediación.',
         gateSecurityBadge: 'Security Gate · Acceso Seguro',
         gateTitle: 'Iniciar Sesión en PrintForge',
@@ -19344,10 +19247,26 @@ END-ISO-10303-21;`;
         }
       });
 
-      // Update Escrow Countdown status
-      const cdEl = document.getElementById('escrowCountdown');
-      if (cdEl && !cdEl.innerText.includes('COMPLIANT') && !cdEl.innerText.includes('CONFORME') && !cdEl.innerText.includes('DISPUTE') && !cdEl.innerText.includes('CONTESTAZIONE')) {
-        cdEl.innerText = isEn ? 'STEP 4 RELEASE' : isEs ? 'LIBERACIÓN PASO 4' : 'SVINCOLO STEP 4';
+      const stepsListEl = document.getElementById('escrowShippingStepsList');
+      if (stepsListEl) {
+        const items = stepsListEl.querySelectorAll('li');
+        const stepTexts = isEn
+          ? ['Print PDF label', 'Drop off at Locker/pickup point', 'Automatic fund release on delivery']
+          : isEs
+          ? ['Imprime etiqueta PDF', 'Deposita en Locker/punto de recogida', 'Liberación automática al entregar']
+          : ['Stampa etichetta PDF', 'Deposita al Locker/punto di ritiro', 'Sblocco automatico fondi alla consegna'];
+        items.forEach((li, idx) => {
+          if (stepTexts[idx]) {
+            li.innerHTML = `<span class="font-mono text-zinc-500 mr-1.5">${idx + 1}.</span>${stepTexts[idx]}`;
+          }
+        });
+      }
+      const senderTitleEl = document.getElementById('labelCreatorSavedAddrTitle');
+      if (senderTitleEl) {
+        senderTitleEl.innerText = isEn ? 'Sender address' : isEs ? 'Dirección remitente' : 'Indirizzo mittente';
+      }
+      if (AppState.activeEscrowOrder && typeof updateEscrowRoom === 'function') {
+        updateEscrowRoom();
       }
 
       // Update Studio CAD Grid label & button tooltips
@@ -35835,6 +35754,12 @@ function renderDealChat(rfpId) {
         if (makerEl) makerEl.innerText = `Maker: ${order.maker || (isEn ? 'Verified Maker' : isEs ? 'Maker Verificado' : 'Maker Certificato')}`;
         const clientDisp = document.getElementById('escrowClientNameDisplay');
         if (clientDisp) clientDisp.innerText = order.clientName || (AppState.user && AppState.user.name) || 'Cliente Verificato';
+        const fundsLabelEl = document.getElementById('i18n-escrowFundsLabel');
+        if (fundsLabelEl) {
+          fundsLabelEl.innerText = isOrderPaidEscrow
+            ? (isEn ? 'FUNDS HELD IN ESCROW' : isEs ? 'FONDOS EN ESCROW' : 'FONDI BLOCCATI IN ESCROW')
+            : (isEn ? 'BUDGET' : isEs ? 'PRESUPUESTO' : 'BUDGET');
+        }
         if (budgetEl) {
           if (order.isDelivered || AppState.isDelivered || order.budget === '€ 0,00' || order.budget === 0) {
             budgetEl.innerText = '€ 0,00';
@@ -35864,30 +35789,35 @@ function renderDealChat(rfpId) {
             const bDesc = document.getElementById('escrowCheckoutBannerDesc');
             const bBtn = document.getElementById('btnEscrowCheckoutNow');
             const bBtnTxt = document.getElementById('btnEscrowCheckoutNowText');
-            const amtLabel = formatEuroClean(order.budget || '€ 0,00');
             if (reqIdSpan) reqIdSpan.innerText = '#' + order.id;
             if (bBadge) {
               bBadge.innerText = isEn ? '✓ ACCEPTED BY MAKER' : isEs ? '✓ ACEPTADA POR MAKER' : '✓ RICHIESTA ACCETTATA DAL MAKER';
             }
             if (isCreatorRoleBanner) {
-              if (bTitle) bTitle.innerText = isEn ? 'Awaiting Client Checkout on Stripe Escrow' : `In attesa Checkout Cliente (${amtLabel})`;
+              if (bTitle) bTitle.innerText = isEn ? 'Awaiting Client Checkout' : isEs ? 'Esperando Checkout del Cliente' : 'In attesa Checkout del Cliente';
               if (bDesc) bDesc.innerText = isEn
-                ? 'Coordinate production specs in the 1-on-1 Chat below while the Client completes Stripe Escrow Checkout.'
-                : 'Puoi accordare dettagli o variazioni nella Chat 1-1 qui sotto mentre il Cliente completa il pagamento Stripe Escrow.';
+                ? 'Open the 1-on-1 Chat above to agree on details while the Client completes Checkout.'
+                : isEs
+                ? 'Abre el Chat 1-a-1 arriba para acordar detalles mientras el Cliente completa el Checkout.'
+                : 'Apri la Chat 1-1 qui sopra per accordarti oppure attendi il Checkout del Cliente.';
               if (bBtn) bBtn.classList.add('hidden');
             } else {
               if (bTitle) bTitle.innerText = isEn
-                ? `Complete Stripe Escrow Checkout (${amtLabel}) to start production`
-                : `Completa il Checkout Stripe Escrow (${amtLabel}) per avviare la produzione`;
+                ? 'Complete Checkout to start production'
+                : isEs
+                ? 'Completa el Checkout para iniciar la producción'
+                : 'Completa il Checkout per avviare la produzione';
               if (bDesc) bDesc.innerText = isEn
-                ? 'Your Maker has accepted this request. Chat below to agree details or proceed to secure Stripe Escrow Checkout.'
-                : 'Il Maker ha preso in carico la tua richiesta. Usa la Chat 1-1 qui sotto oppure procedi subito al Checkout Stripe Escrow.';
+                ? 'Open the 1-on-1 Chat above to agree on details or proceed to Checkout.'
+                : isEs
+                ? 'Abre el Chat 1-a-1 arriba para acordar detalles o procede al Checkout.'
+                : 'Apri la Chat 1-1 qui sopra per accordarti oppure procedi al Checkout.';
               if (bBtn) {
                 bBtn.classList.remove('hidden');
                 bBtn.onclick = function() { openCheckoutForRequest(order.id); };
               }
               if (bBtnTxt) {
-                bBtnTxt.innerText = isEn ? `CHECKOUT STRIPE ESCROW (${amtLabel})` : `CHECKOUT STRIPE ESCROW (${amtLabel})`;
+                bBtnTxt.innerText = isEn ? 'AGREED CHECKOUT' : isEs ? 'CHECKOUT ACORDADO' : 'CHECKOUT CONCORDATO';
               }
             }
           } else {
@@ -35895,17 +35825,12 @@ function renderDealChat(rfpId) {
           }
         }
 
-        // Render inline 1-on-1 Chat for this exact request_id inside Escrow Room
+        // Precarica messaggi Chat 1-1 in background per badge unread e apertura rapida dal pulsante in alto
         const matchedRfpForChat = (AppState.broadcastRequests || []).find(r => r && r.id === order.id);
-        if (typeof renderEscrowInlineChatMessages === 'function') {
-          renderEscrowInlineChatMessages(matchedRfpForChat || order);
-        }
         if (matchedRfpForChat && typeof loadDealChatMessages === 'function' && window.__pfLastEscrowChatSyncId !== order.id) {
           window.__pfLastEscrowChatSyncId = order.id;
           loadDealChatMessages(order.id).then(() => {
-            if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === order.id && typeof renderEscrowInlineChatMessages === 'function') {
-              renderEscrowInlineChatMessages(matchedRfpForChat);
-            }
+            if (typeof updateChatNotificationBadges === 'function') updateChatNotificationBadges();
           }).catch(() => {});
         }
 
@@ -35923,91 +35848,6 @@ function renderDealChat(rfpId) {
         lucide.createIcons();
       }
     }
-
-    function renderEscrowInlineChatMessages(rfp) {
-      const container = document.getElementById('escrowInlineChatMessages');
-      const badgeEl = document.getElementById('escrowInlineChatReqBadge');
-      const rfpId = (rfp && rfp.id) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId;
-      if (badgeEl && rfpId) badgeEl.innerText = '#' + rfpId;
-      if (!container) return;
-
-      const msgs = (rfp && Array.isArray(rfp.messages) ? rfp.messages : []).filter(m => !m.requestId || m.requestId === rfpId);
-      if (msgs.length === 0) {
-        container.innerHTML = `<p class="text-[11px] font-mono text-zinc-500 text-center py-4">${currentLang === 'en' ? '1-on-1 Chat ready for #' + escapeHtml(rfpId || '') + '. Send the first message below.' : 'Chat 1-a-1 attiva per #' + escapeHtml(rfpId || '') + '. Scrivi qui sotto per coordinarti con la controparte.'}</p>`;
-        return;
-      }
-
-      const myRole = (AppState.user && AppState.user.role) || 'client';
-      container.innerHTML = msgs.map(m => {
-        if (m.senderRole === 'system') {
-          return `<div class="text-center my-1.5"><span class="inline-block px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[10px] font-mono text-zinc-400">${escapeHtml(m.text)}</span></div>`;
-        }
-        const isMe = m.senderRole === myRole;
-        return `
-          <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[85%] rounded-xl px-3 py-2 border ${isMe ? 'bg-emerald-500/15 border-emerald-500/30 text-white' : 'bg-[#161720] border-white/10 text-zinc-200'} space-y-0.5">
-              <div class="flex items-center justify-between gap-2 text-[9.5px] font-mono text-zinc-400">
-                <strong class="${isMe ? 'text-emerald-300' : 'text-cyan-300'}">${escapeHtml(m.senderName || m.senderRole || 'Utente')}</strong>
-                <span>${escapeHtml(m.time || '')}</span>
-              </div>
-              ${m.text ? `<p class="text-xs leading-relaxed whitespace-pre-wrap">${escapeHtml(m.text)}</p>` : ''}
-            </div>
-          </div>
-        `;
-      }).join('');
-      container.scrollTop = container.scrollHeight;
-    }
-    window.renderEscrowInlineChatMessages = renderEscrowInlineChatMessages;
-
-    async function handleSendEscrowInlineChatMessage(event) {
-      if (event) event.preventDefault();
-      if (!AppState.user || !AppState.user.isLoggedIn) {
-        showToast('Accedi per inviare messaggi in Chat 1-1.', 'warning');
-        return;
-      }
-      const input = document.getElementById('escrowInlineChatInput');
-      const text = input ? input.value.trim() : '';
-      if (!text) return;
-
-      const rfpId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId;
-      const rfp = (AppState.broadcastRequests || []).find(x => x && x.id === rfpId);
-      if (!rfp || (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(rfp))) {
-        showToast('Nessuna commessa autorizzata attiva per questa chat.', 'warning');
-        return;
-      }
-
-      const currentRole = AppState.user.role || 'client';
-      const senderName = AppState.user.name || (currentRole === 'creator' ? 'Maker PrintForge' : 'Cliente');
-      const msgObj = {
-        id: 'msg-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-        requestId: rfp.id,
-        senderRole: currentRole,
-        senderName,
-        senderEmail: (AppState.user.email || '').toLowerCase().trim(),
-        senderUserId: ((AppState.user.userId || AppState.user.id) || '').toLowerCase().trim(),
-        createdAt: new Date().toISOString(),
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        text
-      };
-
-      if (!Array.isArray(rfp.messages)) rfp.messages = [];
-      rfp.messages.push(msgObj);
-      if (input) input.value = '';
-      renderEscrowInlineChatMessages(rfp);
-      if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId === rfp.id && typeof renderDealChatMessages === 'function') {
-        renderDealChatMessages(rfp);
-      }
-
-      if (typeof persistDealChatMessage === 'function') persistDealChatMessage(rfp, msgObj);
-      if (typeof updateRequestInSupabase === 'function' && typeof buildNotesPayload === 'function') {
-        updateRequestInSupabase(rfp.id, { notes: buildNotesPayload(rfp) });
-      }
-      if (typeof broadcastRealtimeEvent === 'function') {
-        broadcastRealtimeEvent('deal_chat_msg', { rfpId: rfp.id, requestId: rfp.id, message: msgObj });
-      }
-      notifyCounterpartyChatEmail(rfp, currentRole, senderName, text);
-    }
-    window.handleSendEscrowInlineChatMessage = handleSendEscrowInlineChatMessage;
 
     function approveAndLoadInCad(requestId) {
       const isEn = currentLang === 'en';
