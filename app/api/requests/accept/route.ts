@@ -10,6 +10,7 @@ import {
   parseBroadcastNotes,
   serializeMergedBroadcastNotes,
 } from '@/lib/stripe/escrowState';
+import { sendOrderLifecycleEmails } from '@/lib/email/notifications';
 import { cleanText } from '@/lib/validation/orderValidation';
 
 export async function POST(req: NextRequest) {
@@ -221,6 +222,28 @@ export async function POST(req: NextRequest) {
       finalRow = Array.isArray(fallbackRes.data) ? fallbackRes.data[0] : null;
     }
 
+    const acceptedRow = finalRow || { ...existingRow, ...updatePayload };
+    let emailDelivery: any = null;
+    try {
+      const outcomes = await sendOrderLifecycleEmails({
+        eventType: 'maker_accepted',
+        orderId: requestId,
+        requestRow: acceptedRow,
+        fallbackMakerEmail: makerEmail,
+        fallbackMakerName: makerName,
+        appOrigin: req.headers.get('origin') || undefined,
+        db,
+      });
+      emailDelivery = {
+        clientDelivered: Boolean(outcomes.clientOutcome?.realDelivered),
+        makerDelivered: Boolean(outcomes.makerOutcome?.realDelivered),
+        clientError: outcomes.clientOutcome?.error || null,
+        makerError: outcomes.makerOutcome?.error || null,
+      };
+    } catch (mailErr: any) {
+      console.error('[API /api/requests/accept] Non-blocking email error:', mailErr);
+    }
+
     return NextResponse.json({
       success: true,
       requestId,
@@ -228,7 +251,8 @@ export async function POST(req: NextRequest) {
       makerName,
       makerEmail,
       makerUserId: makerUid,
-      request: finalRow || { ...existingRow, ...updatePayload },
+      request: acceptedRow,
+      emailDelivery,
     });
   } catch (err: any) {
     console.error('[API /api/requests/accept] Errore:', err);

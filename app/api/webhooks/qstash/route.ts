@@ -11,6 +11,7 @@ export async function POST(req: NextRequest) {
       case 'ORDER_STATUS_CHANGED': {
         const email = generateOrderStatusEmail({
           clientName: data.clientName || 'Cliente',
+          clientEmail: data.clientEmail,
           orderId: data.orderId,
           newStatusTitle: data.newStatusTitle,
           statusDescription: data.statusDescription,
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
       case 'MAKER_INACTIVITY_ALERT': {
         const alertEmail = generateMakerInactivityAlertEmail({
           makerName: data.makerName || 'Maker',
+          makerEmail: data.makerEmail,
           orderId: data.orderId,
           hoursWaiting: data.hoursWaiting || 2,
           priceTotal: data.priceTotal || 35.0,

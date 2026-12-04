@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isValidRealEmail, sendViaResend, resolveAppOrigin } from '@/lib/email/notifications';
+import { isValidRealEmail, sendViaNodemailer, resolveAppOrigin } from '@/lib/email/notifications';
 import { authenticateSupabaseRequest } from '@/lib/supabase/serverAuth';
 import { cleanText } from '@/lib/validation/orderValidation';
 
@@ -99,12 +99,13 @@ export async function POST(req: NextRequest) {
       : null;
 
     const recipients = Array.from(new Set([senderEmail, ...(supportInbox ? [supportInbox] : [])]));
-    const emailOutcome = await sendViaResend({
+    const emailOutcome = await sendViaNodemailer({
       to: recipients,
       replyTo: senderEmail,
       subject: `[PrintForge ${ticketId}] ${subject}`,
       html: receiptHtml,
       text: `Ticket #${ticketId}\nCategoria: ${categoryLabels[category]}\nOggetto: ${subject}\n${orderId ? `Ordine: #${orderId}\n` : ''}Messaggio:\n${message}`,
+      eventType: 'support_ticket',
     });
 
     return NextResponse.json({
@@ -113,8 +114,8 @@ export async function POST(req: NextRequest) {
       category,
       emailDelivered: Boolean(emailOutcome.realDelivered),
       emailNote: emailOutcome.realDelivered
-        ? 'Ricevuta inviata via email.'
-        : 'Ticket registrato in piattaforma (consegna email soggetta a verifica mittente Resend).',
+        ? 'Ricevuta inviata via Gmail SMTP.'
+        : 'Ticket registrato in piattaforma (notifica email non inviata: verificare configurazione SMTP_USER e SMTP_PASS sul server).',
     });
   } catch (err: any) {
     console.error('[API /api/support] Error:', err?.message || err);

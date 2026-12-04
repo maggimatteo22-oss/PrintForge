@@ -1,4 +1,4 @@
-import { Resend } from 'resend';
+import nodemailer, { type SendMailOptions, type Transporter } from 'nodemailer';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { cleanEnvValue, getSupabasePublicConfig } from '@/lib/supabase/serverAuth';
 import { parseBroadcastNotes, isUuid, serializeMergedBroadcastNotes } from '@/lib/stripe/escrowState';
@@ -12,7 +12,8 @@ export type OrderEmailEventType =
   | 'qc_photos_ready'
   | 'qc_approved'
   | 'qc_rejected'
-  | 'parcel_shipped';
+  | 'parcel_shipped'
+  | 'escrow_released';
 
 export interface EmailSendOutcome {
   success: boolean;
@@ -26,7 +27,53 @@ export interface EmailSendOutcome {
 }
 
 const DEFAULT_APP_URL = 'https://print-forge-seven.vercel.app';
-const DEFAULT_FROM_ADDRESS = 'PrintForge <onboarding@resend.dev>';
+const GMAIL_SMTP_HOST = 'smtp.gmail.com';
+const GMAIL_SMTP_PORT = 465;
+
+let cachedSmtpTransporter: Transporter | null = null;
+let cachedSmtpKey = '';
+
+function getSmtpCredentials(): { smtpUser: string; smtpPass: string } {
+  const smtpUser = cleanEnvValue(process.env.SMTP_USER);
+  const smtpPass = cleanEnvValue(process.env.SMTP_PASS);
+  return { smtpUser, smtpPass };
+}
+
+export function getDefaultFromAddress(): string {
+  const { smtpUser } = getSmtpCredentials();
+  return smtpUser ? `PrintForge <${smtpUser}>` : 'PrintForge';
+}
+
+function getGmailSmtpTransporter(): {
+  transporter: Transporter | null;
+  smtpUser: string;
+  missingVars: string[];
+} {
+  const { smtpUser, smtpPass } = getSmtpCredentials();
+  const missingVars: string[] = [];
+  if (!smtpUser) missingVars.push('SMTP_USER');
+  if (!smtpPass) missingVars.push('SMTP_PASS');
+
+  if (missingVars.length > 0) {
+    return { transporter: null, smtpUser, missingVars };
+  }
+
+  const cacheKey = `${smtpUser}\u0000${smtpPass}`;
+  if (!cachedSmtpTransporter || cachedSmtpKey !== cacheKey) {
+    cachedSmtpTransporter = nodemailer.createTransport({
+      host: GMAIL_SMTP_HOST,
+      port: GMAIL_SMTP_PORT,
+      secure: true,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
+    cachedSmtpKey = cacheKey;
+  }
+
+  return { transporter: cachedSmtpTransporter, smtpUser, missingVars: [] };
+}
 
 export function isValidRealEmail(value: unknown): boolean {
   if (typeof value !== 'string') return false;
@@ -126,16 +173,17 @@ function buildHtmlEmailShell(params: {
   `.trim();
 }
 
-export async function sendViaResend(params: {
+export async function sendViaNodemailer(params: {
   to: string | string[];
   subject: string;
   html: string;
-  text: string;
+  text?: string;
   replyTo?: string;
   eventType?: string;
   requestId?: string;
+  useBccForBatch?: boolean;
 }): Promise<EmailSendOutcome> {
-  const fromAddress = cleanEnvValue(process.env.EMAIL_FROM) || DEFAULT_FROM_ADDRESS;
+  const fromAddress = getDefaultFromAddress();
   const rawRecipients = Array.isArray(params.to) ? params.to : [params.to];
   const validRecipients = Array.from(
     new Set(
@@ -146,7 +194,7 @@ export async function sendViaResend(params: {
   );
 
   if (validRecipients.length === 0) {
-    console.warn('[Resend] Skipped send: no valid real recipient email', {
+    console.warn('[Nodemailer SMTP] Invio saltato: nessun indirizzo destinatario reale valido', {
       eventType: params.eventType,
       requestId: params.requestId,
       rawRecipients,
@@ -162,12 +210,14 @@ export async function sendViaResend(params: {
     };
   }
 
-  const apiKey = cleanEnvValue(process.env.RESEND_API_KEY);
-  if (!apiKey || apiKey.includes('placeholder') || apiKey === 're_...') {
-    console.warn('[Resend] RESEND_API_KEY non configurata o placeholder:', {
+  const { transporter, smtpUser, missingVars } = getGmailSmtpTransporter();
+  if (!transporter || missingVars.length > 0) {
+    const missingErrMsg = `Configurazione Gmail SMTP incompleta (${missingVars.join(', ')} mancante): imposta SMTP_USER e SMTP_PASS sul server per inviare email tramite Nodemailer.`;
+    console.error(`[Nodemailer SMTP Error] ${missingErrMsg}`, {
       eventType: params.eventType,
       requestId: params.requestId,
       to: validRecipients,
+      missingVars,
     });
     return {
       success: false,
@@ -175,72 +225,50 @@ export async function sendViaResend(params: {
       to: validRecipients,
       from: fromAddress,
       eventType: params.eventType,
-      code: 'missing_resend_api_key',
-      error: "RESEND_API_KEY non configurata nelle variabili d'ambiente del server.",
+      code: 'missing_smtp_credentials',
+      error: missingErrMsg,
     };
   }
 
   try {
-    const resend = new Resend(apiKey);
-    const payload: any = {
-      from: fromAddress,
-      to: validRecipients,
+    const isBatchBcc = Boolean(params.useBccForBatch && validRecipients.length > 1);
+    const mailOptions: SendMailOptions = {
+      from: `PrintForge <${smtpUser}>`,
+      to: isBatchBcc ? `PrintForge <${smtpUser}>` : validRecipients.join(', '),
+      ...(isBatchBcc ? { bcc: validRecipients } : {}),
       subject: params.subject || 'Notifica Transazionale PrintForge',
       html: params.html,
-      text: params.text,
+      ...(params.text ? { text: params.text } : {}),
+      ...(params.replyTo && isValidRealEmail(params.replyTo)
+        ? { replyTo: params.replyTo }
+        : {}),
     };
-    if (params.replyTo && isValidRealEmail(params.replyTo)) {
-      payload.replyTo = params.replyTo;
-    }
 
-    const { data, error } = await resend.emails.send(payload);
-    if (error) {
-      const msg = String(error.message || 'Errore sconosciuto da Resend');
-      const isSandboxDomainRestriction =
-        msg.toLowerCase().includes('only send testing emails to your own') ||
-        msg.toLowerCase().includes('verify a domain');
-      console.error('[Resend API Delivery Error]', {
-        eventType: params.eventType,
-        requestId: params.requestId,
-        from: fromAddress,
-        to: validRecipients,
-        name: (error as any).name,
-        statusCode: (error as any).statusCode,
-        message: msg,
-        hint: isSandboxDomainRestriction
-          ? 'EMAIL_FROM usa onboarding@resend.dev: verifica un dominio su resend.com/domains e imposta EMAIL_FROM.'
-          : undefined,
-      });
-      return {
-        success: false,
-        realDelivered: false,
-        to: validRecipients,
-        from: fromAddress,
-        eventType: params.eventType,
-        code: isSandboxDomainRestriction ? 'resend_domain_unverified' : 'resend_api_error',
-        error: msg,
-      };
-    }
+    const info = await transporter.sendMail(mailOptions);
 
-    console.log('[Resend API Delivered]', {
-      id: data?.id,
+    console.log('[Nodemailer SMTP Delivered]', {
+      messageId: info?.messageId || null,
       eventType: params.eventType,
       requestId: params.requestId,
+      from: mailOptions.from,
       to: validRecipients,
     });
     return {
       success: true,
       realDelivered: true,
-      id: data?.id || null,
+      id: info?.messageId || null,
       to: validRecipients,
-      from: fromAddress,
+      from: String(mailOptions.from || fromAddress),
       eventType: params.eventType,
     };
   } catch (err: any) {
-    console.error('[Resend SDK Exception]', {
+    console.error('[Nodemailer SMTP Delivery Exception]', {
       eventType: params.eventType,
       requestId: params.requestId,
+      from: fromAddress,
       to: validRecipients,
+      code: err?.code,
+      responseCode: err?.responseCode,
       message: err?.message,
     });
     return {
@@ -249,13 +277,16 @@ export async function sendViaResend(params: {
       to: validRecipients,
       from: fromAddress,
       eventType: params.eventType,
-      code: 'resend_exception',
-      error: err?.message || 'Eccezione invio email Resend',
+      code: err?.code || 'smtp_delivery_error',
+      error: err?.message || 'Errore invio email tramite Gmail SMTP (Nodemailer).',
     };
   }
 }
 
-export async function resolveSupabaseUserEmailById(userId?: string | null): Promise<{
+export async function resolveSupabaseUserEmailById(
+  userId?: string | null,
+  dbClient?: any
+): Promise<{
   email: string | null;
   fullName: string | null;
 }> {
@@ -264,9 +295,10 @@ export async function resolveSupabaseUserEmailById(userId?: string | null): Prom
   }
   const cleanId = String(userId).trim();
   const { hasUsableServiceKey } = getSupabasePublicConfig();
+  const db = (hasUsableServiceKey ? supabaseAdmin : dbClient) || supabaseAdmin;
 
   try {
-    const { data: prof } = await supabaseAdmin
+    const { data: prof } = await db
       .from('profiles')
       .select('email, full_name')
       .eq('id', cleanId)
@@ -282,7 +314,7 @@ export async function resolveSupabaseUserEmailById(userId?: string | null): Prom
   }
 
   try {
-    const { data: ur } = await supabaseAdmin
+    const { data: ur } = await db
       .from('user_roles')
       .select('email, full_name')
       .eq('user_id', cleanId)
@@ -322,11 +354,14 @@ export async function resolveCreatorPoolEmails(params: {
   excludeUserId?: string | null;
   excludeEmail?: string | null;
   limit?: number;
+  db?: any;
 }): Promise<string[]> {
   const emails = new Set<string>();
   const exId = String(params.excludeUserId || '').trim().toLowerCase();
   const exMail = String(params.excludeEmail || '').trim().toLowerCase();
   const max = params.limit || 25;
+  const { hasUsableServiceKey } = getSupabasePublicConfig();
+  const db = (hasUsableServiceKey ? supabaseAdmin : params.db) || supabaseAdmin;
 
   const tryAdd = (email?: string | null, uid?: string | null) => {
     if (emails.size >= max) return;
@@ -338,7 +373,7 @@ export async function resolveCreatorPoolEmails(params: {
   };
 
   try {
-    const { data: roleRows } = await supabaseAdmin
+    const { data: roleRows } = await db
       .from('user_roles')
       .select('user_id, email, role')
       .in('role', ['creator', 'maker'])
@@ -347,7 +382,7 @@ export async function resolveCreatorPoolEmails(params: {
   } catch {}
 
   try {
-    const { data: profRows } = await supabaseAdmin
+    const { data: profRows } = await db
       .from('profiles')
       .select('id, email, role')
       .in('role', ['creator', 'maker'])
@@ -356,7 +391,7 @@ export async function resolveCreatorPoolEmails(params: {
   } catch {}
 
   try {
-    const { data: workRows } = await supabaseAdmin
+    const { data: workRows } = await db
       .from('broadcast_requests')
       .select('client_email, client_id, maker_id')
       .eq('status', 'PORTFOLIO_WORK')
@@ -376,24 +411,38 @@ export async function resolveOrderParticipantsEmails(params: {
   fallbackMakerEmail?: string | null;
   fallbackClientName?: string | null;
   fallbackMakerName?: string | null;
+  db?: any;
 }) {
-  let row = params.requestRow || null;
-  if (!row && params.orderId) {
+  const { hasUsableServiceKey } = getSupabasePublicConfig();
+  const db = (hasUsableServiceKey ? supabaseAdmin : params.db) || supabaseAdmin;
+  const providedRow = params.requestRow || null;
+  let dbRow: any = null;
+
+  if (params.orderId) {
     try {
-      const { data } = await supabaseAdmin
+      const { data } = await db
         .from('broadcast_requests')
         .select('*')
         .eq('id', params.orderId)
         .maybeSingle();
-      row = data || null;
+      dbRow = data || null;
     } catch {}
   }
 
-  const parsed = parseBroadcastNotes(row?.notes);
-  const meta = parsed.meta || {};
+  const row = dbRow
+    ? { ...(providedRow || {}), ...dbRow }
+    : providedRow || null;
+
+  const parsedDb = parseBroadcastNotes(dbRow?.notes);
+  const parsedProvided = parseBroadcastNotes(providedRow?.notes);
+  const meta = {
+    ...(parsedProvided.meta || {}),
+    ...(parsedDb.meta || {}),
+  };
 
   let clientEmail =
     (isValidRealEmail(row?.client_email) ? String(row.client_email).trim().toLowerCase() : null) ||
+    (isValidRealEmail(row?.clientEmail) ? String(row.clientEmail).trim().toLowerCase() : null) ||
     (isValidRealEmail(meta.clientEmail) ? String(meta.clientEmail).trim().toLowerCase() : null) ||
     (isValidRealEmail(params.fallbackClientEmail)
       ? String(params.fallbackClientEmail).trim().toLowerCase()
@@ -401,21 +450,30 @@ export async function resolveOrderParticipantsEmails(params: {
 
   let clientName =
     row?.client_name ||
+    row?.clientName ||
     meta.shippingName ||
     params.fallbackClientName ||
     'Cliente PrintForge';
 
-  const clientUid = row?.client_id || (isUuid(meta.userId) ? meta.userId : null);
+  const clientUid =
+    row?.client_id ||
+    (isUuid(row?.userId) ? row.userId : null) ||
+    (isUuid(meta.client_id) ? meta.client_id : null) ||
+    (isUuid(meta.userId) ? meta.userId : null);
   if (!clientEmail && clientUid) {
-    const resolved = await resolveSupabaseUserEmailById(clientUid);
+    const resolved = await resolveSupabaseUserEmailById(clientUid, db);
     if (resolved.email) clientEmail = resolved.email;
-    if (!row?.client_name && resolved.fullName) clientName = resolved.fullName;
+    if (!row?.client_name && !row?.clientName && resolved.fullName) clientName = resolved.fullName;
   }
 
   let makerEmail =
     (isValidRealEmail(meta.makerEmail) ? String(meta.makerEmail).trim().toLowerCase() : null) ||
+    (isValidRealEmail(row?.makerEmail) ? String(row.makerEmail).trim().toLowerCase() : null) ||
     (isValidRealEmail(meta.targetCreatorEmail)
       ? String(meta.targetCreatorEmail).trim().toLowerCase()
+      : null) ||
+    (isValidRealEmail(row?.targetCreatorEmail)
+      ? String(row.targetCreatorEmail).trim().toLowerCase()
       : null) ||
     (isValidRealEmail(params.fallbackMakerEmail)
       ? String(params.fallbackMakerEmail).trim().toLowerCase()
@@ -423,8 +481,11 @@ export async function resolveOrderParticipantsEmails(params: {
 
   let makerName =
     row?.maker_name ||
+    row?.acceptedBy ||
+    row?.maker ||
     meta.makerName ||
     meta.targetCreatorName ||
+    row?.targetCreatorName ||
     params.fallbackMakerName ||
     'Creator PrintForge';
 
@@ -432,12 +493,14 @@ export async function resolveOrderParticipantsEmails(params: {
     row?.maker_id ||
     (isUuid(meta.maker_id) ? meta.maker_id : null) ||
     (isUuid(meta.makerUserId) ? meta.makerUserId : null) ||
-    (isUuid(meta.targetCreatorId) ? meta.targetCreatorId : null);
+    (isUuid(row?.makerUserId) ? row.makerUserId : null) ||
+    (isUuid(meta.targetCreatorId) ? meta.targetCreatorId : null) ||
+    (isUuid(row?.targetCreatorId) ? row.targetCreatorId : null);
 
   if (!makerEmail && makerUid) {
-    const resolved = await resolveSupabaseUserEmailById(makerUid);
+    const resolved = await resolveSupabaseUserEmailById(makerUid, db);
     if (resolved.email) makerEmail = resolved.email;
-    if (!row?.maker_name && resolved.fullName) makerName = resolved.fullName;
+    if (!row?.maker_name && !row?.maker && resolved.fullName) makerName = resolved.fullName;
   }
 
   return {
@@ -468,6 +531,7 @@ export async function sendOrderLifecycleEmails(params: {
   carrier?: string;
   qcReason?: string;
   amountEur?: number;
+  db?: any;
 }): Promise<{
   clientOutcome?: EmailSendOutcome;
   makerOutcome?: EmailSendOutcome;
@@ -480,6 +544,7 @@ export async function sendOrderLifecycleEmails(params: {
     fallbackMakerEmail: params.fallbackMakerEmail,
     fallbackClientName: params.fallbackClientName,
     fallbackMakerName: params.fallbackMakerName,
+    db: params.db,
   });
 
   const row = p.row || {};
@@ -528,7 +593,7 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: 'Apri le tue Live Request',
           ctaUrl: `${origin}/live-requests`,
         });
-        clientOutcome = await sendViaResend({
+        clientOutcome = await sendViaNodemailer({
           to: p.clientEmail,
           subject,
           html,
@@ -551,7 +616,7 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: 'Apri Bacheca Richieste',
           ctaUrl: `${origin}/richieste`,
         });
-        makerOutcome = await sendViaResend({
+        makerOutcome = await sendViaNodemailer({
           to: p.makerEmail,
           subject,
           html,
@@ -564,6 +629,7 @@ export async function sendOrderLifecycleEmails(params: {
           excludeUserId: p.clientUid,
           excludeEmail: p.clientEmail,
           limit: 20,
+          db: params.db,
         });
         if (poolEmails.length > 0) {
           const subject = `Nuova Commessa Disponibile in Bacheca #${params.orderId} — ${title}`;
@@ -578,13 +644,14 @@ export async function sendOrderLifecycleEmails(params: {
             ctaLabel: 'Vai alla Bacheca Richieste',
             ctaUrl: `${origin}/richieste`,
           });
-          makerOutcome = await sendViaResend({
+          makerOutcome = await sendViaNodemailer({
             to: poolEmails,
             subject,
             html,
             text: `${subject}\n\nMateriale: ${material}\nBudget: ${budget}\nBacheca: ${origin}/richieste`,
             eventType: params.eventType,
             requestId: params.orderId,
+            useBccForBatch: true,
           });
         }
       }
@@ -604,7 +671,7 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: 'Apri Live Request & Chat 1-1',
           ctaUrl: `${origin}/live-requests`,
         });
-        clientOutcome = await sendViaResend({
+        clientOutcome = await sendViaNodemailer({
           to: p.clientEmail,
           subject,
           html,
@@ -624,7 +691,7 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: 'Apri Attività & Collaudo',
           ctaUrl: `${origin}/activity`,
         });
-        makerOutcome = await sendViaResend({
+        makerOutcome = await sendViaNodemailer({
           to: p.makerEmail,
           subject,
           html,
@@ -648,7 +715,7 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: 'Apri Escrow Room',
           ctaUrl: `${origin}/escrow`,
         });
-        clientOutcome = await sendViaResend({
+        clientOutcome = await sendViaNodemailer({
           to: p.clientEmail,
           subject,
           html,
@@ -668,7 +735,7 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: 'Apri Escrow Room',
           ctaUrl: `${origin}/escrow`,
         });
-        makerOutcome = await sendViaResend({
+        makerOutcome = await sendViaNodemailer({
           to: p.makerEmail,
           subject,
           html,
@@ -700,7 +767,7 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: 'Rispondi in Chat 1-1',
           ctaUrl: destUrl,
         });
-        const out = await sendViaResend({
+        const out = await sendViaNodemailer({
           to: destEmail,
           subject,
           html,
@@ -726,7 +793,7 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: 'Ispeziona le 3 Foto in Escrow',
           ctaUrl: `${origin}/escrow`,
         });
-        clientOutcome = await sendViaResend({
+        clientOutcome = await sendViaNodemailer({
           to: p.clientEmail,
           subject,
           html,
@@ -756,7 +823,7 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: approved ? 'Apri Escrow & Etichetta Spedizione' : 'Apri Chat 1-1',
           ctaUrl: approved ? `${origin}/escrow` : `${origin}/chat`,
         });
-        makerOutcome = await sendViaResend({
+        makerOutcome = await sendViaNodemailer({
           to: p.makerEmail,
           subject,
           html,
@@ -786,7 +853,7 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: 'Segui Spedizione in Escrow Room',
           ctaUrl: `${origin}/escrow`,
         });
-        clientOutcome = await sendViaResend({
+        clientOutcome = await sendViaNodemailer({
           to: p.clientEmail,
           subject,
           html,
@@ -810,11 +877,55 @@ export async function sendOrderLifecycleEmails(params: {
           ctaLabel: 'Visualizza Escrow Room',
           ctaUrl: `${origin}/escrow`,
         });
-        makerOutcome = await sendViaResend({
+        makerOutcome = await sendViaNodemailer({
           to: p.makerEmail,
           subject,
           html,
           text: `${subject}\n\nEscrow: ${origin}/escrow`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+      break;
+    }
+
+    case 'escrow_released': {
+      if (p.clientEmail) {
+        const subject = `Ordine Completato & Fondi Escrow Svincolati #${params.orderId} — PrintForge`;
+        const html = buildHtmlEmailShell({
+          badge: 'ORDINE COMPLETATO · ESCROW RILASCIATO',
+          title,
+          greeting: `Gentile ${p.clientName},`,
+          intro: `La consegna dell'ordine #${params.orderId} è stata confermata allo Step 4 e il corrispettivo Escrow è stato trasferito al Maker verificato ${p.makerName}.`,
+          rows: [...commonRows, { label: 'Maker', value: p.makerName }],
+          ctaLabel: 'Apri Escrow Room',
+          ctaUrl: `${origin}/escrow`,
+        });
+        clientOutcome = await sendViaNodemailer({
+          to: p.clientEmail,
+          subject,
+          html,
+          text: `${subject}\n\nEscrow Room: ${origin}/escrow`,
+          eventType: params.eventType,
+          requestId: params.orderId,
+        });
+      }
+      if (p.makerEmail) {
+        const subject = `Bonifico Stripe Connect Avviato per Commessa #${params.orderId} — PrintForge`;
+        const html = buildHtmlEmailShell({
+          badge: 'PAYOUT STRIPE CONNECT RILASCIATO',
+          title,
+          greeting: `Ciao ${p.makerName},`,
+          intro: `La consegna della commessa #${params.orderId} è stata confermata: lo svincolo dei fondi Escrow verso il tuo account Stripe Connect è stato avviato.`,
+          rows: [...commonRows, { label: 'Cliente', value: p.clientName }],
+          ctaLabel: 'Apri Escrow Room',
+          ctaUrl: `${origin}/escrow`,
+        });
+        makerOutcome = await sendViaNodemailer({
+          to: p.makerEmail,
+          subject,
+          html,
+          text: `${subject}\n\nEscrow Room: ${origin}/escrow`,
           eventType: params.eventType,
           requestId: params.orderId,
         });

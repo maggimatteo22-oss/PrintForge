@@ -575,7 +575,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 3. Fire real server-side transactional emails via Resend (Client + Creator / Pool)
+    // 3. Fire real server-side transactional emails via Nodemailer Gmail SMTP (Client + Creator / Pool)
     let emailDelivery: any = null;
     try {
       const outcomes = await sendOrderLifecycleEmails({
@@ -587,6 +587,7 @@ export async function POST(req: NextRequest) {
         fallbackClientName: clientName,
         fallbackMakerName: targetCreatorName,
         appOrigin: req.headers.get('origin') || undefined,
+        db,
       });
       emailDelivery = {
         clientDelivered: Boolean(outcomes.clientOutcome?.realDelivered),

@@ -6,6 +6,7 @@ export interface EmailPayload {
 
 export function generateOrderStatusEmail(params: {
   clientName: string;
+  clientEmail?: string;
   orderId: string;
   newStatusTitle: string;
   statusDescription: string;
@@ -68,7 +69,7 @@ export function generateOrderStatusEmail(params: {
   `;
 
   return {
-    to: params.clientName,
+    to: params.clientEmail || params.clientName,
     subject: `[PrintForge] Aggiornamento Ordine #${orderId}: ${newStatusTitle}`,
     html,
   };
@@ -76,6 +77,7 @@ export function generateOrderStatusEmail(params: {
 
 export function generateMakerInactivityAlertEmail(params: {
   makerName: string;
+  makerEmail?: string;
   orderId: string;
   hoursWaiting: number;
   priceTotal: number;
@@ -102,7 +104,7 @@ export function generateMakerInactivityAlertEmail(params: {
   `;
 
   return {
-    to: params.makerName,
+    to: params.makerEmail || params.makerName,
     subject: `⚠️ [Alert Urgente] Ordine #${orderId} in attesa di accettazione da ${hoursWaiting}h`,
     html,
   };

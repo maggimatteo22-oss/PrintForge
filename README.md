@@ -135,7 +135,7 @@ Apri [http://localhost:3000](http://localhost:3000) per navigare l'applicazione 
 
 6. **Sistema di Notifiche Asincrone & Code**:
    * Code asincrone non bloccanti con Upstash QStash.
-   * Invio email transazionali formattate via Resend per cambi di stato e alert Maker (inattività > 2h).
+   * Invio email transazionali formattate via Nodemailer (Gmail SMTP) per cambi di stato e alert Maker (inattività > 2h).
    * Rate-limiting integrato (max 5 email/ora per utente) contro loop di notifica.
 
 ---

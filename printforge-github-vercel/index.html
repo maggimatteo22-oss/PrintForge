@@ -13523,7 +13523,8 @@
         return {
           request: finalReqObj,
           deduplicated: Boolean(savedApiResult && savedApiResult.deduplicated),
-          emailDelivery: (savedApiResult && savedApiResult.emailDelivery) || null
+          emailDelivery: (savedApiResult && savedApiResult.emailDelivery) || null,
+          viaApi: Boolean(savedApiResult)
         };
       } catch (e) {
         console.error('❌ Errore critico salvataggio Supabase:', e);
@@ -14175,7 +14176,7 @@
 
             <h4 class="font-cyber font-bold text-sm text-white">2. Gestione Locale dei File 3D &amp; Fornitori Tecnici</h4>
             <p>2.1. I file mesh (.STL, ecc.) caricati nell'anteprima visuale vengono renderizzati localmente nel browser via WebGL (Three.js); verso il database applicativo sono trasmessi i parametri tecnici e le immagini caricate.</p>
-            <p>2.2. I dati sono elaborati tramite fornitori terzi qualificati necessari al servizio: <strong>Supabase</strong> (autenticazione e database), <strong>Stripe Payments Europe Ltd</strong> (pagamenti Checkout e verifica KYC Stripe Connect), <strong>Packlink PRO</strong> (acquisto spedizioni e tracking) e <strong>Resend</strong> (email transazionali di notifica ordine).</p>
+            <p>2.2. I dati sono elaborati tramite fornitori terzi qualificati necessari al servizio: <strong>Supabase</strong> (autenticazione e database), <strong>Stripe Payments Europe Ltd</strong> (pagamenti Checkout e verifica KYC Stripe Connect), <strong>Packlink PRO</strong> (acquisto spedizioni e tracking) e <strong>Google Gmail SMTP (Nodemailer)</strong> (email transazionali di notifica ordine).</p>
 
             <h4 class="font-cyber font-bold text-sm text-white">3. Esercizio dei Diritti GDPR</h4>
             <p>Puoi esportare i tuoi dati in formato JSON o richiedere la cancellazione dell'account direttamente dalla sezione <button type="button" onclick="openLegalModal('gdpr-rights')" class="text-cyan-400 underline cursor-pointer">Diritti GDPR &amp; Cancellazione Dati</button> oppure tramite il <button type="button" onclick="openSupportModal('gdpr')" class="text-emerald-400 underline cursor-pointer">Centro Assistenza In-App</button>.</p>
@@ -14472,7 +14473,7 @@
 
             <h4 class="font-cyber font-bold text-sm text-white">2. Local 3D Rendering &amp; Technical Processors</h4>
             <p>2.1. Uploaded 3D mesh files (.STL, etc.) are parsed and rendered locally in your browser via WebGL (Three.js); request metadata and uploaded photos are persisted in our database.</p>
-            <p>2.2. Data is processed using vetted infrastructure providers: <strong>Supabase</strong> (auth, Postgres database, storage), <strong>Stripe Payments Europe Ltd</strong> (Checkout &amp; Connect KYC), <strong>Packlink PRO</strong> (shipping labels &amp; tracking), and <strong>Resend</strong> (transactional email alerts).</p>
+            <p>2.2. Data is processed using vetted infrastructure providers: <strong>Supabase</strong> (auth, Postgres database, storage), <strong>Stripe Payments Europe Ltd</strong> (Checkout &amp; Connect KYC), <strong>Packlink PRO</strong> (shipping labels &amp; tracking), and <strong>Google Gmail SMTP (Nodemailer)</strong> (transactional email alerts).</p>
 
             <h4 class="font-cyber font-bold text-sm text-white">3. Exercising Your GDPR Rights</h4>
             <p>You can export your data as JSON or delete your account directly from <button type="button" onclick="openLegalModal('gdpr-rights')" class="text-cyan-400 underline cursor-pointer">GDPR Rights &amp; Data Erasure</button> or contact us via <button type="button" onclick="openSupportModal('gdpr')" class="text-emerald-400 underline cursor-pointer">In-App Support</button>.</p>
@@ -14769,7 +14770,7 @@
 
             <h4 class="font-cyber font-bold text-sm text-white">2. Renderizado Local 3D &amp; Encargados Técnicos</h4>
             <p>2.1. Los archivos de malla (.STL, etc.) cargados en la vista previa se procesan localmente en tu navegador mediante WebGL (Three.js); a la base de datos se envían los metadatos e imágenes adjuntas.</p>
-            <p>2.2. Proveedores principales del servicio: <strong>Supabase</strong> (autenticación y base de datos), <strong>Stripe Payments Europe Ltd</strong> (Checkout y verificación Connect KYC), <strong>Packlink PRO</strong> (envíos y rastreo) y <strong>Resend</strong> (emails transaccionales).</p>
+            <p>2.2. Proveedores principales del servicio: <strong>Supabase</strong> (autenticación y base de datos), <strong>Stripe Payments Europe Ltd</strong> (Checkout y verificación Connect KYC), <strong>Packlink PRO</strong> (envíos y rastreo) y <strong>Google Gmail SMTP (Nodemailer)</strong> (emails transaccionales).</p>
 
             <h4 class="font-cyber font-bold text-sm text-white">3. Ejercicio de Derechos RGPD</h4>
             <p>Puedes descargar tus datos en JSON o eliminar tu cuenta directamente en <button type="button" onclick="openLegalModal('gdpr-rights')" class="text-cyan-400 underline cursor-pointer">Derechos RGPD y Supresión</button> o mediante <button type="button" onclick="openSupportModal('gdpr')" class="text-emerald-400 underline cursor-pointer">Soporte In-App</button>.</p>
@@ -23976,7 +23977,7 @@ END-ISO-10303-21;`;
             error: data && (data.error || data.details)
           });
         } else if (data && data.realDelivered) {
-          console.log('✅ [Email Delivered via Resend]:', data.id || data.results);
+          console.log('✅ [Email Delivered via Nodemailer SMTP]:', data.id || data.results);
         } else if (data && !data.realDelivered) {
           console.warn('⚠️ [Email Not Delivered]:', data);
         }
@@ -24018,7 +24019,7 @@ END-ISO-10303-21;`;
         return;
       }
 
-      // Consegna reale tramite API Resend con controllo esito effettivo (nessun errore silenzioso)
+      // Consegna reale tramite API Nodemailer (Gmail SMTP) senza blocchi o vincoli di dominio sandbox
       const bodyLines = Array.isArray(emailObj.body) ? emailObj.body.join('<br>') : (emailObj.body || emailObj.summary || '');
       const textLines = Array.isArray(emailObj.body) ? emailObj.body.join('\n') : (emailObj.body || emailObj.summary || '');
       sendLifecycleEmailViaApi({
@@ -24035,11 +24036,8 @@ END-ISO-10303-21;`;
           showToast(toastText, 'success');
         } else {
           const code = data && data.code;
-          const errDetail = (data && (data.error || data.details)) || (result && result.error) || 'Consegna Resend non riuscita';
-          console.error('❌ [recordSentEmail] Consegna fallita:', { to: emailObj.to, code, errDetail });
-          if (code === 'resend_domain_unverified') {
-            showToast(isEn ? '⚠️ Email not delivered: Resend test sender allows verified account only.' : '⚠️ Email non consegnabile: configurare un dominio verificato in EMAIL_FROM su Resend.', 'warning');
-          }
+          const errDetail = (data && (data.error || data.details)) || (result && result.error) || 'Invio email SMTP non riuscito';
+          console.error('❌ [recordSentEmail] Consegna SMTP fallita (non bloccante):', { to: emailObj.to, code, errDetail });
         }
       });
     }
@@ -24869,11 +24867,18 @@ END-ISO-10303-21;`;
     window.sendParcelShippedEmailToClient = sendParcelShippedEmailToClient;
 
     // 3. PER CREATOR: Nuova Offerta Online Globale nel Sito (Global Network Broadcast)
-    function sendGlobalBroadcastRequestEmailToCreator(req) {
-      // PRIVACY & NO-SPAM: le richieste aperte appaiono esclusivamente nella bacheca condivisa del marketplace
-      // Non vengono inviate email a caselle personali finché un maker non accetta la commessa.
+    function sendGlobalBroadcastRequestEmailToCreator(req, options = {}) {
       if (!req) return;
       console.log('📢 [PrintForge Bacheca] Nuova richiesta aperta pubblicata sulla bacheca: #' + req.id);
+      if (!(options && options.skipApiSend) && typeof sendLifecycleEmailViaApi === 'function') {
+        sendLifecycleEmailViaApi({
+          eventType: 'custom_request_created',
+          orderId: req.id,
+          requestRow: req,
+          clientEmail: req.clientEmail || req.client_email || '',
+          clientName: req.clientName || ''
+        });
+      }
     }
     window.sendGlobalBroadcastRequestEmailToCreator = sendGlobalBroadcastRequestEmailToCreator;
 
@@ -25169,8 +25174,8 @@ END-ISO-10303-21;`;
           };
       updateEscrowRoom();
 
-      // 4. Send confirmation emails to BOTH Client & Creator via unified lifecycle API + update local history UI
-      if (typeof sendLifecycleEmailViaApi === 'function') {
+      // 4. Send confirmation emails to BOTH Client & Creator via unified Nodemailer API if not already dispatched by /api/requests/accept
+      if (!acceptedPersistedServer && typeof sendLifecycleEmailViaApi === 'function') {
         sendLifecycleEmailViaApi({
           eventType: 'maker_accepted',
           orderId: req.id,
@@ -27748,6 +27753,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           makerEmail: makerEmail,
           clientName: clientName,
           makerName: makerName,
+          qcReason: reason,
           reason: reason
         });
       }
@@ -33465,6 +33471,7 @@ const warnBox = document.getElementById('budgetWarningBox');
       const finalRfpId = finalRequest.id || rfpId;
       const wasDeduplicated = Boolean(saveResult && saveResult.deduplicated);
       const serverEmailDelivery = (saveResult && saveResult.emailDelivery) || null;
+      const savedViaServerApi = Boolean(saveResult && saveResult.viaApi);
 
       if (!finalRequest.workPhotoUrl && newRequest.workPhotoUrl) finalRequest.workPhotoUrl = newRequest.workPhotoUrl;
       if (!finalRequest.aiImage && newRequest.aiImage) finalRequest.aiImage = newRequest.aiImage;
@@ -33498,14 +33505,16 @@ const warnBox = document.getElementById('budgetWarningBox');
         persistDealChatMessage(finalRequest, finalRequest.messages[0]);
       }
 
-      // Invia email notifica ai Creator: distinta tra offerta globale e richiesta diretta sul profilo/vetrina
+      // Invia email notifica ai Creator via Nodemailer: distinta tra offerta globale e richiesta diretta sul profilo/vetrina
       try {
         if (finalRequest.isShowcaseOrder || finalRequest.isDirectShowcase || finalRequest.targetCreatorEmail) {
           sendDirectOfferEmailToCreator(finalRequest, finalRequest.targetCreatorEmail || finalRequest.makerEmail, {
-            skipApiSend: Boolean(serverEmailDelivery && serverEmailDelivery.creatorDelivered)
+            skipApiSend: Boolean(savedViaServerApi || (serverEmailDelivery && (serverEmailDelivery.makerDelivered || serverEmailDelivery.creatorDelivered)))
           });
         } else {
-          sendGlobalBroadcastRequestEmailToCreator(finalRequest);
+          sendGlobalBroadcastRequestEmailToCreator(finalRequest, {
+            skipApiSend: Boolean(savedViaServerApi || (serverEmailDelivery && serverEmailDelivery.makerDelivered))
+          });
         }
       } catch(e) {
         console.warn('Errore invio email notifica creator:', e);
@@ -33549,9 +33558,9 @@ const warnBox = document.getElementById('budgetWarningBox');
       AppState.activeEscrowOrder = null;
       updateEscrowRoom();
 
-      // Invia email di conferma transazionale al cliente (evitando duplicati se già consegnata server-side)
+      // Invia email di conferma transazionale al cliente (evitando duplicati se già gestita server-side)
       sendRequestSubmittedEmailToClient(finalRequest, {
-        skipApiSend: Boolean(serverEmailDelivery && serverEmailDelivery.clientDelivered)
+        skipApiSend: Boolean(savedViaServerApi || (serverEmailDelivery && serverEmailDelivery.clientDelivered))
       });
 
       // Reset automatico completo solo se arriva dal wizard custom (non vetrina)
@@ -35179,6 +35188,28 @@ function renderDealChat(rfpId) {
       container.scrollTop = container.scrollHeight;
     }
 
+    function notifyCounterpartyChatEmail(rfp, currentRole, senderName, previewText) {
+      try {
+        if (!rfp || !rfp.id || typeof sendLifecycleEmailViaApi !== 'function') return;
+        if (!window.__pfChatEmailCooldown) window.__pfChatEmailCooldown = {};
+        const cooldownKey = `${rfp.id}:${currentRole}`;
+        const nowTs = Date.now();
+        const lastSentTs = window.__pfChatEmailCooldown[cooldownKey] || 0;
+        if (nowTs - lastSentTs < 45000) return;
+        window.__pfChatEmailCooldown[cooldownKey] = nowTs;
+        sendLifecycleEmailViaApi({
+          eventType: 'chat_message',
+          orderId: rfp.id,
+          requestRow: rfp,
+          clientEmail: rfp.clientEmail || rfp.client_email || '',
+          makerEmail: rfp.makerEmail || rfp.targetCreatorEmail || '',
+          senderRole: currentRole,
+          senderName: senderName,
+          messageText: previewText || '[Foto allegata]'
+        });
+      } catch (e) {}
+    }
+
     async function handleSendDealMessage(event) {
       if (event) event.preventDefault();
 
@@ -35254,28 +35285,8 @@ function renderDealChat(rfpId) {
         message: msgObj
       });
 
-      // 3. Notifica Email alla controparte via API Resend (con cooldown 45s per evitare spam durante chat attiva)
-      try {
-        if (typeof sendLifecycleEmailViaApi === 'function') {
-          if (!window.__pfChatEmailCooldown) window.__pfChatEmailCooldown = {};
-          const cooldownKey = `${rfp.id}:${currentRole}`;
-          const nowTs = Date.now();
-          const lastSentTs = window.__pfChatEmailCooldown[cooldownKey] || 0;
-          if (nowTs - lastSentTs >= 45000) {
-            window.__pfChatEmailCooldown[cooldownKey] = nowTs;
-            sendLifecycleEmailViaApi({
-              eventType: 'chat_message',
-              orderId: rfp.id,
-              requestRow: rfp,
-              clientEmail: rfp.clientEmail || rfp.client_email || '',
-              makerEmail: rfp.makerEmail || rfp.targetCreatorEmail || '',
-              senderRole: currentRole,
-              senderName: senderName,
-              messagePreview: text || (msgObj.photo ? '[Foto allegata]' : '')
-            });
-          }
-        }
-      } catch (e) {}
+      // 3. Notifica Email alla controparte via API Nodemailer (con cooldown 45s per evitare spam durante chat attiva)
+      notifyCounterpartyChatEmail(rfp, currentRole, senderName, text || (msgObj.photo ? '[Foto allegata]' : ''));
 
       // Stop typing broadcast
       if (dealTypingTimeout) {
@@ -35757,6 +35768,7 @@ function renderDealChat(rfpId) {
       if (typeof broadcastRealtimeEvent === 'function') {
         broadcastRealtimeEvent('deal_chat_msg', { rfpId: rfp.id, requestId: rfp.id, message: msgObj });
       }
+      notifyCounterpartyChatEmail(rfp, currentRole, senderName, text);
     }
     window.handleSendEscrowInlineChatMessage = handleSendEscrowInlineChatMessage;
 

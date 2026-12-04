@@ -49,7 +49,7 @@ export const SmartMatchingSimulator: React.FC = () => {
 
     const logs = [
       `[14:00] Ordine assegnato al Maker #1: ${candidates[0].makerName} (Match Score: ${candidates[0].matchScore}/100)`,
-      `[16:00] Alert inattività 2h inviato al Maker #1 via Resend email transazionale.`,
+      `[16:00] Alert inattività 2h inviato al Maker #1 via email transazionale SMTP (Nodemailer).`,
       `[18:00] TIMEOUT 4h SCADUTO: Maker #1 non ha risposto. Assegnazione revocata automaticamente.`,
       `[18:01] Ordine riassegnato a cascata al Maker #2: ${candidates[1].makerName} (Match Score: ${candidates[1].matchScore}/100)`
     ];

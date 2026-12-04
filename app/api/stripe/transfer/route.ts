@@ -258,6 +258,21 @@ export async function POST(req: NextRequest) {
         .eq('id', existingOrderRow.id);
     }
 
+    try {
+      const { sendOrderLifecycleEmails } = await import('@/lib/email/notifications');
+      await sendOrderLifecycleEmails({
+        eventType: 'escrow_released',
+        orderId: String(orderId),
+        requestRow: existingOrderRow || undefined,
+        fallbackMakerEmail: resolvedMakerEmail || null,
+        fallbackMakerName: resolvedMakerName || null,
+        amountEur: creatorTransferCents / 100,
+        appOrigin: req.headers.get('origin') || undefined,
+      });
+    } catch (mailErr: any) {
+      console.error('[Stripe Escrow Release] Non-blocking email error:', mailErr);
+    }
+
     return NextResponse.json({
       success: true,
       transferId: transfer.id,

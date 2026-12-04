@@ -1,5 +1,5 @@
-import { Resend } from 'resend';
 import { Client as QStashClient } from '@upstash/qstash';
+import { sendViaNodemailer } from '@/lib/email/notifications';
 import { EmailPayload } from './emailTemplates';
 
 // In-memory rate limiting map: email -> timestamps of sent emails in current hour
@@ -25,38 +25,34 @@ export function checkRateLimit(recipientEmail: string): boolean {
 }
 
 /**
- * Dispatches an email via Resend with active rate-limiting
+ * Dispatches an email via Nodemailer (Gmail SMTP) with active rate-limiting
  */
-export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ success: boolean; id?: string; rateLimited?: boolean }> {
+export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ success: boolean; id?: string; rateLimited?: boolean; code?: string; error?: string }> {
   if (!checkRateLimit(payload.to)) {
     return { success: false, rateLimited: true };
   }
 
-  const resendApiKey = process.env.RESEND_API_KEY;
-  if (!resendApiKey) {
-    console.log(`[Email Simulator] Sent email to: ${payload.to} | Subject: "${payload.subject}"`);
-    return { success: true, id: 'simulated-msg-' + Date.now() };
+  const outcome = await sendViaNodemailer({
+    to: payload.to,
+    subject: payload.subject,
+    html: payload.html,
+    text: payload.subject,
+    eventType: 'qstash_transactional',
+  });
+
+  if (!outcome.success) {
+    console.error('[Email Queue] Invio SMTP fallito (non bloccante):', outcome.error);
+    return {
+      success: false,
+      code: outcome.code,
+      error: outcome.error,
+    };
   }
 
-  try {
-    const resend = new Resend(resendApiKey);
-    const { data, error } = await resend.emails.send({
-      from: process.env.EMAIL_FROM || 'PrintForge <onboarding@resend.dev>',
-      to: payload.to,
-      subject: payload.subject,
-      html: payload.html,
-    });
-
-    if (error) {
-      console.error('Resend error:', error);
-      return { success: false };
-    }
-
-    return { success: true, id: data?.id };
-  } catch (err) {
-    console.error('Failed to send transactional email:', err);
-    return { success: false };
-  }
+  return {
+    success: true,
+    id: outcome.id || undefined,
+  };
 }
 
 /**
