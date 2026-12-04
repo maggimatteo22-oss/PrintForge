@@ -32,18 +32,31 @@ function normalizeColorHex(rawHex: unknown): string {
   return '#ff6600';
 }
 
-function isMissingColumnError(err: any): boolean {
+function extractMissingOptionalColumnName(err: any): string | null {
   const code = String(err?.code || '');
   const msg = String(err?.message || '');
-  return (
-    code === 'PGRST204' ||
-    code === '42703' ||
-    msg.includes('request_id') ||
-    msg.includes('client_id') ||
-    msg.includes('maker_id') ||
-    msg.includes('showcase_work_id')
-  );
+  if (
+    code !== 'PGRST204' &&
+    code !== '42703' &&
+    !msg.includes('Could not find the') &&
+    !msg.includes('does not exist')
+  ) {
+    return null;
+  }
+  const pgrstMatch = msg.match(/Could not find the ['"]([a-zA-Z0-9_]+)['"] column/i);
+  if (pgrstMatch && pgrstMatch[1]) return pgrstMatch[1];
+  const pgMatch = msg.match(/column\s+["']?([a-zA-Z0-9_]+)["']?\s+(?:of relation|does not exist)/i);
+  if (pgMatch && pgMatch[1]) return pgMatch[1];
+  return null;
 }
+
+const OPTIONAL_SCHEMA_COLUMNS = new Set([
+  'showcase_work_id',
+  'volume_cm3',
+  'file_url',
+  'maker_id',
+  'request_id',
+]);
 
 function isTerminalRequestStatus(statusVal: unknown): boolean {
   const st = String(statusVal || '').toUpperCase().trim();
@@ -84,6 +97,7 @@ async function findExistingActiveClientRequest(params: {
       .from('broadcast_requests')
       .select('*')
       .eq('client_id', params.clientId)
+      .neq('status', 'SYSTEM_USER_PROFILE')
       .order('created_at', { ascending: false })
       .limit(50);
 
@@ -214,18 +228,37 @@ async function insertBroadcastRequestWithFallback(params: {
   primaryDb: any;
   accessToken: string | null;
   strictRow: Record<string, any>;
-  baseRow: Record<string, any>;
-}) {
-  const { primaryDb, accessToken, strictRow, baseRow } = params;
+  baseRow?: Record<string, any>;
+}): Promise<{ data: any; error: any }> {
+  const { primaryDb, accessToken, strictRow } = params;
+
   const attemptInsert = async (client: any) => {
-    let res = await client.from('broadcast_requests').insert([strictRow]);
-    if (res.error && isMissingColumnError(res.error)) {
-      res = await client.from('broadcast_requests').insert([baseRow]);
+    const candidate: Record<string, any> = { ...strictRow };
+    for (let attempt = 0; attempt <= OPTIONAL_SCHEMA_COLUMNS.size; attempt++) {
+      const res = await client
+        .from('broadcast_requests')
+        .insert([candidate])
+        .select('*')
+        .single();
+      if (!res.error) {
+        return res;
+      }
+      const missingCol = extractMissingOptionalColumnName(res.error);
+      if (missingCol && OPTIONAL_SCHEMA_COLUMNS.has(missingCol) && missingCol in candidate) {
+        console.warn(`[API /api/requests] Colonna opzionale "${missingCol}" assente sullo schema Supabase, retry mantenendo client_id e status:`, res.error.message);
+        delete candidate[missingCol];
+        continue;
+      }
+      return res;
     }
-    return res;
+    return await client
+      .from('broadcast_requests')
+      .insert([candidate])
+      .select('*')
+      .single();
   };
 
-  let res = await attemptInsert(primaryDb);
+  const res = await attemptInsert(primaryDb);
   if (res.error && accessToken) {
     const userScoped = createUserScopedSupabaseClient(accessToken);
     if (userScoped && userScoped !== primaryDb) {
@@ -363,7 +396,7 @@ export async function POST(req: NextRequest) {
         maker_id: authUser.id,
       };
 
-      const { error: insErr } = await insertBroadcastRequestWithFallback({
+      const { data: insertedWorkRow, error: insErr } = await insertBroadcastRequestWithFallback({
         primaryDb: db,
         accessToken,
         strictRow,
@@ -375,13 +408,15 @@ export async function POST(req: NextRequest) {
           requestPath,
           code: insErr.code,
           message: insErr.message,
+          details: insErr.details,
+          hint: insErr.hint,
         });
         return NextResponse.json(
           {
             success: false,
             code: 'db_insert_failed',
             error: 'Impossibile salvare la pubblicazione su Supabase: ' + insErr.message,
-            debug: { requestPath, dbCode: insErr.code },
+            debug: { requestPath, dbCode: insErr.code, details: insErr.details, hint: insErr.hint },
           },
           { status: 500 }
         );
@@ -389,9 +424,10 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        id: v.id,
+        id: (insertedWorkRow && insertedWorkRow.id) || v.id,
         kind: 'portfolio_work',
         work: workObj,
+        row: insertedWorkRow || strictRow,
       });
     }
 
@@ -478,6 +514,10 @@ export async function POST(req: NextRequest) {
       (body.workPhotoUrl && !String(body.workPhotoUrl).startsWith('data:')
         ? String(body.workPhotoUrl)
         : null);
+    const resolvedFileUrl =
+      v.fileUrl ||
+      safeWorkPhotoUrl ||
+      (v.fileName ? `cad://${encodeURIComponent(v.fileName)}` : null);
 
     const notesStr = serializeMergedBroadcastNotes(body.notes || body.rawUserNotes || '', {
       requestId: v.id,
@@ -486,6 +526,8 @@ export async function POST(req: NextRequest) {
       maker_id: targetCreatorUuid || undefined,
       clientEmail,
       usage: v.usage,
+      volumeCm3: v.volumeCm3 > 0 ? v.volumeCm3 : undefined,
+      fileUrl: resolvedFileUrl || undefined,
       deadline: cleanText(body.deadline) || 'Standard 3-5 giorni',
       shippingName: ship.name,
       shippingStreet: ship.street,
@@ -519,10 +561,12 @@ export async function POST(req: NextRequest) {
       infill: v.infill,
       quantity: v.quantity,
       dimensions: v.dimensions,
+      volume_cm3: v.volumeCm3 > 0 ? v.volumeCm3 : null,
       budget: budgetStr,
       notes: notesStr,
       status: 'open',
       file_name: v.fileName,
+      file_url: resolvedFileUrl,
       maker_name: null,
     };
 
@@ -534,7 +578,7 @@ export async function POST(req: NextRequest) {
       ...(showcaseWorkId ? { showcase_work_id: showcaseWorkId } : {}),
     };
 
-    const { error: insErr } = await insertBroadcastRequestWithFallback({
+    const { data: insertedRow, error: insErr } = await insertBroadcastRequestWithFallback({
       primaryDb: db,
       accessToken,
       strictRow: strictPayload,
@@ -563,25 +607,29 @@ export async function POST(req: NextRequest) {
         requestPath,
         code: insErr.code,
         message: insErr.message,
+        details: insErr.details,
+        hint: insErr.hint,
       });
       return NextResponse.json(
         {
           success: false,
           code: 'db_insert_failed',
-          error: 'Impossibile salvare la richiesta su Supabase: ' + insErr.message,
-          debug: { requestPath, dbCode: insErr.code },
+          error: `Impossibile salvare la richiesta su Supabase (${insErr.code || 'ERR'}): ${insErr.message}${insErr.details ? ' — ' + insErr.details : ''}`,
+          debug: { requestPath, dbCode: insErr.code, details: insErr.details, hint: insErr.hint },
         },
         { status: 500 }
       );
     }
+
+    const savedDbRow = insertedRow || strictPayload;
 
     // 3. Fire real server-side transactional emails via Nodemailer Gmail SMTP (Client + Creator / Pool)
     let emailDelivery: any = null;
     try {
       const outcomes = await sendOrderLifecycleEmails({
         eventType: isDirectShowcase ? 'showcase_request_created' : 'custom_request_created',
-        orderId: v.id,
-        requestRow: strictPayload,
+        orderId: savedDbRow.id || v.id,
+        requestRow: savedDbRow,
         fallbackClientEmail: clientEmail,
         fallbackMakerEmail: targetCreatorEmail,
         fallbackClientName: clientName,
@@ -602,9 +650,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       deduplicated: false,
-      id: v.id,
+      id: savedDbRow.id || v.id,
       kind: 'broadcast_request',
-      request: strictPayload,
+      request: savedDbRow,
       emailDelivery,
     });
   } catch (err: any) {

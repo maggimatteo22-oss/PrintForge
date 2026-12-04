@@ -33,14 +33,20 @@ export async function POST(req: NextRequest) {
       const [profileRes, roleRes, clientReqsRes, makerReqsRes, chatRes] = await Promise.all([
         supabaseAdmin.from('profiles').select('*').eq('id', uid).maybeSingle(),
         supabaseAdmin.from('user_roles').select('*').eq('user_id', uid).maybeSingle(),
-        supabaseAdmin.from('broadcast_requests').select('*').eq('client_id', uid).order('created_at', { ascending: false }),
-        supabaseAdmin.from('broadcast_requests').select('*').eq('maker_id', uid).order('created_at', { ascending: false }),
+        supabaseAdmin.from('broadcast_requests').select('*').eq('client_id', uid).neq('status', 'SYSTEM_USER_PROFILE').order('created_at', { ascending: false }),
+        supabaseAdmin.from('broadcast_requests').select('*').eq('maker_id', uid).neq('status', 'SYSTEM_USER_PROFILE').order('created_at', { ascending: false }),
         supabaseAdmin.from('deal_chat_messages').select('*').eq('sender_id', uid).order('created_at', { ascending: false }),
       ]);
 
       const requestsMap = new Map<string, any>();
       for (const row of [...(clientReqsRes.data || []), ...(makerReqsRes.data || [])]) {
-        if (row && row.id && !requestsMap.has(row.id)) {
+        if (
+          row &&
+          row.id &&
+          !String(row.id).startsWith('USER-PROFILE-') &&
+          row.status !== 'SYSTEM_USER_PROFILE' &&
+          !requestsMap.has(row.id)
+        ) {
           requestsMap.set(row.id, row);
         }
       }

@@ -96,6 +96,9 @@ ALTER TABLE public.broadcast_requests
   ADD COLUMN IF NOT EXISTS request_id TEXT,
   ADD COLUMN IF NOT EXISTS client_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   ADD COLUMN IF NOT EXISTS maker_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS volume_cm3 NUMERIC,
+  ADD COLUMN IF NOT EXISTS file_url TEXT,
+  ADD COLUMN IF NOT EXISTS showcase_work_id TEXT,
   ADD COLUMN IF NOT EXISTS escrow_paid BOOLEAN NOT NULL DEFAULT FALSE,
   ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'awaiting_maker',
   ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
@@ -156,6 +159,8 @@ CREATE POLICY "Client reads only own broadcast requests"
   USING (
     auth.uid() IS NOT NULL
     AND auth.uid() = client_id
+    AND COALESCE(id, '') NOT LIKE 'USER-PROFILE-%'
+    AND COALESCE(status, '') <> 'SYSTEM_USER_PROFILE'
   );
 
 CREATE POLICY "Maker reads open pool or assigned broadcast requests"
@@ -275,6 +280,8 @@ CREATE POLICY "Participants insert single job private chat"
   );
 
 -- 5. Abilita replica Realtime per richieste e messaggi chat
+ALTER TABLE public.broadcast_requests REPLICA IDENTITY FULL;
+
 DO $$
 BEGIN
   ALTER PUBLICATION supabase_realtime ADD TABLE public.broadcast_requests;

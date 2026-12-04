@@ -10246,7 +10246,7 @@
 
         window.syncCloudStateOnWake = async function syncCloudStateOnWake(reason) {
           const now = Date.now();
-          if (now - _lastWakeSyncTs < 300) return;
+          if (now - _lastWakeSyncTs < 5000) return;
           _lastWakeSyncTs = now;
           try {
             if (typeof getSupabaseAuthContext === 'function') {
@@ -10276,19 +10276,16 @@
               }
             }
             if (typeof setupSupabaseRealtime === 'function') setupSupabaseRealtime();
-            if (typeof loadRequestsFromSupabase === 'function') await loadRequestsFromSupabase();
+            if (typeof loadRequestsFromSupabase === 'function') await loadRequestsFromSupabase({ includeCatalog: false });
           } catch (wakeErr) {
             console.warn('Silent wake sync error (' + (reason || 'wake') + '):', wakeErr);
           }
         };
 
-        // Polling leggero di sicurezza ogni 3 secondi per fallback rete mobile
-        setInterval(() => {
-          if (document.visibilityState === 'hidden') return;
-          if (typeof loadRequestsFromSupabase === 'function') {
-            loadRequestsFromSupabase();
-          }
-        }, 3000);
+        // Polling mirato gestito esclusivamente da startBroadcastSyncPolling() (solo Client su /live-requests con status='open' o Creator fallback)
+        if (typeof startBroadcastSyncPolling === 'function') {
+          startBroadcastSyncPolling();
+        }
 
         // Sveglia e refetch silenzioso immediato quando si cambia scheda o si passa da telefono a PC (e viceversa)
         document.addEventListener('visibilitychange', () => {
@@ -10339,6 +10336,7 @@
           ? authCtx.authUid
           : (isUuidString(userObj.id) ? userObj.id : (isUuidString(userObj.userId) ? userObj.userId : null));
 
+        let serverProfileSynced = false;
         if (authCtx.isAuthenticated && authCtx.accessToken) {
           try {
             const payloadBody = JSON.stringify({
@@ -10372,6 +10370,9 @@
                 });
               }
             }
+            if (syncRes && syncRes.ok) {
+              serverProfileSynced = true;
+            }
           } catch (apiErr) {}
 
           if (resolvedUid && isUuidString(resolvedUid) && supabaseClient && typeof supabaseClient.from === 'function') {
@@ -10387,43 +10388,45 @@
           }
         }
 
-        const profilePayload = {
-          id: cleanId,
-          title: 'PF Profile: ' + (userObj.name || cleanEmail),
-          client_name: userObj.name || (userObj.role === 'creator' ? 'Maker' : 'Cliente'),
-          client_email: cleanEmail,
-          status: 'SYSTEM_USER_PROFILE',
-          maker_name: userObj.role === 'creator' ? (userObj.name || 'Maker') : null,
-          notes: JSON.stringify({
-            id: resolvedUid || userObj.id || '',
-            userId: resolvedUid || userObj.userId || '',
-            isLoggedIn: true,
-            role: userObj.role || 'client',
-            isAdmin: Boolean(userObj.isAdmin),
-            name: userObj.name || '',
-            email: cleanEmail,
-            avatar: (userObj.name ? userObj.name.charAt(0) : 'U').toUpperCase(),
-            stripeAccountId: userObj.stripeAccountId || null,
-            payoutVerified: Boolean(userObj.payoutVerified && userObj.payoutsEnabled && userObj.stripeAccountId),
-            payoutsEnabled: Boolean(userObj.payoutsEnabled && userObj.stripeAccountId),
-            chargesEnabled: Boolean(userObj.chargesEnabled && userObj.stripeAccountId),
-            detailsSubmitted: Boolean(userObj.detailsSubmitted && userObj.stripeAccountId),
-            stripeConnected: Boolean(userObj.payoutVerified && userObj.payoutsEnabled && userObj.stripeAccountId),
-            creatorData: userObj.creatorData || null,
-            payoutConfig: userObj.payoutConfig || null,
-            syncedAt: new Date().toISOString()
-          })
-        };
-        if (resolvedUid && isUuidString(resolvedUid)) {
-          profilePayload.request_id = cleanId;
-          profilePayload.client_id = resolvedUid;
-        }
+        if (!serverProfileSynced) {
+          const profilePayload = {
+            id: cleanId,
+            title: 'PF Profile: ' + (userObj.name || cleanEmail),
+            client_name: userObj.name || (userObj.role === 'creator' ? 'Maker' : 'Cliente'),
+            client_email: cleanEmail,
+            status: 'SYSTEM_USER_PROFILE',
+            maker_name: userObj.role === 'creator' ? (userObj.name || 'Maker') : null,
+            notes: JSON.stringify({
+              id: resolvedUid || userObj.id || '',
+              userId: resolvedUid || userObj.userId || '',
+              isLoggedIn: true,
+              role: userObj.role || 'client',
+              isAdmin: Boolean(userObj.isAdmin),
+              name: userObj.name || '',
+              email: cleanEmail,
+              avatar: (userObj.name ? userObj.name.charAt(0) : 'U').toUpperCase(),
+              stripeAccountId: userObj.stripeAccountId || null,
+              payoutVerified: Boolean(userObj.payoutVerified && userObj.payoutsEnabled && userObj.stripeAccountId),
+              payoutsEnabled: Boolean(userObj.payoutsEnabled && userObj.stripeAccountId),
+              chargesEnabled: Boolean(userObj.chargesEnabled && userObj.stripeAccountId),
+              detailsSubmitted: Boolean(userObj.detailsSubmitted && userObj.stripeAccountId),
+              stripeConnected: Boolean(userObj.payoutVerified && userObj.payoutsEnabled && userObj.stripeAccountId),
+              creatorData: userObj.creatorData || null,
+              payoutConfig: userObj.payoutConfig || null,
+              syncedAt: new Date().toISOString()
+            })
+          };
+          if (resolvedUid && isUuidString(resolvedUid)) {
+            profilePayload.request_id = cleanId;
+            profilePayload.client_id = resolvedUid;
+          }
 
-        const res = await rawSupabaseRest('broadcast_requests', 'POST', profilePayload, { 'Prefer': 'resolution=merge-duplicates' });
-        if (res && res.error && res.status === 400 && profilePayload.client_id) {
-          delete profilePayload.client_id;
-          delete profilePayload.request_id;
-          await rawSupabaseRest('broadcast_requests', 'POST', profilePayload, { 'Prefer': 'resolution=merge-duplicates' });
+          const res = await rawSupabaseRest('broadcast_requests', 'POST', profilePayload, { 'Prefer': 'resolution=merge-duplicates' });
+          if (res && res.error && res.status === 400 && profilePayload.client_id) {
+            delete profilePayload.client_id;
+            delete profilePayload.request_id;
+            await rawSupabaseRest('broadcast_requests', 'POST', profilePayload, { 'Prefer': 'resolution=merge-duplicates' });
+          }
         }
 
         console.log('☁️ [Supabase Cloud] Profilo utente salvato nel cloud:', cleanId);
@@ -11449,8 +11452,19 @@
     }
     window.persistDealChatMessage = persistDealChatMessage;
 
+    function isSystemProfileOrNonOrderRow(r) {
+      if (!r || !r.id) return true;
+      const idStr = String(r.id).trim();
+      const stUpper = String(r.status || '').toUpperCase().trim();
+      if (idStr.startsWith('USER-PROFILE-') || idStr.startsWith('REV-') || idStr.startsWith('WORK-')) return true;
+      if (stUpper === 'SYSTEM_USER_PROFILE' || stUpper === 'PORTFOLIO_WORK' || stUpper === 'CERTIFIED_REVIEW') return true;
+      if (String(r.title || '').startsWith('CREATOR_REVIEW:')) return true;
+      return false;
+    }
+    window.isSystemProfileOrNonOrderRow = isSystemProfileOrNonOrderRow;
+
     function normalizeBroadcastRowFromDb(dbR, prevMemReq) {
-      if (!dbR || !dbR.id) return null;
+      if (!dbR || !dbR.id || isSystemProfileOrNonOrderRow(dbR)) return null;
       let meta = {};
       try {
         if (dbR.notes && (dbR.notes.startsWith('{') || dbR.notes.startsWith('{"'))) {
@@ -11460,6 +11474,7 @@
 
       const orderIdVal = dbR.id;
       const stUpperDb = String(dbR.status || '').toUpperCase();
+      const stLowerDb = String(dbR.status || '').toLowerCase().trim();
       const isRefunded = Boolean(
         meta.paymentStatus === 'refunded' ||
         dbR.payment_status === 'refunded' ||
@@ -11472,6 +11487,7 @@
 
       const isCompletedReq = Boolean(
         dbR.status === 'COMPLETATO' ||
+        stLowerDb === 'completed' ||
         (typeof dbR.status === 'string' && (stUpperDb.includes('COMPLETAT') || stUpperDb.includes('CONSEGNAT') || stUpperDb.includes('SVINCOLAT'))) ||
         meta.isCompleted === true ||
         meta.is_completed === true ||
@@ -11484,6 +11500,7 @@
       const isEscrowPaidDb = !isRefunded && Boolean(
         dbR.escrow_paid === true ||
         dbR.payment_status === 'paid_in_escrow' ||
+        stLowerDb === 'escrow_paid' ||
         meta.escrowPaid === true ||
         meta.paymentStatus === 'paid_in_escrow' ||
         stUpperDb.includes('PAGATA IN ESCROW') ||
@@ -11499,7 +11516,9 @@
       const isDirectOrder = Boolean(meta.isDirectShowcase || meta.isShowcaseOrder || meta.targetCreatorId || meta.targetCreatorName);
       const isStatusAccepted = Boolean(
         dbR.status && (
-          String(dbR.status).toLowerCase() === 'accepted' ||
+          stLowerDb === 'accepted' ||
+          stLowerDb === 'in_progress' ||
+          stLowerDb === 'escrow_paid' ||
           stUpperDb.includes('ACCETTAT') ||
           stUpperDb.includes('PRESA IN CARICO') ||
           stUpperDb.includes('LAVORAZION') ||
@@ -11582,6 +11601,8 @@
         infill: dbR.infill || '50%',
         quantity: dbR.quantity || '1 pezzo',
         dimensions: dbR.dimensions || '80 × 60 × 25 mm',
+        volumeCm3: (typeof dbR.volume_cm3 === 'number' && dbR.volume_cm3 > 0) ? dbR.volume_cm3 : (typeof meta.volumeCm3 === 'number' ? meta.volumeCm3 : null),
+        fileUrl: dbR.file_url || meta.fileUrl || null,
         budget: (dbR.budget && dbR.budget !== '€ 0,00' && dbR.budget !== '€ 0' && dbR.budget !== '0') 
           ? (String(dbR.budget).includes('€') ? dbR.budget : formatEuroClean(dbR.budget)) 
           : (meta.originalBudget || meta.budget || meta.itemBudget || '€ 0,00'),
@@ -11654,8 +11675,7 @@
       const userId = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
       const isUuid = typeof isUuidString === 'function' && isUuidString(userId);
       return (AppState.broadcastRequests || []).filter(r => {
-        if (!r || !r.id || String(r.id).startsWith('USER-PROFILE-') || r.isDeleted) return false;
-        if (String(r.id).startsWith('REV-') || String(r.id).startsWith('WORK-') || (r.title && String(r.title).startsWith('CREATOR_REVIEW:')) || r.status === 'CERTIFIED_REVIEW' || r.status === 'PORTFOLIO_WORK') return false;
+        if (!r || !r.id || isSystemProfileOrNonOrderRow(r) || r.isDeleted) return false;
         const isDeletedPermanently = Boolean(
           r.deletedByClient ||
           r.hiddenForClient ||
@@ -11697,7 +11717,7 @@
     window.findExistingActiveShowcaseRequest = findExistingActiveShowcaseRequest;
 
     function upsertBroadcastRequestInState(reqObj) {
-      if (!reqObj || !reqObj.id) return;
+      if (!reqObj || !reqObj.id || isSystemProfileOrNonOrderRow(reqObj)) return;
       if (!Array.isArray(AppState.broadcastRequests)) AppState.broadcastRequests = [];
       const existingIdx = AppState.broadcastRequests.findIndex(x => x && x.id === reqObj.id);
       if (existingIdx >= 0) {
@@ -11905,95 +11925,120 @@
     window.focusLiveRequestInClientView = focusLiveRequestInClientView;
 
     let _pfLoadReqSeq = 0;
-    async function loadRequestsFromSupabase() {
+    let _pfLoadReqInFlight = null;
+    let _pfLastLoadRequestsAt = 0;
+    let _pfLastCatalogFetchAt = 0;
+    let _pfCachedCatalogRows = [];
+    const EXCLUDE_NON_ORDER_QUERY = 'status=neq.SYSTEM_USER_PROFILE&status=not.in.(PORTFOLIO_WORK,CERTIFIED_REVIEW,DELETED,CANCELLATA_DEFINITIVAMENTE)&id=not.like.USER-PROFILE-*';
+
+    async function loadRequestsFromSupabase(options = {}) {
+      const forceFetch = Boolean(options && options.force);
+      if (!forceFetch) {
+        if (_pfLoadReqInFlight) return _pfLoadReqInFlight;
+        if (Date.now() - _pfLastLoadRequestsAt < 900) return;
+      }
+
       const reqSeq = ++_pfLoadReqSeq;
-      try {
-        let authCtx = await getSupabaseAuthContext();
-        if (AppState.user && AppState.user.isLoggedIn && !authCtx.isAuthenticated && typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
-          await new Promise(r => setTimeout(r, 250));
-          authCtx = await getSupabaseAuthContext();
-        }
-        if (reqSeq !== _pfLoadReqSeq) return;
-
-        const isLoggedIn = Boolean(AppState.user && AppState.user.isLoggedIn && (authCtx.authUid || AppState.user.id || AppState.user.userId || AppState.user.email));
-        const myUidRaw = (authCtx.authUid || (AppState.user && (AppState.user.id || AppState.user.userId)) || '').trim();
-        const myUid = myUidRaw.toLowerCase();
-        const myEmail = ((authCtx.email || (AppState.user && AppState.user.email) || '')).toLowerCase().trim();
-        const myName = ((AppState.user && AppState.user.name) || '').toLowerCase().trim();
-        const isClient = AppState.user && AppState.user.role !== 'creator';
-        const isCreator = AppState.user && AppState.user.role === 'creator';
-
-        // 0. Carica sempre il catalogo pubblico (Opere in vetrina + Recensioni certificate)
-        let catalogRows = [];
+      _pfLastLoadRequestsAt = Date.now();
+      const runPromise = (async () => {
         try {
-          const catRes = await rawSupabaseRest('broadcast_requests?select=*&status=in.(PORTFOLIO_WORK,CERTIFIED_REVIEW)&order=created_at.desc');
-          if (!catRes.error && Array.isArray(catRes.data)) {
-            catalogRows = catRes.data;
+          let authCtx = await getSupabaseAuthContext();
+          if (AppState.user && AppState.user.isLoggedIn && !authCtx.isAuthenticated && typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
+            await new Promise(r => setTimeout(r, 250));
+            authCtx = await getSupabaseAuthContext();
           }
-        } catch (catErr) {}
+          if (reqSeq !== _pfLoadReqSeq) return;
 
-        // 1. Se NON autenticato: azzera richieste private e carica solo vetrina/recensioni
-        let requestRows = [];
-        let querySucceeded = false;
-        const prevRlsFlag = Boolean(window.__pfHasRlsSchema);
-        if (isLoggedIn) {
-          if (isClient && isUuidString(myUidRaw)) {
-            const clientRes = await rawSupabaseRest(
-              `broadcast_requests?select=*&client_id=eq.${encodeURIComponent(myUidRaw)}&order=created_at.desc`
-            );
-            if (!clientRes.error && Array.isArray(clientRes.data)) {
-              requestRows = clientRes.data;
-              window.__pfHasRlsSchema = true;
-              querySucceeded = true;
-            } else if (clientRes.status === 400) {
-              const fallbackRes = await rawSupabaseRest('broadcast_requests?select=*&order=created_at.desc');
+          const isLoggedIn = Boolean(AppState.user && AppState.user.isLoggedIn && (authCtx.authUid || AppState.user.id || AppState.user.userId || AppState.user.email));
+          const myUidRaw = (authCtx.authUid || (AppState.user && (AppState.user.id || AppState.user.userId)) || '').trim();
+          const myUid = myUidRaw.toLowerCase();
+          const myEmail = ((authCtx.email || (AppState.user && AppState.user.email) || '')).toLowerCase().trim();
+          const myName = ((AppState.user && AppState.user.name) || '').toLowerCase().trim();
+          const isClient = AppState.user && AppState.user.role !== 'creator';
+          const isCreator = AppState.user && AppState.user.role === 'creator';
+
+          // 0. Carica catalogo pubblico (Opere in vetrina + Recensioni certificate) con caching 30s per evitare tempeste di GET durante il polling
+          const shouldRefreshCatalog = Boolean(
+            forceFetch ||
+            (options && options.includeCatalog) ||
+            _pfCachedCatalogRows.length === 0 ||
+            (Date.now() - _pfLastCatalogFetchAt > 30000)
+          );
+          let catalogRows = _pfCachedCatalogRows;
+          if (shouldRefreshCatalog) {
+            try {
+              const catRes = await rawSupabaseRest('broadcast_requests?select=*&status=in.(PORTFOLIO_WORK,CERTIFIED_REVIEW)&order=created_at.desc');
+              if (!catRes.error && Array.isArray(catRes.data)) {
+                _pfCachedCatalogRows = catRes.data.filter(r => !isSystemProfileOrNonOrderRow(r));
+                _pfLastCatalogFetchAt = Date.now();
+                catalogRows = _pfCachedCatalogRows;
+              }
+            } catch (catErr) {}
+          }
+
+          // 1. Se NON autenticato: azzera richieste private e carica solo vetrina/recensioni
+          let requestRows = [];
+          let querySucceeded = false;
+          const prevRlsFlag = Boolean(window.__pfHasRlsSchema);
+          if (isLoggedIn) {
+            if (isClient && isUuidString(myUidRaw)) {
+              const clientRes = await rawSupabaseRest(
+                `broadcast_requests?select=*&client_id=eq.${encodeURIComponent(myUidRaw)}&${EXCLUDE_NON_ORDER_QUERY}&order=created_at.desc`
+              );
+              if (!clientRes.error && Array.isArray(clientRes.data)) {
+                requestRows = clientRes.data;
+                window.__pfHasRlsSchema = true;
+                querySucceeded = true;
+              } else if (clientRes.status === 400) {
+                const fallbackRes = await rawSupabaseRest(`broadcast_requests?select=*&${EXCLUDE_NON_ORDER_QUERY}&order=created_at.desc`);
+                if (!fallbackRes.error && Array.isArray(fallbackRes.data)) {
+                  requestRows = fallbackRes.data;
+                  querySucceeded = true;
+                }
+              }
+            } else if (isCreator && isUuidString(myUidRaw)) {
+              const orFilter = `(maker_id.eq.${encodeURIComponent(myUidRaw)},and(status.eq.open,maker_id.is.null),and(status.ilike.*aperta*,maker_id.is.null),and(status.ilike.*attesa*,maker_id.is.null))`;
+              const makerRes = await rawSupabaseRest(
+                `broadcast_requests?select=*&or=${orFilter}&${EXCLUDE_NON_ORDER_QUERY}&order=created_at.desc`
+              );
+              if (!makerRes.error && Array.isArray(makerRes.data)) {
+                requestRows = makerRes.data;
+                window.__pfHasRlsSchema = true;
+                querySucceeded = true;
+              } else if (makerRes.status === 400) {
+                const fallbackRes = await rawSupabaseRest(`broadcast_requests?select=*&${EXCLUDE_NON_ORDER_QUERY}&order=created_at.desc`);
+                if (!fallbackRes.error && Array.isArray(fallbackRes.data)) {
+                  requestRows = fallbackRes.data;
+                  querySucceeded = true;
+                }
+              }
+            } else {
+              const fallbackRes = await rawSupabaseRest(`broadcast_requests?select=*&${EXCLUDE_NON_ORDER_QUERY}&order=created_at.desc`);
               if (!fallbackRes.error && Array.isArray(fallbackRes.data)) {
                 requestRows = fallbackRes.data;
                 querySucceeded = true;
               }
             }
-          } else if (isCreator && isUuidString(myUidRaw)) {
-            const orFilter = `(maker_id.eq.${encodeURIComponent(myUidRaw)},and(status.eq.open,maker_id.is.null),and(status.ilike.*aperta*,maker_id.is.null),and(status.ilike.*attesa*,maker_id.is.null),client_id.eq.${encodeURIComponent(myUidRaw)})`;
-            const makerRes = await rawSupabaseRest(
-              `broadcast_requests?select=*&or=${orFilter}&order=created_at.desc`
-            );
-            if (!makerRes.error && Array.isArray(makerRes.data)) {
-              requestRows = makerRes.data;
-              window.__pfHasRlsSchema = true;
-              querySucceeded = true;
-            } else if (makerRes.status === 400) {
-              const fallbackRes = await rawSupabaseRest('broadcast_requests?select=*&order=created_at.desc');
-              if (!fallbackRes.error && Array.isArray(fallbackRes.data)) {
-                requestRows = fallbackRes.data;
-                querySucceeded = true;
-              }
-            }
-          } else {
-            const fallbackRes = await rawSupabaseRest('broadcast_requests?select=*&order=created_at.desc');
-            if (!fallbackRes.error && Array.isArray(fallbackRes.data)) {
-              requestRows = fallbackRes.data;
-              querySucceeded = true;
-            }
           }
-        }
 
-        if (reqSeq !== _pfLoadReqSeq) return;
-        if (isLoggedIn && !authCtx.isAuthenticated && window.__pfHasRlsSchema && requestRows.length === 0 && (AppState.broadcastRequests || []).length > 0) {
-          // Non sovrascrivere la lista in memoria se la sessione JWT locale sta ancora completando il restore RLS
-          return;
-        }
-        const expectedRtKey = `${isUuidString(myUidRaw) ? myUidRaw : 'anon'}_${isCreator ? 'maker' : 'cli'}_${Boolean(window.__pfHasRlsSchema)}`;
-        if (isLoggedIn && typeof setupSupabaseRealtime === 'function' && (!prevRlsFlag && window.__pfHasRlsSchema || window.__pfDbChannelKey !== expectedRtKey)) {
-          setTimeout(() => {
-            setupSupabaseRealtime();
-          }, 0);
-        }
+          requestRows = (requestRows || []).filter(r => !isSystemProfileOrNonOrderRow(r));
 
-        // Unisci senza duplicati catalogo + richieste utente
-        const dataMap = new Map();
-        catalogRows.forEach(r => { if (r && r.id) dataMap.set(r.id, r); });
-        requestRows.forEach(r => { if (r && r.id) dataMap.set(r.id, r); });
-        const data = Array.from(dataMap.values());
+          if (reqSeq !== _pfLoadReqSeq) return;
+          if (isLoggedIn && !authCtx.isAuthenticated && window.__pfHasRlsSchema && requestRows.length === 0 && (AppState.broadcastRequests || []).length > 0) {
+            return;
+          }
+          const expectedRtKey = `${isUuidString(myUidRaw) ? myUidRaw : 'anon'}_${isCreator ? 'maker' : 'cli'}_${Boolean(window.__pfHasRlsSchema)}`;
+          if (isLoggedIn && typeof setupSupabaseRealtime === 'function' && (!prevRlsFlag && window.__pfHasRlsSchema || window.__pfDbChannelKey !== expectedRtKey || !window._supabaseDbChangesChannel)) {
+            setTimeout(() => {
+              setupSupabaseRealtime();
+            }, 0);
+          }
+
+          // Unisci senza duplicati catalogo + richieste utente (escludendo rigorosamente righe SYSTEM_USER_PROFILE)
+          const dataMap = new Map();
+          catalogRows.forEach(r => { if (r && r.id && !isSystemProfileOrNonOrderRow(r)) dataMap.set(r.id, r); });
+          requestRows.forEach(r => { if (r && r.id && !isSystemProfileOrNonOrderRow(r)) dataMap.set(r.id, r); });
+          const data = Array.from(dataMap.values());
 
         if (Array.isArray(data)) {
           const deletedIds = (typeof getDeletedRequestIds === 'function') ? getDeletedRequestIds() : new Set();
@@ -12037,6 +12082,8 @@
                     color: dbR.color || 'Nero Cyber',
                     colorHex: dbR.color_hex || dbR.colorHex || resolveColorNameToHex(dbR.color || 'Nero Cyber'),
                     dimensions: dbR.dimensions || '80 × 60 × 25 mm',
+                    volumeCm3: (typeof dbR.volume_cm3 === 'number' && dbR.volume_cm3 > 0) ? dbR.volume_cm3 : null,
+                    fileUrl: dbR.file_url || null,
                     price: dbR.budget || '€ 35,00',
                     photoUrl: null,
                     creatorId: dbR.maker_id || dbR.client_id || dbR.client_email || 'creator',
@@ -12270,25 +12317,61 @@
             }
           }
           if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
+          if (typeof startBroadcastSyncPolling === 'function') startBroadcastSyncPolling();
         }
-      } catch (err) {
-        console.warn('Errore lettura da Supabase:', err);
-      }
+        } catch (err) {
+          console.warn('Errore lettura da Supabase:', err);
+        } finally {
+          if (_pfLoadReqInFlight === runPromise) _pfLoadReqInFlight = null;
+        }
+      })();
+      _pfLoadReqInFlight = runPromise;
+      return runPromise;
     }
 
     function setupSupabaseRealtime() {
       if (!supabaseClient) return;
       try {
+        const curUserUid = (AppState.user && (AppState.user.id || AppState.user.userId)) || 'anon';
+        const curUserRole = (AppState.user && AppState.user.role) || 'guest';
+        const expectedGlobalKey = `${Boolean(AppState.user && AppState.user.isLoggedIn)}_${curUserUid}_${curUserRole}`;
+        const existingGlobalState = supabaseRealtimeChannel ? supabaseRealtimeChannel.state : '';
+        const shouldReuseGlobal = Boolean(
+          supabaseRealtimeChannel &&
+          window.__pfGlobalChannelKey === expectedGlobalKey &&
+          (existingGlobalState === 'joined' || existingGlobalState === 'joining')
+        );
+
+        if (shouldReuseGlobal) {
+          try {
+            if (AppState.user && AppState.user.isLoggedIn) {
+              const authUidDed = isUuidString(AppState.user.id) ? AppState.user.id : null;
+              const isCreatorDed = AppState.user.role === 'creator';
+              const expectedDbKey = `${authUidDed || 'legacy'}_${isCreatorDed ? 'maker' : 'cli'}_${Boolean(window.__pfHasRlsSchema)}`;
+              const existingState = window._supabaseDbChangesChannel ? window._supabaseDbChangesChannel.state : '';
+              const needRebuild = !window._supabaseDbChangesChannel || window.__pfDbChannelKey !== expectedDbKey || existingState === 'closed' || existingState === 'errored';
+              if (needRebuild && typeof window.__pfEnsureDbChangesChannel === 'function') {
+                window.__pfEnsureDbChangesChannel();
+              }
+            }
+          } catch (e) {}
+          if (typeof startBroadcastSyncPolling === 'function') startBroadcastSyncPolling();
+          return;
+        }
+
         if (supabaseRealtimeChannel) {
+          window.__pfClosingGlobalChannel = supabaseRealtimeChannel;
           try { supabaseClient.removeChannel(supabaseRealtimeChannel); } catch (e) {}
         }
 
+        window.__pfGlobalChannelKey = expectedGlobalKey;
         // Creiamo il canale con configurazione broadcast dedicata e resiliente
         supabaseRealtimeChannel = supabaseClient.channel('printforge_global_sync', {
           config: {
             broadcast: { self: true, ack: false }
           }
         });
+        const createdGlobalChannel = supabaseRealtimeChannel;
 
         // 1. Ascolto broadcast realtime per Chat 1-1 e Foto tra dispositivi
         // 1a. Ascolto broadcast realtime Digitazione Chat 1-1 (Typing Indicator - Privata)
@@ -12891,6 +12974,7 @@
           if (!AppState.user || !AppState.user.isLoggedIn) return;
           if (payload && payload.eventType === 'DELETE') {
             const deletedId = payload.old && payload.old.id ? payload.old.id : null;
+            if (deletedId && String(deletedId).startsWith('USER-PROFILE-')) return;
             if (deletedId) {
               AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(x => x && x.id !== deletedId);
               if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === deletedId) {
@@ -12910,13 +12994,17 @@
               if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
               if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
               if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+              if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
+              if (typeof startBroadcastSyncPolling === 'function') startBroadcastSyncPolling();
             }
-            if (typeof loadRequestsFromSupabase === 'function') loadRequestsFromSupabase();
             return;
           }
 
           const dbRow = payload && payload.new ? payload.new : null;
-          if (dbRow && dbRow.id && !String(dbRow.id).startsWith('USER-PROFILE-') && typeof normalizeBroadcastRowFromDb === 'function') {
+          if (!dbRow || isSystemProfileOrNonOrderRow(dbRow)) {
+            return;
+          }
+          if (dbRow && dbRow.id && typeof normalizeBroadcastRowFromDb === 'function') {
             const existingIdx = (AppState.broadcastRequests || []).findIndex(x => x && x.id === dbRow.id);
             const existing = existingIdx >= 0 ? AppState.broadcastRequests[existingIdx] : null;
             const myUidLow = String(AppState.user.id || AppState.user.userId || '').toLowerCase().trim();
@@ -12930,53 +13018,52 @@
               (!rowClientLow && myEmailLow && rowEmailLow === myEmailLow) ||
               (AppState.user.role === 'creator' && isOpenRequestStatusStr(dbRow.status) && !dbRow.maker_id)
             );
-            if (belongsToUser) {
-              const wasPaid = Boolean(existing && existing.escrowPaid);
-              const wasAccepted = Boolean(existing && existing.isAccepted);
-              const normalized = normalizeBroadcastRowFromDb(dbRow, existing);
-              if (normalized) {
-                if (normalized.isDeleted || (AppState.user.role !== 'creator' && (normalized.deletedByClient || normalized.hiddenForClient))) {
-                  AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(x => x && x.id !== normalized.id);
-                } else if (existingIdx >= 0) {
-                  AppState.broadcastRequests[existingIdx] = normalized;
-                } else {
-                  AppState.broadcastRequests.unshift(normalized);
+            if (!belongsToUser) return;
+
+            const wasPaid = Boolean(existing && existing.escrowPaid);
+            const wasAccepted = Boolean(existing && existing.isAccepted);
+            const normalized = normalizeBroadcastRowFromDb(dbRow, existing);
+            if (normalized) {
+              if (normalized.isDeleted || (AppState.user.role !== 'creator' && (normalized.deletedByClient || normalized.hiddenForClient))) {
+                AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(x => x && x.id !== normalized.id);
+              } else if (existingIdx >= 0) {
+                AppState.broadcastRequests[existingIdx] = normalized;
+              } else {
+                AppState.broadcastRequests.unshift(normalized);
+              }
+              if (normalized.escrowPaid) {
+                if (typeof recordPaidEscrowId === 'function') recordPaidEscrowId(normalized.id);
+                if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === normalized.id) {
+                  AppState.activeEscrowOrder.escrowPaid = true;
+                  AppState.activeEscrowOrder.paymentStatus = 'paid_in_escrow';
+                  AppState.activeEscrowOrder.timestamp = 'Pagata in Stripe Escrow';
                 }
-                if (normalized.escrowPaid) {
-                  if (typeof recordPaidEscrowId === 'function') recordPaidEscrowId(normalized.id);
-                  if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === normalized.id) {
-                    AppState.activeEscrowOrder.escrowPaid = true;
-                    AppState.activeEscrowOrder.paymentStatus = 'paid_in_escrow';
-                    AppState.activeEscrowOrder.timestamp = 'Pagata in Stripe Escrow';
-                  }
-                  if (AppState.pendingOrderDraft && AppState.pendingOrderDraft.rfpId === normalized.id && typeof closeOrderReviewModal === 'function') {
-                    AppState.pendingOrderDraft = null;
-                    closeOrderReviewModal();
-                  }
-                  if (!wasPaid && AppState.user.role !== 'creator') {
-                    showToast(`✅ Pagamento Stripe Escrow confermato in tempo reale per #${normalized.id}!`, 'success');
-                  }
+                if (AppState.pendingOrderDraft && AppState.pendingOrderDraft.rfpId === normalized.id && typeof closeOrderReviewModal === 'function') {
+                  AppState.pendingOrderDraft = null;
+                  closeOrderReviewModal();
                 }
-                const bTableEl = document.getElementById('broadcastTableContainer');
-                if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
-                if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
-                if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
-                if (typeof updateCreatorEarningsUI === 'function') updateCreatorEarningsUI();
-                if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
-                if (typeof renderClientQcDecisionUI === 'function') renderClientQcDecisionUI();
-                if (typeof applyRoleGatingForLabelDownload === 'function') applyRoleGatingForLabelDownload();
-                if (typeof syncPipelineUI === 'function') syncPipelineUI();
-                if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
-                if (!wasAccepted && normalized.isAccepted && !normalized.isCompleted && AppState.user.role !== 'creator') {
-                  if (typeof handleClientRequestAcceptedRealtime === 'function') {
-                    handleClientRequestAcceptedRealtime(normalized, { makerName: normalized.maker });
-                  }
+                if (!wasPaid && AppState.user.role !== 'creator') {
+                  showToast(`✅ Pagamento Stripe Escrow confermato in tempo reale per #${normalized.id}!`, 'success');
+                }
+              }
+              const bTableEl = document.getElementById('broadcastTableContainer');
+              if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
+              if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+              if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
+              if (typeof updateCreatorEarningsUI === 'function') updateCreatorEarningsUI();
+              if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+              if (typeof renderClientQcDecisionUI === 'function') renderClientQcDecisionUI();
+              if (typeof applyRoleGatingForLabelDownload === 'function') applyRoleGatingForLabelDownload();
+              if (typeof syncPipelineUI === 'function') syncPipelineUI();
+              if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+              if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
+              if (typeof startBroadcastSyncPolling === 'function') startBroadcastSyncPolling();
+              if (!wasAccepted && normalized.isAccepted && !normalized.isCompleted && AppState.user.role !== 'creator') {
+                if (typeof handleClientRequestAcceptedRealtime === 'function') {
+                  handleClientRequestAcceptedRealtime(normalized, { makerName: normalized.maker });
                 }
               }
             }
-          }
-          if (typeof loadRequestsFromSupabase === 'function') {
-            loadRequestsFromSupabase();
           }
         };
 
@@ -13050,55 +13137,66 @@
         };
 
         // 5. Canale DB dedicato Postgres Changes filtrato per auth.uid() (client_id / maker_id) su broadcast_requests & deal_chat_messages
-        try {
-          if (supabaseClient && AppState.user && AppState.user.isLoggedIn) {
-            const authUidDed = isUuidString(AppState.user.id) ? AppState.user.id : null;
-            const isCreatorDed = AppState.user.role === 'creator';
-            const expectedDbKey = `${authUidDed || 'legacy'}_${isCreatorDed ? 'maker' : 'cli'}_${Boolean(window.__pfHasRlsSchema)}`;
-            const existingState = window._supabaseDbChangesChannel ? window._supabaseDbChangesChannel.state : '';
-            const needRebuild = !window._supabaseDbChangesChannel || window.__pfDbChannelKey !== expectedDbKey || existingState === 'closed' || existingState === 'errored';
+        window.__pfEnsureDbChangesChannel = () => {
+          try {
+            if (supabaseClient && AppState.user && AppState.user.isLoggedIn) {
+              const authUidDed = isUuidString(AppState.user.id) ? AppState.user.id : null;
+              const isCreatorDed = AppState.user.role === 'creator';
+              const expectedDbKey = `${authUidDed || 'legacy'}_${isCreatorDed ? 'maker' : 'cli'}_${Boolean(window.__pfHasRlsSchema)}`;
+              const existingState = window._supabaseDbChangesChannel ? window._supabaseDbChangesChannel.state : '';
+              const needRebuild = !window._supabaseDbChangesChannel || window.__pfDbChannelKey !== expectedDbKey || existingState === 'closed' || existingState === 'errored';
 
-            if (needRebuild) {
-              if (window._supabaseDbChangesChannel && supabaseClient) {
-                try { supabaseClient.removeChannel(window._supabaseDbChangesChannel); } catch (rmErr) {}
-                window._supabaseDbChangesChannel = null;
+              if (needRebuild) {
+                if (window._supabaseDbChangesChannel && supabaseClient) {
+                  try { supabaseClient.removeChannel(window._supabaseDbChangesChannel); } catch (rmErr) {}
+                  window._supabaseDbChangesChannel = null;
+                }
+                window.__pfDbChannelKey = expectedDbKey;
+                const ch = supabaseClient.channel('db_changes_sync_' + expectedDbKey);
+
+                if (authUidDed && !isCreatorDed) {
+                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `client_id=eq.${authUidDed}` }, handlePostgresBroadcastRequestChange);
+                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `client_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
+                } else if (authUidDed && isCreatorDed) {
+                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `maker_id=eq.${authUidDed}` }, handlePostgresBroadcastRequestChange);
+                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `status=eq.open` }, handlePostgresBroadcastRequestChange);
+                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `maker_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
+                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `client_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
+                } else {
+                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests' }, handlePostgresBroadcastRequestChange);
+                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages' }, handlePostgresDealChatMessage);
+                }
+
+                window._supabaseDbChangesChannel = ch;
+                ch.subscribe((st) => console.log('📡 [Filtered DB Changes Status]:', st, expectedDbKey));
               }
-              window.__pfDbChannelKey = expectedDbKey;
-              const ch = supabaseClient.channel('db_changes_sync_' + expectedDbKey);
-
-              if (authUidDed && !isCreatorDed) {
-                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `client_id=eq.${authUidDed}` }, handlePostgresBroadcastRequestChange);
-                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `client_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
-              } else if (authUidDed && isCreatorDed) {
-                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `maker_id=eq.${authUidDed}` }, handlePostgresBroadcastRequestChange);
-                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `status=eq.open` }, handlePostgresBroadcastRequestChange);
-                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `client_id=eq.${authUidDed}` }, handlePostgresBroadcastRequestChange);
-                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `maker_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
-                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `client_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
-              } else {
-                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests' }, handlePostgresBroadcastRequestChange);
-                ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages' }, handlePostgresDealChatMessage);
-              }
-
-              window._supabaseDbChangesChannel = ch;
-              ch.subscribe((st) => console.log('📡 [Filtered DB Changes Status]:', st, expectedDbKey));
+            } else if (window._supabaseDbChangesChannel && supabaseClient) {
+              try { supabaseClient.removeChannel(window._supabaseDbChangesChannel); } catch (rmErr) {}
+              window._supabaseDbChangesChannel = null;
+              window.__pfDbChannelKey = '';
             }
-          } else if (window._supabaseDbChangesChannel && supabaseClient) {
-            try { supabaseClient.removeChannel(window._supabaseDbChangesChannel); } catch (rmErr) {}
-            window._supabaseDbChangesChannel = null;
-            window.__pfDbChannelKey = '';
+          } catch (err) {
+            console.warn('Realtime postgres_changes setup notice:', err);
           }
-        } catch(err) {
-          console.warn('Realtime postgres_changes setup notice:', err);
-        }
+        };
+        window.__pfEnsureDbChangesChannel();
 
+        if (window.__pfRtReconnectTimer) {
+          clearTimeout(window.__pfRtReconnectTimer);
+          window.__pfRtReconnectTimer = null;
+        }
         supabaseRealtimeChannel.subscribe((status) => {
           console.log('📡 [Supabase Channel Status]:', status);
+          if (window.__pfClosingGlobalChannel === createdGlobalChannel) return;
+          if (supabaseRealtimeChannel !== createdGlobalChannel) return;
+          if (!AppState.user || !AppState.user.isLoggedIn) return;
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            console.warn('⚠️ [Realtime Sync] Canale disconnesso/sospeso, riconnessione automatica in corso...');
-            setTimeout(() => {
+            console.warn('⚠️ [Realtime Sync] Canale disconnesso/sospeso, riconnessione pianificata...');
+            if (window.__pfRtReconnectTimer) clearTimeout(window.__pfRtReconnectTimer);
+            window.__pfRtReconnectTimer = setTimeout(() => {
+              window.__pfRtReconnectTimer = null;
               if (typeof setupSupabaseRealtime === 'function') setupSupabaseRealtime();
-            }, 1500);
+            }, 3500);
           }
         });
         if (typeof startBroadcastSyncPolling === 'function') {
@@ -13110,18 +13208,75 @@
     }
 
     let _pfBroadcastSyncInterval = null;
+    let _pfBroadcastSyncCadenceMs = 0;
+    function hasClientOpenPendingOrders() {
+      if (!AppState.user || !AppState.user.isLoggedIn || AppState.user.role === 'creator') return false;
+      const clientList = (typeof getClientVisibleBroadcastRequests === 'function')
+        ? getClientVisibleBroadcastRequests()
+        : (AppState.broadcastRequests || []);
+      return clientList.some(r =>
+        r &&
+        !isSystemProfileOrNonOrderRow(r) &&
+        !r.isAccepted &&
+        !r.isCompleted &&
+        !r.isDeleted &&
+        isOpenRequestStatusStr(r.status)
+      );
+    }
+    window.hasClientOpenPendingOrders = hasClientOpenPendingOrders;
+
     function startBroadcastSyncPolling() {
+      const isLoggedIn = Boolean(AppState.user && AppState.user.isLoggedIn);
+      const v = AppState.currentView || 'client-home';
+      const isClientOpenPolling = Boolean(
+        isLoggedIn &&
+        AppState.user.role !== 'creator' &&
+        ['client-request', 'showcase-order'].includes(v) &&
+        hasClientOpenPendingOrders()
+      );
+      const isOrderRoomPolling = Boolean(isLoggedIn && v === 'order-room' && AppState.activeEscrowOrder && AppState.activeEscrowOrder.id);
+      const isCreatorBoardPolling = Boolean(isLoggedIn && AppState.user.role === 'creator' && v === 'creator-requests');
+
+      let desiredCadenceMs = 0;
+      if (isClientOpenPolling) desiredCadenceMs = 3000;
+      else if (isOrderRoomPolling) desiredCadenceMs = 5000;
+      else if (isCreatorBoardPolling) desiredCadenceMs = 8000;
+
+      if (!desiredCadenceMs) {
+        if (_pfBroadcastSyncInterval) {
+          clearInterval(_pfBroadcastSyncInterval);
+          _pfBroadcastSyncInterval = null;
+        }
+        _pfBroadcastSyncCadenceMs = 0;
+        return;
+      }
+
+      if (_pfBroadcastSyncInterval && _pfBroadcastSyncCadenceMs === desiredCadenceMs) {
+        return;
+      }
+
       if (_pfBroadcastSyncInterval) clearInterval(_pfBroadcastSyncInterval);
+      _pfBroadcastSyncCadenceMs = desiredCadenceMs;
       _pfBroadcastSyncInterval = setInterval(async () => {
         try {
           if (typeof document !== 'undefined' && document.hidden) return;
-          if (!AppState.user || !AppState.user.isLoggedIn) return;
-          const v = AppState.currentView || 'client-home';
-          if (!['client-request', 'creator-requests', 'order-room', 'deal-chat'].includes(v)) return;
-          if (typeof loadRequestsFromSupabase === 'function') {
-            await loadRequestsFromSupabase();
+          if (!AppState.user || !AppState.user.isLoggedIn) {
+            startBroadcastSyncPolling();
+            return;
           }
-          if (v === 'order-room' && AppState.activeEscrowOrder && AppState.activeEscrowOrder.id && typeof loadDealChatMessages === 'function') {
+          const curV = AppState.currentView || 'client-home';
+          if (AppState.user.role !== 'creator' && ['client-request', 'showcase-order'].includes(curV) && !hasClientOpenPendingOrders()) {
+            startBroadcastSyncPolling();
+            return;
+          }
+          if (!['client-request', 'showcase-order', 'creator-requests', 'order-room', 'deal-chat'].includes(curV)) {
+            startBroadcastSyncPolling();
+            return;
+          }
+          if (typeof loadRequestsFromSupabase === 'function') {
+            await loadRequestsFromSupabase({ includeCatalog: false });
+          }
+          if (curV === 'order-room' && AppState.activeEscrowOrder && AppState.activeEscrowOrder.id && typeof loadDealChatMessages === 'function') {
             const msgs = await loadDealChatMessages(AppState.activeEscrowOrder.id);
             const rfp = (AppState.broadcastRequests || []).find(r => r && r.id === AppState.activeEscrowOrder.id);
             if (rfp && msgs && typeof renderEscrowInlineChatMessages === 'function') {
@@ -13129,7 +13284,7 @@
             }
           }
         } catch (e) {}
-      }, 5000);
+      }, desiredCadenceMs);
     }
     window.startBroadcastSyncPolling = startBroadcastSyncPolling;
 
@@ -13250,6 +13405,21 @@
       if (e.key === CREATOR_STORAGE_KEY) { updateLiveCreatorsCountDisplay(); }
     });
 
+    const OPTIONAL_INSERT_SCHEMA_COLS = ['showcase_work_id', 'volume_cm3', 'file_url', 'maker_id', 'request_id'];
+
+    function extractMissingOptionalInsertColumn(errMsg) {
+      const msg = String(errMsg || '');
+      if (!msg.includes('PGRST204') && !msg.includes('42703') && !msg.toLowerCase().includes('could not find') && !msg.toLowerCase().includes('does not exist')) {
+        return null;
+      }
+      for (const col of OPTIONAL_INSERT_SCHEMA_COLS) {
+        if (msg.includes(`'${col}'`) || msg.includes(`"${col}"`) || msg.includes(`.${col}`) || msg.includes(` ${col} `)) {
+          return col;
+        }
+      }
+      return null;
+    }
+
     async function saveRequestToSupabase(req) {
       if (!req || !req.id) return;
       try {
@@ -13266,10 +13436,24 @@
         const resolvedClientEmail = (req.clientEmail || req.client_email || currentUserEmail || '').toLowerCase().trim();
         const resolvedUserId = String(currentUserId).trim();
         const resolvedClientName = (req.shippingName || req.clientName || (AppState.user && AppState.user.isLoggedIn && AppState.user.name) || '').trim();
-        const clientUuid = isUuidString(authCtx.userId)
+        let clientUuid = isUuidString(authCtx.userId)
           ? authCtx.userId
           : (isUuidString(resolvedUserId) ? resolvedUserId : null);
+        if (!clientUuid && typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.getUser === 'function') {
+          try {
+            const { data: uData } = await supabaseClient.auth.getUser();
+            if (uData && uData.user && isUuidString(uData.user.id)) {
+              clientUuid = uData.user.id;
+            }
+          } catch (uErr) {}
+        }
         const rfpIdStr = String(req.id).trim();
+        if (rfpIdStr.startsWith('USER-PROFILE-') || String(req.status || '').trim().toUpperCase() === 'SYSTEM_USER_PROFILE') {
+          throw new Error('Operazione bloccata: una richiesta ordine non può usare lo stato SYSTEM_USER_PROFILE o ID USER-PROFILE-*.');
+        }
+        if (!clientUuid) {
+          throw new Error('Sessione Supabase non valida: client_id UUID mancante. Rieffettua il login e riprova.');
+        }
 
         const targetCreatorUuid = isUuidString(req.maker_id)
           ? req.maker_id
@@ -13277,12 +13461,24 @@
         const safeWorkPhotoUrl = (req.workPhotoUrl && !String(req.workPhotoUrl).startsWith('data:'))
           ? req.workPhotoUrl
           : null;
+        const resolvedVolumeCm3 = (typeof req.volume_cm3 === 'number' && Number.isFinite(req.volume_cm3) && req.volume_cm3 > 0)
+          ? Math.round(req.volume_cm3 * 100) / 100
+          : ((typeof req.volumeCm3 === 'number' && Number.isFinite(req.volumeCm3) && req.volumeCm3 > 0)
+            ? Math.round(req.volumeCm3 * 100) / 100
+            : (typeof window !== 'undefined' && typeof window.__lastComputedVolumeCm3 === 'number' && window.__lastComputedVolumeCm3 > 0
+              ? Math.round(window.__lastComputedVolumeCm3 * 100) / 100
+              : null));
+        const resolvedFileUrl = (typeof req.file_url === 'string' && req.file_url.trim() && !req.file_url.trim().startsWith('data:'))
+          ? req.file_url.trim()
+          : ((typeof req.fileUrl === 'string' && req.fileUrl.trim() && !req.fileUrl.trim().startsWith('data:'))
+            ? req.fileUrl.trim()
+            : safeWorkPhotoUrl);
 
         const payloadNotes = (typeof buildNotesPayload === 'function')
           ? buildNotesPayload(req, {
               requestId: rfpIdStr,
               userId: resolvedUserId,
-              client_id: clientUuid || resolvedUserId,
+              client_id: clientUuid,
               maker_id: targetCreatorUuid,
               clientEmail: resolvedClientEmail,
               deadline: req.deadline || (typeof document !== 'undefined' && document.getElementById('reqDeadline')?.value) || 'Standard 3-5 giorni',
@@ -13299,6 +13495,8 @@
               targetCreatorName: req.targetCreatorName || null,
               targetCreatorEmail: req.targetCreatorEmail || null,
               workPhotoUrl: safeWorkPhotoUrl,
+              fileUrl: resolvedFileUrl,
+              volumeCm3: resolvedVolumeCm3,
               aiImage: null,
               showcaseWorkId: req.showcaseWorkId || null
             })
@@ -13311,12 +13509,16 @@
         } else if (typeof req.colorHex === 'string' && req.colorHex.trim()) {
           colorHexStr = req.colorHex.trim();
         }
+        const safeOrderStatus = (!req.status || String(req.status).trim().toUpperCase() === 'SYSTEM_USER_PROFILE' || isOpenRequestStatusStr(req.status))
+          ? 'open'
+          : String(req.status).trim();
 
         // 0. Server-side strict validation & insert via Next.js API Route (/api/requests)
         let inserted = false;
         let lastErrorMsg = '';
         let shouldAllowStaticFallback = false;
         let savedApiResult = null;
+        let savedDbRow = null;
 
         if (authCtx && authCtx.isAuthenticated && authCtx.accessToken) {
           try {
@@ -13339,6 +13541,8 @@
                 infill: String(req.infill || '').trim(),
                 quantity: String(req.quantity || '').trim(),
                 dimensions: String(req.dimensions || '').trim(),
+                volumeCm3: resolvedVolumeCm3,
+                fileUrl: resolvedFileUrl,
                 budget: String(req.budget || '').trim(),
                 budgetEur: typeof req.manufacturingEur === 'number' && req.manufacturingEur > 0
                   ? req.manufacturingEur
@@ -13356,7 +13560,7 @@
                 deadline: req.deadline || 'Standard 3-5 giorni',
                 notes: notesStr,
                 rawUserNotes: req.rawUserNotes || req.notes || '',
-                status: String(req.status || 'open').trim(),
+                status: safeOrderStatus,
                 maker_id: targetCreatorUuid,
                 isDirectShowcase: Boolean(req.isDirectShowcase || req.isShowcaseOrder),
                 isShowcaseOrder: Boolean(req.isShowcaseOrder || req.isDirectShowcase),
@@ -13371,6 +13575,7 @@
             if (apiRes.ok && apiData && apiData.success) {
               inserted = true;
               savedApiResult = apiData;
+              savedDbRow = apiData.request || null;
               if (apiData.deduplicated) {
                 console.log('♻️ [API /api/requests] Idempotenza attiva, riutilizzo richiesta esistente:', apiData.id || rfpIdStr);
               } else {
@@ -13404,8 +13609,11 @@
           shouldAllowStaticFallback = true;
         }
 
-        const basePayload = {
+        const insertPayload = {
           id: rfpIdStr,
+          request_id: rfpIdStr,
+          client_id: clientUuid,
+          maker_id: targetCreatorUuid,
           title: String(req.title || '').trim(),
           client_name: resolvedClientName,
           client_city: `${String(req.shippingCity || req.clientCity || '').trim()} (${String(req.shippingProv || 'IT').trim()})`,
@@ -13417,108 +13625,111 @@
           infill: String(req.infill || '').trim(),
           quantity: String(req.quantity || '').trim(),
           dimensions: String(req.dimensions || '').trim(),
+          ...(resolvedVolumeCm3 !== null ? { volume_cm3: resolvedVolumeCm3 } : {}),
+          ...(resolvedFileUrl ? { file_url: resolvedFileUrl } : {}),
           budget: String(req.budget || '').trim(),
           notes: notesStr,
-          status: String(req.status || 'open').trim(),
+          status: safeOrderStatus,
           file_name: String(req.fileName || 'part.stl').trim(),
-          maker_name: (req.isAccepted && req.maker_name) ? String(req.maker_name).trim() : null
-        };
-
-        const strictPayload = {
-          ...basePayload,
-          request_id: rfpIdStr,
-          ...(clientUuid ? { client_id: clientUuid } : {}),
-          maker_id: targetCreatorUuid,
+          maker_name: (req.isAccepted && req.maker_name) ? String(req.maker_name).trim() : null,
           ...(req.showcaseWorkId ? { showcase_work_id: String(req.showcaseWorkId).trim() } : {})
         };
 
         const creds = getSupabaseCredentials();
 
-        // 1. Static/fallback REST insert ONLY when API route is unavailable (e.g. static HTML preview)
+        // 1. Static/fallback REST insert con Prefer return=representation (MAI rimuovere client_id o status)
         if (!inserted && shouldAllowStaticFallback) {
           try {
-            let restRes = await rawSupabaseRest('broadcast_requests', 'POST', strictPayload, { 'Prefer': 'return=minimal' });
-            if (restRes && restRes.status === 400) {
-              const errPeek = await restRes.text().catch(() => '');
-              if (errPeek.includes('request_id') || errPeek.includes('client_id') || errPeek.includes('maker_id') || errPeek.includes('showcase_work_id') || errPeek.includes('PGRST204') || errPeek.includes('42703')) {
-                restRes = await rawSupabaseRest('broadcast_requests', 'POST', basePayload, { 'Prefer': 'return=minimal' });
-              } else {
-                lastErrorMsg = `REST HTTP 400: ${errPeek}`;
+            let candidate = { ...insertPayload };
+            for (let attempt = 0; attempt < 5; attempt++) {
+              const restRes = await rawSupabaseRest('broadcast_requests', 'POST', candidate, { 'Prefer': 'return=representation' });
+              if (restRes && !restRes.error) {
+                inserted = true;
+                savedDbRow = Array.isArray(restRes.data) ? restRes.data[0] : restRes.data;
+                console.log('✅ [Supabase Authenticated REST] Inserito con return=representation:', candidate.id);
+                break;
               }
+              const errMsg = (restRes && (restRes.error || restRes.rawText)) || ('HTTP ' + (restRes ? restRes.status : 'unknown'));
+              lastErrorMsg = errMsg;
+              const missingCol = extractMissingOptionalInsertColumn(errMsg);
+              if (missingCol && Object.prototype.hasOwnProperty.call(candidate, missingCol)) {
+                delete candidate[missingCol];
+                continue;
+              }
+              console.warn('⚠️ [Supabase REST Warning]:', restRes ? restRes.status : 0, errMsg);
+              break;
             }
-            if (restRes && (restRes.ok || restRes.status === 201 || restRes.status === 200 || restRes.status === 204)) {
-              inserted = true;
-              console.log('✅ [Supabase Authenticated REST] Inserito con isolamento account:', strictPayload.id);
-            } else if (restRes && !lastErrorMsg) {
-              const errBody = await restRes.text().catch(() => '');
-              lastErrorMsg = `REST HTTP ${restRes.status}: ${errBody}`;
-              console.warn('⚠️ [Supabase REST Warning]:', restRes.status, errBody);
-            }
-          } catch(restErr) {
+          } catch (restErr) {
             lastErrorMsg = restErr && restErr.message ? restErr.message : String(restErr);
             console.warn('⚠️ [Supabase REST Exception]:', restErr);
           }
         }
 
-        // 2. Secondary fallback via authenticated Supabase SDK (strictly on static fallback)
+        // 2. Secondary fallback via authenticated Supabase SDK (.insert([...]).select('*').single())
         if (!inserted && shouldAllowStaticFallback && typeof window.supabase !== 'undefined') {
           try {
             if (!supabaseClient || typeof supabaseClient.from !== 'function') {
               supabaseClient = window.supabase.createClient(creds.url, creds.key, {
-              auth: {
-                persistSession: true,
-                autoRefreshToken: true,
-                detectSessionInUrl: true
+                auth: {
+                  persistSession: true,
+                  autoRefreshToken: true,
+                  detectSessionInUrl: true
+                }
+              });
+            }
+            let candidate = { ...insertPayload };
+            for (let attempt = 0; attempt < 5; attempt++) {
+              const { data: insData, error: insError } = await supabaseClient
+                .from('broadcast_requests')
+                .insert([candidate])
+                .select('*')
+                .single();
+              if (!insError && insData) {
+                inserted = true;
+                savedDbRow = insData;
+                console.log('✅ [Supabase SDK Insert] Inserito con select().single():', candidate.id);
+                break;
               }
-            });
+              const errDetailStr = insError ? `${insError.code ? `[${insError.code}] ` : ''}${insError.message || ''}${insError.details ? ` (${insError.details})` : ''}` : 'Risposta vuota da insert().select().single()';
+              lastErrorMsg = errDetailStr;
+              const missingCol = extractMissingOptionalInsertColumn(errDetailStr);
+              if (missingCol && Object.prototype.hasOwnProperty.call(candidate, missingCol)) {
+                delete candidate[missingCol];
+                continue;
+              }
+              console.warn('⚠️ [Supabase SDK Insert Warning]:', errDetailStr);
+              break;
             }
-            let { error } = await supabaseClient.from('broadcast_requests').insert([strictPayload]);
-            if (error && (String(error.code || '') === 'PGRST204' || String(error.message || '').includes('client_id') || String(error.message || '').includes('request_id') || String(error.message || '').includes('showcase_work_id'))) {
-              ({ error } = await supabaseClient.from('broadcast_requests').insert([basePayload]));
-            }
-            if (!error) {
-              inserted = true;
-              console.log('✅ [Supabase SDK Insert] Inserito con successo su Supabase Cloud:', strictPayload.id);
-            } else {
-              lastErrorMsg = error.message || JSON.stringify(error);
-              console.warn('⚠️ [Supabase SDK Insert Warning]:', lastErrorMsg);
-            }
-          } catch(sdkErr) {
+          } catch (sdkErr) {
             lastErrorMsg = sdkErr && sdkErr.message ? sdkErr.message : String(sdkErr);
             console.warn('⚠️ [Supabase SDK Insert Exception]:', sdkErr);
           }
         }
 
         if (!inserted) {
-          const errDetail = `Impossibile salvare l'ordine #${strictPayload.id} su Supabase Cloud. Dettaglio: ${lastErrorMsg || 'Verifica autenticazione e permessi RLS'}`;
+          const errDetail = `Impossibile salvare l'ordine #${insertPayload.id} su Supabase Cloud. Dettaglio: ${lastErrorMsg || 'Verifica autenticazione, schema DB e permessi RLS'}`;
           console.error('❌ ' + errDetail);
           if (typeof showToast === 'function') showToast('❌ ' + errDetail, 'error');
           throw new Error(errDetail);
         }
 
         let finalReqObj = req;
-        if (savedApiResult && savedApiResult.request && typeof normalizeBroadcastRowFromDb === 'function') {
-          finalReqObj = normalizeBroadcastRowFromDb(savedApiResult.request, req);
+        const rowForNormalize = savedDbRow || (savedApiResult && savedApiResult.request) || null;
+        if (rowForNormalize && typeof normalizeBroadcastRowFromDb === 'function') {
+          finalReqObj = normalizeBroadcastRowFromDb(rowForNormalize, req);
         } else if (savedApiResult && savedApiResult.id) {
           finalReqObj = { ...req, id: savedApiResult.id };
         }
 
-        if (typeof loadRequestsFromSupabase === 'function') {
-          await loadRequestsFromSupabase();
-        }
-
-        const refreshedMatch = (AppState.broadcastRequests || []).find(x => x && x.id === finalReqObj.id);
-        if (refreshedMatch) {
-          if (!refreshedMatch.workPhotoUrl && finalReqObj.workPhotoUrl) refreshedMatch.workPhotoUrl = finalReqObj.workPhotoUrl;
-          if (!refreshedMatch.aiImage && finalReqObj.aiImage) refreshedMatch.aiImage = finalReqObj.aiImage;
-          finalReqObj = refreshedMatch;
-        } else {
+        if (typeof upsertBroadcastRequestInState === 'function') {
           upsertBroadcastRequestInState(finalReqObj);
         }
 
         if (!savedApiResult || !savedApiResult.deduplicated) {
           broadcastRealtimeEvent('request_created', { request: finalReqObj });
         }
+        if (typeof setupSupabaseRealtime === 'function') setupSupabaseRealtime();
+        if (typeof startBroadcastSyncPolling === 'function') startBroadcastSyncPolling();
 
         return {
           request: finalReqObj,
@@ -22099,7 +22310,7 @@ END-ISO-10303-21;`;
       return (AppState.broadcastRequests || []).filter(r => {
         if (!r || !r.id) return false;
         if (["RFP-4120", "RFP-1044", "RFP-3891", "RFP-6482", "RFP-9821", "TEST-PING-1"].includes(r.id)) return false;
-        if (r.id.startsWith('USER-PROFILE-') || String(r.id).startsWith('REV-') || String(r.id).startsWith('WORK-') || String(r.title || '').startsWith('CREATOR_REVIEW:') || r.status === 'CERTIFIED_REVIEW') return false;
+        if (isSystemProfileOrNonOrderRow(r)) return false;
         if (r.isRejected || r.isDeleted || r.isCompleted || r.isClosed || r.isDelivered) return false;
 
         const reqClientEmail = (r.clientEmail || r.client_email || '').toLowerCase().trim();
@@ -22143,16 +22354,15 @@ END-ISO-10303-21;`;
 
       const idStr = String(r.id);
       const blk = ['RFP-4120', 'RFP-1044', 'RFP-3891', 'RFP-6482', 'RFP-9821', 'TEST-PING-1'];
-      if (blk.includes(idStr) || idStr.startsWith('USER-PROFILE-') || idStr.startsWith('REV-') || idStr.startsWith('WORK-')) return false;
+      if (blk.includes(idStr) || isSystemProfileOrNonOrderRow(r)) return false;
 
       const st = String(r.status || '').toUpperCase();
-      if (st === 'PORTFOLIO_WORK' || st === 'CERTIFIED_REVIEW' || st === 'SYSTEM_USER_PROFILE' || String(r.title || '').startsWith('CREATOR_REVIEW:')) return false;
       if (r.isRejected || r.isDeleted || r.isCompleted || r.isDelivered || r.isClosed) return false;
       if (st.includes('COMPLETAT') || st.includes('CONSEGNAT') || st.includes('SVINCOLAT') || st.includes('ARCHIVIAT') || st.includes('RIMBORSAT') || st.includes('CANCELLAT') || st.includes('DELETED') || st.includes('RIFIUTAT') || st.includes('REJECTED')) {
         return false;
       }
 
-      const isAcc = r.isAccepted === true || st.includes('ACCETTAT') || st.includes('LAVORAZION') || st.includes('PAGATA IN ESCROW');
+      const isAcc = r.isAccepted === true || st === 'ACCEPTED' || st === 'IN_PROGRESS' || st === 'ESCROW_PAID' || st.includes('ACCETTAT') || st.includes('LAVORAZION') || st.includes('PAGATA IN ESCROW');
       if (!isAcc) return false;
 
       const myMakerEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
@@ -22910,7 +23120,7 @@ END-ISO-10303-21;`;
       if (isCreator) {
         // Per il Creator: ha accesso se ha una commessa presa in carico non ancora conclusa
         return (AppState.broadcastRequests || []).some(r => {
-          if (!r || !r.id || String(r.id).startsWith('USER-PROFILE-') || ['RFP-3891', 'RFP-6482', 'RFP-9821', 'TEST-PING-1'].includes(r.id) || r.isDeleted || r.isRejected || r.isCompleted || r.isClosed || r.isDelivered) return false;
+          if (!r || !r.id || isSystemProfileOrNonOrderRow(r) || ['RFP-3891', 'RFP-6482', 'RFP-9821', 'TEST-PING-1'].includes(r.id) || r.isDeleted || r.isRejected || r.isCompleted || r.isClosed || r.isDelivered) return false;
           if (typeof r.status === 'string' && (r.status.includes('CONSEGNAT') || r.status.includes('SVINCOLAT') || r.status.includes('ARCHIVIAT') || r.status.includes('COMPLETAT'))) {
             return false;
           }
@@ -22926,7 +23136,7 @@ END-ISO-10303-21;`;
       } else {
         // Per il Cliente: ha accesso ESCLUSIVAMENTE se ha una commessa attiva ACCETTATA dal Maker e NON ancora completata
         return (AppState.broadcastRequests || []).some(r => {
-          if (!r || !r.id || String(r.id).startsWith('USER-PROFILE-') || r.isDeleted || r.isRejected || r.isCompleted || r.isClosed || r.isDelivered) return false;
+          if (!r || !r.id || isSystemProfileOrNonOrderRow(r) || r.isDeleted || r.isRejected || r.isCompleted || r.isClosed || r.isDelivered) return false;
           if (typeof r.status === 'string' && (r.status.includes('CONSEGNAT') || r.status.includes('SVINCOLAT') || r.status.includes('ARCHIVIAT') || r.status.includes('COMPLETAT'))) {
             return false;
           }
@@ -25404,6 +25614,9 @@ const warnBox = document.getElementById('budgetWarningBox');
           if (el) el.innerText = budgetDisplayStr;
         });
 
+        window.__lastComputedVolumeCm3 = (hasDims && valX > 0 && valY > 0 && valZ > 0)
+          ? Math.round((((valX * valY * valZ) / 1000) * 0.61) * 100) / 100
+          : 0;
         const checkoutPart = document.getElementById('checkoutPartCost');
         if (checkoutPart) checkoutPart.innerText = '--';
         const checkoutTotal = document.getElementById('checkoutTotalEscrow');
@@ -25518,6 +25731,7 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (cHours) cHours.innerText = `~${totalHours} ${hourUnit}`;
       if (cQuote) cQuote.innerText = `€ ${computedPrice.toFixed(2).replace('.', ',')}`;
 
+      window.__lastComputedVolumeCm3 = Math.round(effectiveVolCm3 * 100) / 100;
       window.__lastComputedQuotePrice = computedPrice;
       window.__lastComputedBaseMfg = baseManufacturingPrice;
       window.__lastComputedStripeFee = stripeEscrowFee;
@@ -31451,6 +31665,9 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (!navOptions.skipHistory) {
         syncBrowserUrlForView(viewId);
       }
+      if (typeof startBroadcastSyncPolling === 'function') {
+        startBroadcastSyncPolling();
+      }
 
       if (hasExplicitRestoreScroll) {
         const targetY = Math.max(0, Math.round(navOptions.restoreScrollY));
@@ -32246,7 +32463,7 @@ const warnBox = document.getElementById('budgetWarningBox');
     }, true);
 
 
-    function handleBroadcastSubmit(e) {
+    async function handleBroadcastSubmit(e) {
       if (e && typeof e.preventDefault === 'function') {
         e.preventDefault();
       }
@@ -32405,6 +32622,9 @@ const warnBox = document.getElementById('budgetWarningBox');
         dy: dy,
         dz: dz,
         dimensionsStr: dimensionsStr,
+        volumeCm3: (typeof window !== 'undefined' && typeof window.__lastComputedVolumeCm3 === 'number' && window.__lastComputedVolumeCm3 > 0)
+          ? Math.round(window.__lastComputedVolumeCm3 * 100) / 100
+          : (dx > 0 && dy > 0 && dz > 0 ? Math.round((((dx * dy * dz) / 1000) * 0.61) * 100) / 100 : null),
         tolerance: tolerance,
         infill: infill,
         postProcess: postProcess,
@@ -32429,6 +32649,7 @@ const warnBox = document.getElementById('budgetWarningBox');
         notes: notes,
         customFileName: customFileName,
         aiImage: aiImage,
+        fileUrl: (clientFile && clientFile.url && !String(clientFile.url).startsWith('data:')) ? clientFile.url : null,
         presetKind: presetKind,
         clientFile: clientFile,
         clientEmail: clientEmail
@@ -32436,7 +32657,11 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       // Nessun checkout immediato alla creazione: pubblica subito su Supabase in attesa che un Maker la prenda in carico
       AppState.pendingOrderDraft = null;
-      executeFinalBroadcastSubmit(orderDraft);
+      try {
+        await executeFinalBroadcastSubmit(orderDraft);
+      } catch (err) {
+        console.error('❌ [handleBroadcastSubmit] Errore invio richiesta:', err);
+      }
     }
 
     function parseEuroNumber(val) {
@@ -33297,6 +33522,12 @@ const warnBox = document.getElementById('budgetWarningBox');
         color: draft.color,
         colorHex: draft.colorHexVal,
         dimensions: draft.dimensionsStr,
+        volumeCm3: (typeof draft.volumeCm3 === 'number' && draft.volumeCm3 > 0)
+          ? Math.round(draft.volumeCm3 * 100) / 100
+          : (draft.dx > 0 && draft.dy > 0 && draft.dz > 0 ? Math.round((((draft.dx * draft.dy * draft.dz) / 1000) * 0.61) * 100) / 100 : null),
+        volume_cm3: (typeof draft.volumeCm3 === 'number' && draft.volumeCm3 > 0)
+          ? Math.round(draft.volumeCm3 * 100) / 100
+          : (draft.dx > 0 && draft.dy > 0 && draft.dz > 0 ? Math.round((((draft.dx * draft.dy * draft.dz) / 1000) * 0.61) * 100) / 100 : null),
         dimX: draft.dx,
         dimY: draft.dy,
         dimZ: draft.dz,
@@ -33321,6 +33552,12 @@ const warnBox = document.getElementById('budgetWarningBox');
         deadline: draft.deadline, isFlash: isFlashOrder,
         notes: draft.notes,
         fileName: draft.customFileName,
+        fileUrl: (draft.fileUrl && !String(draft.fileUrl).startsWith('data:'))
+          ? draft.fileUrl
+          : (isDirectShowcase && directWork && directWork.photoUrl && !String(directWork.photoUrl).startsWith('data:') ? directWork.photoUrl : null),
+        file_url: (draft.fileUrl && !String(draft.fileUrl).startsWith('data:'))
+          ? draft.fileUrl
+          : (isDirectShowcase && directWork && directWork.photoUrl && !String(directWork.photoUrl).startsWith('data:') ? directWork.photoUrl : null),
         aiImage: isDirectShowcase ? (directWork.photoUrl || draft.aiImage) : draft.aiImage,
         workPhotoUrl: isDirectShowcase ? directWork.photoUrl : null,
         timestamp: timeNow,
@@ -39031,6 +39268,13 @@ function renderDealChat(rfpId) {
       const finalTotal = parseFloat((mfgNetto + stripeFee).toFixed(2));
       const budgetStr = '€ ' + finalTotal.toFixed(2).replace('.', ',');
 
+      const showcaseDimsStr = work.dimensions || '80 × 60 × 25 mm';
+      const showcaseDimMatch = String(showcaseDimsStr).match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
+      const showcaseVolCm3 = showcaseDimMatch
+        ? Math.round((((parseFloat(showcaseDimMatch[1].replace(',', '.')) * parseFloat(showcaseDimMatch[2].replace(',', '.')) * parseFloat(showcaseDimMatch[3].replace(',', '.'))) / 1000) * 0.61) * 100) / 100
+        : 73.2;
+      const safeShowcaseFileUrl = (isUserUploadedPhoto(work.photoUrl) && !String(work.photoUrl).startsWith('data:')) ? work.photoUrl : null;
+
       const orderDraft = {
         title: work.title,
         shippingName: shipName,
@@ -39045,7 +39289,8 @@ function renderDealChat(rfpId) {
         material: work.material || 'PETG Tecnico',
         color: work.color || 'Nero Cyber',
         colorHexVal: work.colorHex || '#18181b',
-        dimensionsStr: work.dimensions || '80 × 60 × 25 mm',
+        dimensionsStr: showcaseDimsStr,
+        volumeCm3: showcaseVolCm3,
         tolerance: 'Alta Precisione ±0.05 mm',
         infill: work.infill || '50% Meccanico Strutturale',
         postProcess: 'Grezzo (Supporti rimossi)',
@@ -39061,6 +39306,7 @@ function renderDealChat(rfpId) {
         notes: extraNotes ? `Ordine Vetrina 2D per "${work.title}". Maker: ${work.creatorName}. Note: ${extraNotes}` : `Ordine diretto da Vetrina 2D per opera "${work.title}". Maker: ${work.creatorName}.`,
         customFileName: (work.title.toLowerCase().replace(/[^a-z0-9]/g, '_') || 'opera') + '.stl',
         aiImage: isUserUploadedPhoto(work.photoUrl) ? work.photoUrl : null,
+        fileUrl: safeShowcaseFileUrl,
         presetKind: 'custom',
         clientEmail: (AppState.user && AppState.user.email) || document.getElementById('reqClientEmail')?.value?.trim() || '',
         isDirectShowcase: true,
@@ -39090,6 +39336,7 @@ function renderDealChat(rfpId) {
       } catch (err) {
         const errMsg = (err && err.message) || 'Errore durante la creazione della richiesta su PrintForge.';
         showShowcaseOrderError(errMsg);
+        if (typeof showToast === 'function') showToast('❌ ' + errMsg, 'error');
       } finally {
         window.__pfShowcaseSubmitInFlight = false;
         if (btn) {

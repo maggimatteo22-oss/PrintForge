@@ -101,6 +101,26 @@ export function parsePositiveDimensions(dimensions: string): boolean {
   return nums.some((n) => parseFloat(n.replace(',', '.')) > 0);
 }
 
+export function computeVolumeCm3FromInput(rawVol: unknown, dimensions?: string): number {
+  const numeric = typeof rawVol === 'number'
+    ? rawVol
+    : parseFloat(String(rawVol ?? '').replace(',', '.'));
+  if (Number.isFinite(numeric) && numeric > 0) {
+    return Math.round(numeric * 100) / 100;
+  }
+  const cleanDims = cleanText(dimensions);
+  const parts = cleanDims.match(/\d+(?:[.,]\d+)?/g);
+  if (parts && parts.length >= 3) {
+    const x = parseFloat(parts[0].replace(',', '.')) || 0;
+    const y = parseFloat(parts[1].replace(',', '.')) || 0;
+    const z = parseFloat(parts[2].replace(',', '.')) || 0;
+    if (x > 0 && y > 0 && z > 0) {
+      return Math.round(((x * y * z) / 1000) * 100) / 100;
+    }
+  }
+  return 0;
+}
+
 export function validateShippingAddress(
   input: ShippingAddressInput | null | undefined,
   fieldMap?: Partial<Record<'name' | 'street' | 'city' | 'cap' | 'prov' | 'phone', string>>
@@ -220,8 +240,10 @@ export function validateClientBroadcastRequestPayload(
   infill: string;
   quantity: string;
   dimensions: string;
+  volumeCm3: number;
   budgetEur: number;
   fileName: string;
+  fileUrl: string | null;
   shipping: NormalizedShippingAddress;
   legalAccepted: boolean;
 }> {
@@ -235,14 +257,17 @@ export function validateClientBroadcastRequestPayload(
   const quantityRaw = cleanText(input.quantity);
   const dimensions = cleanText(input.dimensions);
   const fileName = cleanText(input.fileName);
+  const rawFileUrl = cleanText(input.fileUrl ?? input.file_url ?? input.workPhotoUrl);
+  const fileUrl = rawFileUrl && !rawFileUrl.startsWith('data:') ? rawFileUrl : null;
+  const volumeCm3 = computeVolumeCm3FromInput(input.volumeCm3 ?? input.volume_cm3, dimensions);
   const budgetEur = parsePositiveMoney(input.budgetEur ?? input.budget);
   const legalAccepted = Boolean(input.legalAccepted);
   const isDirectShowcase = Boolean(input.isDirectShowcase || input.isShowcaseOrder);
 
   const errors: Record<string, string> = {};
 
-  if (!id) {
-    errors.id = REQUIRED_FIELD_ERROR;
+  if (!id || id.toUpperCase().startsWith('USER-PROFILE-')) {
+    errors.id = 'Identificativo richiesta non valido (USER-PROFILE non consentito).';
   }
   if (title.length < 2) {
     errors.reqTitle = REQUIRED_FIELD_ERROR;
@@ -314,8 +339,10 @@ export function validateClientBroadcastRequestPayload(
       infill,
       quantity: quantityRaw,
       dimensions,
+      volumeCm3,
       budgetEur,
       fileName: fileName || 'part.stl',
+      fileUrl,
       shipping: shippingRes.value!,
       legalAccepted: legalAccepted || isDirectShowcase,
     },
