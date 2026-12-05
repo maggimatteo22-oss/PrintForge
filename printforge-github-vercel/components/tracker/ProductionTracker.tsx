@@ -15,6 +15,7 @@ import {
   Play,
   RotateCw
 } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 export type ProductionStepId = 1 | 2 | 3 | 4 | 5;
 
@@ -26,43 +27,13 @@ interface ProductionTrackerProps {
   onReleaseEscrow?: (orderId: string) => void;
 }
 
-const STEPS_DATA = [
-  {
-    id: 1,
-    title: 'Approvato',
-    subtitle: 'Fondi in Escrow',
-    description: 'Ordine confermato dal Maker e fondi trattenuti in sicurezza nel conto Escrow di Stripe.',
-    icon: ShieldCheck,
-  },
-  {
-    id: 2,
-    title: 'In Coda',
-    subtitle: 'Slicing & Preparazione',
-    description: 'File STL processato dallo slicer, gcode caricato sul piatto e filamento essiccato.',
-    icon: Clock,
-  },
-  {
-    id: 3,
-    title: 'In Stampa',
-    subtitle: 'Estrusione strati',
-    description: 'Macchina in funzione. Calcolo dinamico dello stato di avanzamento della stampa.',
-    icon: Layers,
-  },
-  {
-    id: 4,
-    title: 'Pulizia / Post-prod.',
-    subtitle: 'Rimozione supporti',
-    description: 'Raffreddamento, rimozione supporti manuale, cura UV e rifinitura della superficie.',
-    icon: Sparkles,
-  },
-  {
-    id: 5,
-    title: 'Pronto per Ritiro',
-    subtitle: 'Controllo Qualità OK',
-    description: 'Ispezione AI superata. Il pezzo è pronto per il ritiro diretto o la spedizione tracciata.',
-    icon: PackageCheck,
-  },
-];
+const STEP_ICONS = {
+  1: ShieldCheck,
+  2: Clock,
+  3: Layers,
+  4: Sparkles,
+  5: PackageCheck,
+} as const;
 
 export const ProductionTracker: React.FC<ProductionTrackerProps> = ({
   orderId = 'ORD-2026-9812',
@@ -71,6 +42,11 @@ export const ProductionTracker: React.FC<ProductionTrackerProps> = ({
   priceTotal = 48.50,
   onReleaseEscrow,
 }) => {
+  const { t } = useLanguage();
+  const stepsData = t.productionTracker.steps.map((step) => ({
+    ...step,
+    icon: STEP_ICONS[step.id],
+  }));
   const [currentStep, setCurrentStep] = useState<ProductionStepId>(initialStep);
   const [elapsedHours, setElapsedHours] = useState<number>(3.8);
   const [isEscrowReleased, setIsEscrowReleased] = useState<boolean>(false);
@@ -111,20 +87,20 @@ export const ProductionTracker: React.FC<ProductionTrackerProps> = ({
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
             <h2 className="text-lg font-bold text-white tracking-tight">
-              Tracker di Produzione dal Vivo
+              {t.productionTracker.title}
             </h2>
             <span className="text-xs font-mono bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">
               #{orderId}
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Stato dell&apos;ordine sincronizzato in tempo reale con il Maker locale
+            {t.productionTracker.subtitle}
           </p>
         </div>
 
         {/* Step Testing Simulator Bar */}
         <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl">
-          <span className="text-[11px] text-slate-400 font-medium">Simula Step:</span>
+          <span className="text-[11px] text-slate-400 font-medium">{t.productionTracker.simulateStep}</span>
           <div className="flex items-center gap-1">
             {([1, 2, 3, 4, 5] as ProductionStepId[]).map((stepNum) => (
               <button
@@ -157,14 +133,14 @@ export const ProductionTracker: React.FC<ProductionTrackerProps> = ({
             className="absolute top-6 left-6 h-1 bg-emerald-500 -translate-y-1/2 z-0 shadow-lg shadow-emerald-500/50"
             initial={false}
             animate={{
-              width: `${((currentStep - 1) / (STEPS_DATA.length - 1)) * 100}%`,
+              width: `${((currentStep - 1) / (stepsData.length - 1)) * 100}%`,
             }}
             transition={{ duration: 0.5, ease: 'easeInOut' }}
           />
 
           {/* Steps Nodes */}
           <div className="relative z-10 flex justify-between">
-            {STEPS_DATA.map((step) => {
+            {stepsData.map((step) => {
               const Icon = step.icon;
               const isCompleted = currentStep > step.id;
               const isCurrent = currentStep === step.id;
@@ -225,15 +201,15 @@ export const ProductionTracker: React.FC<ProductionTrackerProps> = ({
             <div className="space-y-1 max-w-xl">
               <div className="flex items-center gap-2">
                 <span className="text-xs uppercase tracking-wider font-bold text-emerald-400">
-                  Fase Attuale: Step {currentStep} di 5
+                  {t.productionTracker.currentStagePrefix} {currentStep} {t.productionTracker.ofSteps} 5
                 </span>
                 <span className="text-slate-500">•</span>
                 <span className="text-xs text-slate-300 font-semibold">
-                  {STEPS_DATA[currentStep - 1].title}
+                  {stepsData[currentStep - 1].title}
                 </span>
               </div>
               <p className="text-sm text-slate-300">
-                {STEPS_DATA[currentStep - 1].description}
+                {stepsData[currentStep - 1].description}
               </p>
             </div>
 
@@ -241,7 +217,7 @@ export const ProductionTracker: React.FC<ProductionTrackerProps> = ({
             {currentStep === 3 && (
               <div className="w-full md:w-80 bg-slate-950 p-4 rounded-xl border border-slate-800/80 space-y-2">
                 <div className="flex justify-between text-xs font-mono">
-                  <span className="text-slate-400">Tempo Stampa:</span>
+                  <span className="text-slate-400">{t.productionTracker.printTimeLabel}</span>
                   <span className="text-emerald-400 font-bold">
                     {elapsedHours}h / {totalPrintHours}h ({printProgressPercentage}%)
                   </span>
@@ -255,8 +231,8 @@ export const ProductionTracker: React.FC<ProductionTrackerProps> = ({
                   />
                 </div>
                 <div className="flex justify-between text-[10px] text-slate-500">
-                  <span>Inizio: 11:30</span>
-                  <span>Fine stimata: 18:00</span>
+                  <span>{t.productionTracker.startLabel}</span>
+                  <span>{t.productionTracker.estimatedEndLabel}</span>
                 </div>
               </div>
             )}
@@ -268,9 +244,9 @@ export const ProductionTracker: React.FC<ProductionTrackerProps> = ({
                   <div className="flex items-center gap-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-4 py-2.5 rounded-xl text-xs font-semibold">
                     <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                     <div>
-                      <div>Fondi Escrow Rilasciati con Successo!</div>
+                      <div>{t.productionTracker.escrowReleasedTitle}</div>
                       <div className="text-[10px] text-emerald-400/80 font-mono">
-                        €{(priceTotal * 0.85).toFixed(2)} accreditati al Maker (15% platform fee trattenuta)
+                        {t.productionTracker.escrowReleasedSubtitle.replace('{makerAmount}', (priceTotal * 0.85).toFixed(2))}
                       </div>
                     </div>
                   </div>
@@ -283,7 +259,9 @@ export const ProductionTracker: React.FC<ProductionTrackerProps> = ({
                     className="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-xl shadow-emerald-900/50 flex items-center gap-2 border border-emerald-400/30"
                   >
                     <DollarSign className="w-4 h-4 text-emerald-200" />
-                    {isReleasing ? 'Rilascio fondi in corso...' : 'Conferma Ricezione & Sblocca Escrow (€' + priceTotal.toFixed(2) + ')'}
+                    {isReleasing
+                      ? t.productionTracker.releasingFunds
+                      : t.productionTracker.confirmAndRelease.replace('{total}', priceTotal.toFixed(2))}
                   </motion.button>
                 )}
               </div>

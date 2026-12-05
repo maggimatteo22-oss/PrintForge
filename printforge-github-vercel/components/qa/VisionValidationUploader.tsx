@@ -13,6 +13,7 @@ import {
   Eye
 } from 'lucide-react';
 import { QAResult } from '@/lib/vision/qaValidator';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 interface VisionValidationProps {
   orderId?: string;
@@ -23,10 +24,11 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
   orderId = 'ORD-2026-9812',
   onValidationSuccess,
 }) => {
+  const { t } = useLanguage();
   const [photo1, setPhoto1] = useState<string | null>(null);
   const [photo2, setPhoto2] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
-  const [qaResult, setQaResult] = useState<QAResult | null>(null);
+  const [scanOutcome, setScanOutcome] = useState<'pass' | 'defect' | null>(null);
 
   // Demo sample photos for quick testing
   const loadDemoPhotos = (withDefects = false) => {
@@ -37,52 +39,58 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
       setPhoto1('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600');
       setPhoto2('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600');
     }
-    setQaResult(null);
+    setScanOutcome(null);
   };
 
   const handleSimulateScan = (simulateDefect = false) => {
     if (!photo1 || !photo2) {
-      alert('Devi scattare o caricare entrambe le 2 foto prima di avviare il controllo qualità!');
+      alert(t.visionQa.missingPhotosAlert);
       return;
     }
 
     setIsScanning(true);
-    setQaResult(null);
+    setScanOutcome(null);
 
     setTimeout(() => {
       setIsScanning(false);
       if (simulateDefect) {
-        setQaResult({
+        setScanOutcome('defect');
+      } else {
+        setScanOutcome('pass');
+        if (onValidationSuccess) onValidationSuccess();
+      }
+    }, 2000);
+  };
+
+  const qaResult: QAResult | null =
+    scanOutcome === 'defect'
+      ? {
           approved: false,
           confidenceScore: 68,
           defectsDetected: [
             {
               type: 'delamination',
               severity: 'severe',
-              description: 'Delaminazione severa visibile sui layer intermedi (altezza Z ~45mm). Rischio di cedimento strutturale.',
+              description: t.visionQa.defectDelamDesc,
             },
             {
               type: 'stringing',
               severity: 'moderate',
-              description: 'Presenza di fili di estrusione non rimossi tra i fori passanti.',
+              description: t.visionQa.defectStringingDesc,
             },
           ],
-          summaryFeedback: 'La stampa non ha superato i requisiti minimi di coesione tra i layer. Spedizione bloccata: ristampa necessaria.',
+          summaryFeedback: t.visionQa.defectSummaryFail,
           reprintRequired: true,
-        });
-      } else {
-        const approvedResult: QAResult = {
+        }
+      : scanOutcome === 'pass'
+      ? {
           approved: true,
           confidenceScore: 94,
           defectsDetected: [],
-          summaryFeedback: 'Geometria perfetta, layer uniformi senza delaminazione né warping alla base. Tolleranze visive rispettate.',
+          summaryFeedback: t.visionQa.defectSummaryPass,
           reprintRequired: false,
-        };
-        setQaResult(approvedResult);
-        if (onValidationSuccess) onValidationSuccess();
-      }
-    }, 2000);
-  };
+        }
+      : null;
 
   return (
     <div className="w-full bg-slate-950 rounded-2xl border border-slate-800 p-6 shadow-2xl text-white">
@@ -94,13 +102,13 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
           </div>
           <div>
             <h2 className="text-base font-bold text-white flex items-center gap-2">
-              Controllo Qualità AI (Vision Validation)
+              {t.visionQa.title}
               <span className="text-[10px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-2 py-0.5 rounded-full font-mono uppercase">
-                Pre-Spedizione
+                {t.visionQa.badge}
               </span>
             </h2>
             <p className="text-xs text-slate-400">
-              Scatta 2 foto del manufatto per validare l&apos;assenza di difetti tipici (delaminazione, warping, stringing)
+              {t.visionQa.subtitle}
             </p>
           </div>
         </div>
@@ -111,13 +119,13 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
             onClick={() => loadDemoPhotos(false)}
             className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition"
           >
-            Carica Foto Conforme
+            {t.visionQa.loadPassingPhotos}
           </button>
           <button
             onClick={() => loadDemoPhotos(true)}
             className="text-[11px] bg-slate-800 hover:bg-slate-700 text-amber-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition"
           >
-            Carica Foto Difettosa
+            {t.visionQa.loadDefectivePhotos}
           </button>
         </div>
       </div>
@@ -128,12 +136,15 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
         <div className="border border-dashed border-slate-800 rounded-xl p-4 bg-slate-900/60 flex flex-col items-center justify-center min-h-[200px] relative overflow-hidden group">
           {photo1 ? (
             <div className="relative w-full h-44 rounded-lg overflow-hidden">
-              <img src={photo1} alt="Foto 1 Frontale" className="w-full h-full object-cover" />
+              <img src={photo1} alt={t.visionQa.photo1Title} className="w-full h-full object-cover" />
               <div className="absolute top-2 left-2 bg-slate-950/80 text-cyan-400 text-[10px] font-mono px-2 py-0.5 rounded border border-cyan-500/30">
-                Foto 1: Angolo Frontale & Base
+                {t.visionQa.photo1Badge}
               </div>
               <button
-                onClick={() => setPhoto1(null)}
+                onClick={() => {
+                  setPhoto1(null);
+                  setScanOutcome(null);
+                }}
                 className="absolute top-2 right-2 bg-slate-950/80 text-rose-400 p-1 rounded hover:bg-slate-900"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -142,15 +153,15 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
           ) : (
             <div className="text-center space-y-2">
               <Camera className="w-8 h-8 text-slate-500 mx-auto" />
-              <div className="text-xs font-semibold text-slate-300">Foto 1: Angolo Frontale & Base</div>
+              <div className="text-xs font-semibold text-slate-300">{t.visionQa.photo1Title}</div>
               <p className="text-[11px] text-slate-500 max-w-xs">
-                Inquadra la base del pezzo per verificare l&apos;adesione e l&apos;assenza di warping.
+                {t.visionQa.photo1Desc}
               </p>
               <button
                 onClick={() => setPhoto1('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600')}
                 className="mt-2 text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700 font-medium"
               >
-                Scatta o Carica Foto
+                {t.visionQa.takeOrUploadPhoto}
               </button>
             </div>
           )}
@@ -160,12 +171,15 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
         <div className="border border-dashed border-slate-800 rounded-xl p-4 bg-slate-900/60 flex flex-col items-center justify-center min-h-[200px] relative overflow-hidden group">
           {photo2 ? (
             <div className="relative w-full h-44 rounded-lg overflow-hidden">
-              <img src={photo2} alt="Foto 2 Dettaglio" className="w-full h-full object-cover" />
+              <img src={photo2} alt={t.visionQa.photo2Title} className="w-full h-full object-cover" />
               <div className="absolute top-2 left-2 bg-slate-950/80 text-amber-400 text-[10px] font-mono px-2 py-0.5 rounded border border-amber-500/30">
-                Foto 2: Macro Layer & Dettagli
+                {t.visionQa.photo2Badge}
               </div>
               <button
-                onClick={() => setPhoto2(null)}
+                onClick={() => {
+                  setPhoto2(null);
+                  setScanOutcome(null);
+                }}
                 className="absolute top-2 right-2 bg-slate-950/80 text-rose-400 p-1 rounded hover:bg-slate-900"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -174,15 +188,15 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
           ) : (
             <div className="text-center space-y-2">
               <Camera className="w-8 h-8 text-slate-500 mx-auto" />
-              <div className="text-xs font-semibold text-slate-300">Foto 2: Macro Layer & Dettagli</div>
+              <div className="text-xs font-semibold text-slate-300">{t.visionQa.photo2Title}</div>
               <p className="text-[11px] text-slate-500 max-w-xs">
-                Primo piano delle pareti verticali per verificare l&apos;assenza di delaminazione o stringing.
+                {t.visionQa.photo2Desc}
               </p>
               <button
                 onClick={() => setPhoto2('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600')}
                 className="mt-2 text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700 font-medium"
               >
-                Scatta o Carica Foto
+                {t.visionQa.takeOrUploadPhoto}
               </button>
             </div>
           )}
@@ -212,8 +226,8 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
               <div>
                 <h3 className="text-sm font-bold text-white">
                   {qaResult.approved
-                    ? 'Qualità Approvata dall’AI (Spedizione Sbloccata)'
-                    : 'Anomalia Rilevata: Spedizione Bloccata'}
+                    ? t.visionQa.qaApprovedTitle
+                    : t.visionQa.qaRejectedTitle}
                 </h3>
                 <p className="text-xs mt-0.5 text-slate-300">
                   {qaResult.summaryFeedback}
@@ -223,7 +237,7 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
 
             {/* Confidence Score Meter */}
             <div className="text-right shrink-0">
-              <span className="text-[10px] text-slate-400 block">AI Confidence Score</span>
+              <span className="text-[10px] text-slate-400 block">{t.visionQa.confidenceScoreLabel}</span>
               <span
                 className={`text-lg font-mono font-bold ${
                   qaResult.confidenceScore > 85 ? 'text-emerald-400' : 'text-rose-400'
@@ -231,7 +245,7 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
               >
                 {qaResult.confidenceScore}%
               </span>
-              <span className="text-[9px] text-slate-400 block font-mono">Soglia minima: &gt;85%</span>
+              <span className="text-[9px] text-slate-400 block font-mono">{t.visionQa.minThreshold}</span>
             </div>
           </div>
 
@@ -239,7 +253,7 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
           {qaResult.defectsDetected.length > 0 && (
             <div className="mt-4 pt-3 border-t border-rose-500/20 space-y-2">
               <span className="text-xs font-bold text-rose-300 block uppercase tracking-wider">
-                Difetti Rilevati:
+                {t.visionQa.defectsDetectedLabel}
               </span>
               {qaResult.defectsDetected.map((d, i) => (
                 <div key={i} className="text-xs bg-rose-950/40 p-2.5 rounded-lg border border-rose-500/30 text-rose-200 flex items-start gap-2">
@@ -253,7 +267,7 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
                 </div>
               ))}
               <p className="text-[11px] text-rose-300/80 italic mt-2">
-                ⚠️ L&apos;anomalia è stata inviata automaticamente alla dashboard di amministrazione per revisione.
+                {t.visionQa.defectAlertSent}
               </p>
             </div>
           )}
@@ -268,7 +282,7 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
           className="px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-lg shadow-cyan-900/30 flex items-center gap-2 transition"
         >
           <Sparkles className="w-4 h-4" />
-          {isScanning ? 'Scansione Vision in corso...' : 'Valida Foto con AI Vision (Test Conforme)'}
+          {isScanning ? t.visionQa.scanningVision : t.visionQa.validateWithAi}
         </button>
 
         <button
@@ -277,17 +291,17 @@ export const VisionValidationUploader: React.FC<VisionValidationProps> = ({
           className="px-4 py-2.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-lg shadow-rose-900/30 flex items-center gap-2 transition"
         >
           <AlertTriangle className="w-4 h-4" />
-          Simula Rilevamento Difetto
+          {t.visionQa.simulateDefect}
         </button>
 
         {/* Shipping Action Button - strictly disabled until approval */}
         <button
           disabled={!qaResult?.approved}
-          onClick={() => alert('Spedizione confermata e codice di tracking generato!')}
+          onClick={() => alert(t.visionQa.shipmentConfirmedAlert)}
           className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-600 text-white text-xs font-bold rounded-xl shadow-lg transition flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
         >
           <Send className="w-4 h-4" />
-          Conferma & Spedisci Ordine
+          {t.visionQa.confirmAndShip}
         </button>
       </div>
     </div>

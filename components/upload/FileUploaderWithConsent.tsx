@@ -13,12 +13,14 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { recordLegalAuditTrail } from '@/app/actions/uploadAudit';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 interface FileUploaderWithConsentProps {
   onFileReady?: (file: File, auditData: any) => void;
 }
 
 export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = ({ onFileReady }) => {
+  const { t } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -36,7 +38,7 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
   const handleFileSelect = (selectedFile: File) => {
     const ext = selectedFile.name.substring(selectedFile.name.lastIndexOf('.')).toLowerCase();
     if (!['.stl', '.step', '.stp', '.obj'].includes(ext)) {
-      alert('Formato non supportato. Carica solo file con estensione .stl, .step o .obj');
+      alert(t.fileUploader.unsupportedFormatAlert);
       return;
     }
     setFile(selectedFile);
@@ -45,11 +47,11 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
 
   const handleSubmit = async () => {
     if (!file) {
-      alert('Carica prima un file 3D.');
+      alert(t.fileUploader.missingFileAlert);
       return;
     }
     if (!allConsentsChecked) {
-      alert('Tutte e 3 le caselle legali devono essere obbligatoriamente spuntate.');
+      alert(t.fileUploader.missingConsentsAlert);
       return;
     }
 
@@ -69,7 +71,7 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
         setSuccessAudit(res.auditRecord);
         if (onFileReady) onFileReady(file, res.auditRecord);
       } else {
-        alert(res.error || 'Errore durante la registrazione del consenso');
+        alert(res.error || t.fileUploader.consentErrorAlert);
       }
     } finally {
       setIsSubmitting(false);
@@ -85,13 +87,13 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
         </div>
         <div>
           <h2 className="text-base font-bold text-white flex items-center gap-2">
-            Caricamento Protetto & Tutela Proprietà Intellettuale
+            {t.fileUploader.title}
             <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-mono uppercase">
-              GDPR & Audit Trail
+              {t.fileUploader.badge}
             </span>
           </h2>
           <p className="text-xs text-slate-400">
-            I tuoi modelli 3D sono crittografati in storage privato Supabase e visibili solo al Maker assegnato
+            {t.fileUploader.subtitle}
           </p>
         </div>
       </div>
@@ -133,7 +135,7 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
             <div className="text-left">
               <span className="font-semibold text-white text-sm block">{file.name}</span>
               <span className="text-xs text-slate-400 font-mono">
-                {(file.size / (1024 * 1024)).toFixed(2)} MB • File pronto per la validazione
+                {(file.size / (1024 * 1024)).toFixed(2)} MB • {t.fileUploader.readyForValidation}
               </span>
             </div>
           </div>
@@ -141,10 +143,10 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
           <div className="space-y-2">
             <Upload className="w-8 h-8 text-slate-400 mx-auto" />
             <div className="text-sm font-semibold text-slate-200">
-              Trascina qui il file 3D oppure <span className="text-emerald-400 underline">sfoglia</span>
+              {t.fileUploader.dropzoneTextPrefix} <span className="text-emerald-400 underline">{t.fileUploader.dropzoneBrowse}</span>
             </div>
             <p className="text-xs text-slate-500 font-mono">
-              Formati accettati: .stl, .step, .obj (Max 100 MB)
+              {t.fileUploader.acceptedFormats}
             </p>
           </div>
         )}
@@ -153,7 +155,7 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
       {/* The 3 Mandatory Blocking Legal Checkboxes */}
       <div className="mt-6 space-y-3 p-4 bg-slate-900/60 rounded-xl border border-slate-800">
         <span className="text-xs font-bold text-slate-300 block uppercase tracking-wider mb-2">
-          Dichiarazioni Legali Obbligatorie (Tracciamento IP & Timestamp):
+          {t.fileUploader.mandatoryDeclarationsTitle}
         </span>
 
         {/* Checkbox 1 */}
@@ -168,7 +170,7 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
             {tosConsent ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4 text-slate-600 group-hover:text-slate-400" />}
           </div>
           <span className="text-xs text-slate-300 leading-relaxed">
-            Accetto i <strong>Termini di Servizio</strong> e l&apos;<strong>Informativa sulla Privacy (GDPR)</strong>.
+            {t.fileUploader.checkbox1Prefix} <strong>{t.fileUploader.checkbox1Terms}</strong> {t.fileUploader.checkbox1And} <strong>{t.fileUploader.checkbox1Privacy}</strong>.
           </span>
         </label>
 
@@ -184,7 +186,7 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
             {ipWarrantyConsent ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4 text-slate-600 group-hover:text-slate-400" />}
           </div>
           <span className="text-xs text-slate-300 leading-relaxed">
-            Dichiaro sotto la mia esclusiva responsabilità di <strong>possedere i diritti di riproduzione, copyright o licenza commerciale</strong> per stampare questo modello 3D, sollevando la piattaforma e il Maker da ogni responsabilità legale.
+            {t.fileUploader.checkbox2Prefix} <strong>{t.fileUploader.checkbox2Bold}</strong> {t.fileUploader.checkbox2Suffix}
           </span>
         </label>
 
@@ -200,7 +202,7 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
             {makerLimitedUseConsent ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4 text-slate-600 group-hover:text-slate-400" />}
           </div>
           <span className="text-xs text-slate-300 leading-relaxed">
-            Autorizzo il Maker selezionato ad accedere al file <strong>esclusivamente per l&apos;esecuzione della stampa</strong> e ne vieto ogni ulteriore divulgazione o riutilizzo commerciale.
+            {t.fileUploader.checkbox3Prefix} <strong>{t.fileUploader.checkbox3Bold}</strong> {t.fileUploader.checkbox3Suffix}
           </span>
         </label>
       </div>
@@ -211,11 +213,11 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>
-              Audit Trail registrato: IP <strong>{successAudit.user_ip_address}</strong> • Data: <strong>{new Date(successAudit.tos_accepted_at).toLocaleString()}</strong>
+              {t.fileUploader.auditRecordedPrefix} <strong>{successAudit.user_ip_address}</strong> • {t.fileUploader.auditDatePrefix} <strong>{new Date(successAudit.tos_accepted_at).toLocaleString()}</strong>
             </span>
           </div>
           <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/40">
-            ID Legal Trail Salvo
+            {t.fileUploader.auditBadgeSaved}
           </span>
         </div>
       )}
@@ -228,7 +230,7 @@ export const FileUploaderWithConsent: React.FC<FileUploaderWithConsentProps> = (
           className="px-6 py-2.5 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-600 text-white shadow-lg shadow-emerald-900/30 transition flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
         >
           <Lock className="w-3.5 h-3.5" />
-          {isSubmitting ? 'Registrazione consensi in corso...' : 'Valida Consensi e Procedi al Preventivo'}
+          {isSubmitting ? t.fileUploader.submittingConsents : t.fileUploader.submitConsents}
         </button>
       </div>
     </div>

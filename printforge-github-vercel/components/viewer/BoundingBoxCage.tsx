@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { Html } from '@react-three/drei';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 interface BoundingBoxCageProps {
   geometry: THREE.BufferGeometry | null;
@@ -10,6 +11,7 @@ interface BoundingBoxCageProps {
 }
 
 export const BoundingBoxCage: React.FC<BoundingBoxCageProps> = ({ geometry, scale }) => {
+  const { t } = useLanguage();
   const { size, center, boxGeometry } = useMemo(() => {
     if (!geometry) {
       return {
@@ -67,14 +69,14 @@ export const BoundingBoxCage: React.FC<BoundingBoxCageProps> = ({ geometry, scal
       {/* Dimension Tag: Y Axis (Height) */}
       <Html position={[size.x / 2 + 4, 0, size.z / 2]} center distanceFactor={15}>
         <div className="bg-slate-900/90 text-amber-300 text-[11px] font-mono px-2 py-0.5 rounded border border-amber-500/40 shadow-lg pointer-events-none whitespace-nowrap">
-          Z (Alt.): {size.y.toFixed(1)} mm
+          {t.threeViewer.boxHeightPrefix} {size.y.toFixed(1)} mm
         </div>
       </Html>
 
       {/* Dimension Tag: Z Axis (Depth) */}
       <Html position={[size.x / 2 + 4, -size.y / 2 - 4, 0]} center distanceFactor={15}>
         <div className="bg-slate-900/90 text-emerald-300 text-[11px] font-mono px-2 py-0.5 rounded border border-emerald-500/40 shadow-lg pointer-events-none whitespace-nowrap">
-          Y (Prof.): {size.z.toFixed(1)} mm
+          {t.threeViewer.boxDepthPrefix} {size.z.toFixed(1)} mm
         </div>
       </Html>
     </group>

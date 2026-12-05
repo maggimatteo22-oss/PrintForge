@@ -17,6 +17,7 @@ import {
   FileCheck,
   Palette
 } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 interface ModelInfo {
   name: string;
@@ -26,6 +27,7 @@ interface ModelInfo {
 }
 
 export const ThreeViewer: React.FC = () => {
+  const { t } = useLanguage();
   const [geometry, setGeometry] = useState<THREE.BufferGeometry | null>(null);
   const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
   const [scale, setScale] = useState<number>(1.0); // 50% to 200% (0.5 to 2.0)
@@ -124,7 +126,7 @@ export const ThreeViewer: React.FC = () => {
         setScale(1.0);
       } catch (err) {
         console.error('Error parsing 3D file:', err);
-        alert('Formato file non supportato o corrotto. Carica un file STL valido.');
+        alert(t.threeViewer.parseErrorAlert);
       } finally {
         setIsLoading(false);
       }
@@ -157,13 +159,13 @@ export const ThreeViewer: React.FC = () => {
           </div>
           <div>
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-              Visualizzatore 3D & Configuratore
+              {t.threeViewer.title}
               <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider font-mono">
-                R3F + WebGL
+                {t.threeViewer.badge}
               </span>
             </h2>
             <p className="text-xs text-slate-400 font-mono">
-              {modelInfo ? modelInfo.name : 'Nessun file selezionato'}
+              {modelInfo ? modelInfo.name : t.threeViewer.noFileSelected}
             </p>
           </div>
         </div>
@@ -178,10 +180,10 @@ export const ThreeViewer: React.FC = () => {
                 ? 'bg-amber-500 text-slate-950 font-bold ring-2 ring-amber-400/50 shadow-amber-500/20'
                 : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
             }`}
-            title="Simula l'effetto della superficie a strati orizzontali di stampa FDM"
+            title={t.threeViewer.fdmTooltip}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            {isFdmPreview ? 'Preview FDM Attiva' : 'Preview FDM'}
+            {isFdmPreview ? t.threeViewer.fdmActive : t.threeViewer.fdmInactive}
           </button>
 
           {/* Bounding Box Toggle */}
@@ -194,14 +196,14 @@ export const ThreeViewer: React.FC = () => {
             }`}
           >
             <Maximize2 className="w-3.5 h-3.5" />
-            Bounding Box
+            {t.threeViewer.boundingBox}
           </button>
 
           {/* Reset Scale */}
           <button
             onClick={() => setScale(1.0)}
             className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 transition"
-            title="Ripristina Scala 100%"
+            title={t.threeViewer.resetScaleTooltip}
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -212,7 +214,7 @@ export const ThreeViewer: React.FC = () => {
             className="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 shadow-lg shadow-emerald-900/30 transition"
           >
             <Upload className="w-3.5 h-3.5" />
-            Carica .STL / .STEP
+            {t.threeViewer.uploadButton}
           </button>
           <input
             ref={fileInputRef}
@@ -237,15 +239,15 @@ export const ThreeViewer: React.FC = () => {
         {isDragging && (
           <div className="absolute inset-0 z-30 bg-emerald-500/20 backdrop-blur-sm border-2 border-dashed border-emerald-400 flex flex-col items-center justify-center pointer-events-none">
             <Upload className="w-12 h-12 text-emerald-300 animate-bounce mb-3" />
-            <p className="text-lg font-semibold text-white">Rilascia qui il file .STL o .STEP</p>
-            <p className="text-xs text-emerald-200 mt-1">Caricamento e analisi volumetrica istantanea</p>
+            <p className="text-lg font-semibold text-white">{t.threeViewer.dropHintTitle}</p>
+            <p className="text-xs text-emerald-200 mt-1">{t.threeViewer.dropHintSubtitle}</p>
           </div>
         )}
 
         {isLoading && (
           <div className="absolute inset-0 z-30 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center">
             <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-            <p className="text-sm text-slate-300">Elaborazione mesh 3D in corso...</p>
+            <p className="text-sm text-slate-300">{t.threeViewer.processingMesh}</p>
           </div>
         )}
 
@@ -299,7 +301,7 @@ export const ThreeViewer: React.FC = () => {
         <div className="flex items-center space-x-4 min-w-[280px]">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
             <Sliders className="w-4 h-4 text-emerald-400" />
-            <span>Scala:</span>
+            <span>{t.threeViewer.scaleLabel}</span>
             <span className="font-mono text-emerald-400 font-bold w-12">
               {Math.round(scale * 100)}%
             </span>
@@ -319,14 +321,14 @@ export const ThreeViewer: React.FC = () => {
         {/* Color Palette Selector */}
         <div className="flex items-center space-x-2">
           <Palette className="w-3.5 h-3.5 text-slate-400" />
-          <span className="text-xs text-slate-400">Filamento:</span>
+          <span className="text-xs text-slate-400">{t.threeViewer.filamentLabel}</span>
           {[
-            { color: '#38bdf8', label: 'Cyan' },
-            { color: '#22c55e', label: 'Verde' },
-            { color: '#f59e0b', label: 'Ambra' },
-            { color: '#ef4444', label: 'Rosso' },
-            { color: '#e2e8f0', label: 'Bianco' },
-            { color: '#1e293b', label: 'Nero' },
+            { color: '#38bdf8', label: t.threeViewer.colors.Cyan || 'Cyan' },
+            { color: '#22c55e', label: t.threeViewer.colors.Verde || 'Green' },
+            { color: '#f59e0b', label: t.threeViewer.colors.Ambra || 'Amber' },
+            { color: '#ef4444', label: t.threeViewer.colors.Rosso || 'Red' },
+            { color: '#e2e8f0', label: t.threeViewer.colors.Bianco || 'White' },
+            { color: '#1e293b', label: t.threeViewer.colors.Nero || 'Black' },
           ].map((c) => (
             <button
               key={c.color}
@@ -344,13 +346,13 @@ export const ThreeViewer: React.FC = () => {
         {modelInfo && (
           <div className="flex items-center space-x-4 text-xs font-mono text-slate-300 border-l border-slate-800 pl-4">
             <div>
-              <span className="text-slate-500">Volume:</span>{' '}
+              <span className="text-slate-500">{t.threeViewer.volumeLabel}</span>{' '}
               <span className="text-white font-semibold">
                 {(modelInfo.volumeCm3 * Math.pow(scale, 3)).toFixed(1)} cm³
               </span>
             </div>
             <div>
-              <span className="text-slate-500">Triangoli:</span>{' '}
+              <span className="text-slate-500">{t.threeViewer.trianglesLabel}</span>{' '}
               <span className="text-slate-300">{modelInfo.triangleCount.toLocaleString()}</span>
             </div>
           </div>

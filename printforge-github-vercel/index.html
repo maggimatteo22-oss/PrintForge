@@ -4216,7 +4216,7 @@
                 <div class="w-1/3 h-full bg-[#ce2b37]"></div>
               </div>
             </span>
-            <span id="currentLangName" class="text-[11px] xl:text-xs font-mono font-bold hidden sm:inline">Italiano</span>
+            <span id="currentLangName" class="text-[11px] xl:text-xs font-mono font-bold inline">IT</span>
             <span class="text-[10px] text-zinc-400 group-hover:text-emerald-400 transition-colors ml-0.5 hidden xl:inline">⇄</span>
           </button>
         </div>
@@ -12952,7 +12952,9 @@
                   closeOrderReviewModal();
                 }
                 if (!wasPaid && AppState.user.role !== 'creator') {
-                  showToast(`✅ Pagamento Stripe Escrow confermato in tempo reale per #${normalized.id}!`, 'success');
+                  showToast(currentLang === 'en'
+                    ? `✅ Stripe Escrow payment confirmed in real time for #${normalized.id}!`
+                    : `✅ Pagamento Stripe Escrow confermato in tempo reale per #${normalized.id}!`, 'success');
                 }
               }
               const bTableEl = document.getElementById('broadcastTableContainer');
@@ -13789,16 +13791,22 @@
       if (!modal) return;
 
       const titleEl = document.getElementById('rfpSuccessTitleText');
-      if (titleEl) titleEl.innerText = req.title || 'Componente Personalizzato';
+      if (titleEl) titleEl.innerText = req.title || (currentLang === 'en' ? 'Custom Component' : 'Componente Personalizzato');
 
       const idBadge = document.getElementById('rfpSuccessIdBadge');
       if (idBadge) idBadge.innerText = req.id;
 
       const matBadge = document.getElementById('rfpSuccessMatBadge');
-      if (matBadge) matBadge.innerText = req.material ? req.material.split('(')[0].trim() : 'PETG Tecnico';
+      if (matBadge) {
+        const rawMat = req.material ? req.material.split('(')[0].trim() : 'PETG Tecnico';
+        matBadge.innerText = typeof getLocalizedMaterial === 'function' ? getLocalizedMaterial(rawMat) : rawMat;
+      }
 
       const colBadge = document.getElementById('rfpSuccessColorBadge');
-      if (colBadge) colBadge.innerText = req.color || 'Arancione Meccanico';
+      if (colBadge) {
+        const rawCol = req.color || 'Arancione Meccanico';
+        colBadge.innerText = typeof getLocalizedColor === 'function' ? getLocalizedColor(rawCol) : rawCol;
+      }
 
       const colDot = document.getElementById('rfpSuccessColorDot');
       if (colDot) {
@@ -13809,7 +13817,10 @@
       }
 
       const qtyBadge = document.getElementById('rfpSuccessQtyBadge');
-      if (qtyBadge) qtyBadge.innerText = req.quantity || '1 pezzo';
+      if (qtyBadge) {
+        const rawQty = req.quantity || '1 pezzo';
+        qtyBadge.innerText = currentLang === 'en' ? rawQty.replace(/\bpezzo\b/gi, 'piece').replace(/\bpezzi\b/gi, 'pieces') : rawQty;
+      }
 
       const dimsBadge = document.getElementById('rfpSuccessDimsBadge');
       if (dimsBadge) {
@@ -13818,14 +13829,17 @@
 
       const infillTolBadge = document.getElementById('rfpSuccessInfillTolBadge');
       if (infillTolBadge) {
-        const infStr = req.infill ? req.infill.split('/')[0].trim() : '50% Meccanico';
+        let infStr = req.infill ? req.infill.split('/')[0].trim() : (currentLang === 'en' ? '50% Mechanical' : '50% Meccanico');
+        if (currentLang === 'en') infStr = infStr.replace(/Meccanico Strutturale|Meccanico/gi, 'Mechanical').replace(/Leggero/gi, 'Light').replace(/Robusto/gi, 'Sturdy').replace(/Tecnico Resistente|Tecnico/gi, 'Technical').replace(/Pieno|Massiccio/gi, 'Solid');
         const tolStr = req.tolerance || '±0.05 mm';
         infillTolBadge.innerText = `${infStr} • ${tolStr}`;
       }
 
       const ddlBadge = document.getElementById('rfpSuccessDeadlineBadge');
       if (ddlBadge) {
-        ddlBadge.innerText = req.deadline ? req.deadline.split('(')[0].trim() : '📦 Standard (3-5 gg)';
+        let rawDdl = req.deadline ? req.deadline.split('(')[0].trim() : (currentLang === 'en' ? '📦 Standard (3-5 days)' : '📦 Standard (3-5 gg)');
+        if (currentLang === 'en') rawDdl = rawDdl.replace(/\b3-5 gg\b/gi, '3-5 days').replace(/\bUrgente\b/gi, 'Urgent').replace(/\bFlessibile\b/gi, 'Flexible');
+        ddlBadge.innerText = rawDdl;
       }
 
       const bBadge = document.getElementById('rfpSuccessBudgetBadge');
@@ -15241,7 +15255,7 @@
           'success'
         );
       } catch (err) {
-        showToast('❌ ' + (err && err.message ? err.message : 'Errore esportazione GDPR'), 'error');
+        showToast('❌ ' + (err && err.message ? err.message : (currentLang === 'en' ? 'GDPR export error' : 'Errore esportazione GDPR')), 'error');
       }
     }
     window.exportGdprUserData = exportGdprUserData;
@@ -15292,7 +15306,7 @@
           window.location.href = '/';
         }
       } catch (err) {
-        showToast('❌ ' + (err && err.message ? err.message : 'Errore cancellazione GDPR'), 'error');
+        showToast('❌ ' + (err && err.message ? err.message : (currentLang === 'en' ? 'GDPR account deletion error' : 'Errore cancellazione GDPR')), 'error');
       }
     }
     window.deleteGdprUserAccount = deleteGdprUserAccount;
@@ -16377,7 +16391,7 @@
         drawerClearAlerts: 'Delete notifications',
         founderLabel: 'FOUNDER:',
         founderClient: 'CLIENT',
-        founderCreator: 'CREATOR',
+        founderCreator: 'MAKER',
         cloudSync: 'CLOUD SYNC ACTIVE',
         navPublic: 'PUBLIC PORTAL',
         navHome: 'HOME',
@@ -16666,16 +16680,16 @@
         studioScalePrefix: '1:1 SCALE • NOMINAL TOLERANCE',
         cadLockedSpecsTitle: 'IMMUTABLE CLIENT SPECIFICATIONS',
         cadLockedBadge: 'LOCKED BY ESCROW',
-        cadLockedParamBadge: 'PARAMETRI CAD',
+        cadLockedParamBadge: 'CAD PARAMETERS',
         cadLockedAiLabel: '✓ Verified Parameters',
         cadLockedMatLabel: 'Material',
         cadLockedColLabel: 'Color',
         cadLockedInfLabel: 'Infill',
         cadLockedTolLabel: 'Tolerance',
-        cadLockedQcTitle: 'COLLAUDO FOTOGRAFICO (3 FOTO)',
-        cadQcPhoto1: '1. Foto Generale Opera (Panoramica)',
+        cadLockedQcTitle: 'PHOTO QC VERIFICATION (3 PHOTOS)',
+        cadQcPhoto1: '1. General Part Photo (Overview)',
         cadQcStatus1: '✓ READY',
-        cadQcPhoto2: '2. Foto Generale Opera (Dettaglio / Angolo)',
+        cadQcPhoto2: '2. General Part Photo (Detail / Angle)',
         cadQcStatus2: '✓ READY',
         cadQcPhoto3: '3. Protective Shipping Box Photo',
         cadQcStatus3: '✓ SEALED',
@@ -16691,8 +16705,8 @@
         cadOpenChatBtn: 'OPEN 1-ON-1 DEAL CHAT WITH CLIENT',
         cadBackToFeed: 'Back to Client Requests Feed',
         navRolePublic: 'PUBLIC PORTAL',
-        navRoleCreator: 'CREATOR VERIFICATO',
-        navRoleClient: 'CLIENTE VERIFICATO',
+        navRoleCreator: 'VERIFIED MAKER',
+        navRoleClient: 'VERIFIED CLIENT',
         rfpSuccessTitle: 'BROADCAST RFP DISPATCHED SUCCESSFULLY',
         rfpSuccessIdLabel: 'Unique Job Code:',
         rfpSuccessEscrowLabel: 'Stripe Escrow Deposit:',
@@ -16944,7 +16958,7 @@
           step1Desc: 'Funds securely vaulted',
           step2Title: '2. PRODUCTION & QC',
           step2Desc: 'Manufacturing & 3-photo QC',
-          step3Title: '3. Spedito · In transito',
+          step3Title: '3. Shipped · In Transit',
           step3Desc: 'Carrier pickup & live tracking',
           step4Title: '4. PDF LABEL',
           step4Desc: 'Ready for carrier pickup',
@@ -17996,12 +18010,6 @@
       if (idx === -1) idx = 0;
       const nextLang = langOrder[(idx + 1) % langOrder.length];
       setLanguage(nextLang, true);
-      const msg = nextLang === 'it' 
-        ? '🇮🇹 Lingua impostata: Italiano' 
-        : nextLang === 'en' 
-        ? '🇬🇧 Language set: English' 
-        : '🇪🇸 Idioma cambiado: Español';
-      showToast(msg, 'info');
     }
     window.cycleAppLanguage = cycleAppLanguage;
     window.toggleOfficialLangMenu = cycleAppLanguage;
@@ -18021,13 +18029,8 @@
         en: '<svg class="w-4 h-3 rounded-xs overflow-hidden shadow-sm border border-white/30 shrink-0" viewBox="0 0 60 30"><clipPath id="uk_flg_sel"><path d="M0,0 v30 h60 v-30 z"/></clipPath><clipPath id="uk_dg_sel"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><g clip-path="url(#uk_flg_sel)"><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#uk_dg_sel)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></g></svg>'
       };
 
-      const names = {
-        it: 'Italiano',
-        en: 'English'
-      };
-
       if (flagEl) flagEl.innerHTML = (lang === 'en') ? flagsHtml.en : flagsHtml.it;
-      if (nameEl) nameEl.innerText = (lang === 'en') ? 'English' : 'Italiano';
+      if (nameEl) nameEl.innerText = (lang === 'en') ? 'EN' : 'IT';
       if (btn) {
         btn.title = (lang === 'it')
           ? 'Clicca per passare all\'Inglese / Click for English' 
@@ -18042,17 +18045,20 @@
     window.handleFlagVerticalWheel = function() {};
 
     function setLanguage(lang, userTriggered = false) {
-      currentLang = lang;
-      document.documentElement.lang = lang;
-      localStorage.setItem('printforge_lang', lang);
-      const isEn = lang === 'en';
-      const isEs = lang === 'es';
+      currentLang = (lang === 'en') ? 'en' : 'it';
+      const t = i18n[currentLang] || i18n['it'];
+      document.documentElement.lang = currentLang;
+      try { localStorage.setItem('printforge_lang', currentLang); } catch (e) {}
+      const isEn = currentLang === 'en';
+      const isEs = currentLang === 'es';
+
+      try {
+        window.dispatchEvent(new CustomEvent('pf_lang_change', { detail: { lang: currentLang } }));
+      } catch (e) {}
 
       // Dynamic SEO Title synchronization
-      if (lang === 'en') {
+      if (currentLang === 'en') {
         document.title = 'Online 3D Printing & Rapid Prototyping P2P | PrintForge';
-      } else if (lang === 'es') {
-        document.title = 'Impresión 3D Online & Prototipado Rápido P2P | PrintForge';
       } else {
         document.title = 'Stampa 3D Online & Prototipazione Rapida P2P | PrintForge';
       }
@@ -18065,7 +18071,7 @@
       ['it', 'en', 'es'].forEach(l => {
         const btn = document.getElementById('langBtn' + l.charAt(0).toUpperCase() + l.slice(1));
         if (btn) {
-          if (l === lang) {
+          if (l === currentLang) {
             btn.className = "px-2 py-0.5 rounded-full font-bold flex items-center gap-1 transition text-white bg-white/20 shadow-sm";
           } else {
             btn.className = "px-2 py-0.5 rounded-full font-bold flex items-center gap-1 transition text-zinc-400 hover:text-white";
@@ -18081,7 +18087,7 @@
 
       const shipTitleEl = document.getElementById('clientShippingMainTitle');
       if (shipTitleEl) {
-        shipTitleEl.innerText = isEn ? 'Tracked shipping & custom packaging included' : isEs ? 'Envío asegurado y embalaje a medida incluidos' : 'Spedizione tracciata e imballo su misura inclusi';
+        shipTitleEl.innerText = isEn ? 'Tracked shipping & custom packaging included' : 'Spedizione tracciata e imballo su misura inclusi';
       }
       const shipBtnEl = document.getElementById('btnToggleShippingAdvanced');
       if (shipBtnEl) {
@@ -18104,6 +18110,8 @@
       renderCreatorRequestsFeed();
       renderStudioSpecs();
       renderNotificationsList();
+      if (typeof renderPayoutModalStatusBanner === 'function') renderPayoutModalStatusBanner();
+      if (typeof renderEmailHistoryList === 'function') renderEmailHistoryList();
       if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
       if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
       if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
@@ -18129,12 +18137,10 @@
       if (typeof handleReqBudgetChange === 'function') handleReqBudgetChange();
       
       if (userTriggered) {
-        const toastMsg = lang === 'it' 
+        const toastMsg = currentLang === 'it' 
           ? 'Lingua impostata: Italiano \u{1F1EE}\u{1F1F9}' 
-          : lang === 'es' 
-          ? 'Idioma seleccionado: Español \u{1F1EA}\u{1F1F8}' 
           : 'Language set: English \u{1F1EC}\u{1F1E7}';
-        showToast(toastMsg);
+        showToast(toastMsg, 'info');
       }
     }
 
@@ -19771,7 +19777,7 @@ END-ISO-10303-21;`;
               ${iconHtml}
               <div class="flex flex-col min-w-0 text-left">
                 <span class="truncate font-mono text-xs font-medium text-white block" id="customTriggerText_${id}">
-                  ${escapeHtml(parsedSelected.title || selectedText || 'Seleziona opzione...')}
+                  ${escapeHtml(parsedSelected.title || selectedText || (isEn ? 'Select option...' : isEs ? 'Seleccionar opción...' : 'Seleziona opzione...'))}
                 </span>
                 ${parsedSelected.desc ? `<span class="truncate font-sans text-[10px] text-zinc-400 block" id="customTriggerDesc_${id}">${escapeHtml(parsedSelected.desc)}</span>` : ''}
               </div>
@@ -19950,7 +19956,9 @@ END-ISO-10303-21;`;
 
       const getOptText = (id) => {
         const el = document.getElementById(id);
-        if (!el || el.selectedIndex === -1) return '';
+        if (!el) return '';
+        if (!el.options) return el.value || '';
+        if (el.selectedIndex === undefined || el.selectedIndex < 0) return '';
         const opt = el.options[el.selectedIndex];
         if (!opt || !opt.value || opt.disabled) return '';
         return opt.text || opt.value || '';
@@ -21692,7 +21700,7 @@ END-ISO-10303-21;`;
       updateLiveRequestSummary();
       calculateVolumetricShipping();
       if (!silent) {
-        showToast('Specifiche della richiesta ripristinate ai valori predefiniti.');
+        showToast(currentLang === 'en' ? 'Request specifications reset to defaults.' : 'Specifiche della richiesta ripristinate ai valori predefiniti.');
       }
     }
 
@@ -23113,8 +23121,8 @@ END-ISO-10303-21;`;
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
-      const showcaseLabel = isEn ? 'SHOWCASE' : isEs ? 'VITRINA' : 'VETRINA 2D';
-      const mShowcaseLabel = isEn ? 'SHOWCASE' : isEs ? 'VITRINA' : 'VETRINA 2D';
+      const showcaseLabel = isEn ? '2D SHOWCASE' : isEs ? 'VITRINA' : 'VETRINA 2D';
+      const mShowcaseLabel = isEn ? '2D SHOWCASE' : isEs ? 'VITRINA' : 'VETRINA 2D';
 
       const requestsLabel = isEn ? 'REQUESTS' : isEs ? 'SOLICITUDES' : 'RICHIESTE';
       const mRequestsLabel = isEn ? 'REQUESTS' : isEs ? 'SOLICITUDES' : 'RICHIESTE';
@@ -23292,14 +23300,14 @@ END-ISO-10303-21;`;
           if (isEscrowActive) {
             const isEsc = (v === 'order-room');
             html += `
-              <button onclick="navigateTo('order-room')" id="navOrderBtn" class="${isEsc ? activeClass : inactiveClass}" title="Stanza Escrow Stripe">
+              <button onclick="navigateTo('order-room')" id="navOrderBtn" class="${isEsc ? activeClass : inactiveClass}" title="${isEn ? 'Stripe Escrow Room' : 'Stanza Escrow Stripe'}">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
                 <span class="notranslate" translate="no">ESCROW ROOM</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               </button>
             `;
             mobileHtml += `
-              <button onclick="navigateTo('order-room')" class="${isEsc ? mActive : mInactive}" title="Stanza Escrow Stripe">
+              <button onclick="navigateTo('order-room')" class="${isEsc ? mActive : mInactive}" title="${isEn ? 'Stripe Escrow Room' : 'Stanza Escrow Stripe'}">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
                 <span class="notranslate" translate="no">ESCROW ROOM</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -23374,10 +23382,10 @@ END-ISO-10303-21;`;
         const isCreator = AppState.user.role === 'creator';
         const roleLabel = AppState.user.isAdmin 
           ? (isCreator 
-              ? (currentLang === 'it' ? 'FOUNDER (CREATOR)' : currentLang === 'es' ? 'FUNDADOR (CREADOR)' : 'FOUNDER (CREATOR)') 
+              ? (currentLang === 'it' ? 'FOUNDER (CREATOR)' : currentLang === 'es' ? 'FUNDADOR (CREADOR)' : 'FOUNDER (MAKER)') 
               : (currentLang === 'it' ? 'FOUNDER (CLIENTE)' : currentLang === 'es' ? 'FUNDADOR (CLIENTE)' : 'FOUNDER (CLIENT)')) 
           : (isCreator 
-              ? (currentLang === 'it' ? 'CREATOR ACCREDITATO' : currentLang === 'es' ? 'CREADOR VERIFICADO' : 'VERIFIED CREATOR') 
+              ? (currentLang === 'it' ? 'CREATOR ACCREDITATO' : currentLang === 'es' ? 'CREADOR VERIFICADO' : 'VERIFIED MAKER') 
               : (currentLang === 'it' ? 'CLIENTE VERIFICATO' : currentLang === 'es' ? 'CLIENTE VERIFICADO' : 'VERIFIED CLIENT'));
         const isPayoutReady = typeof isPayoutVerifiedAndEnabled === 'function'
           ? isPayoutVerifiedAndEnabled()
@@ -23393,12 +23401,12 @@ END-ISO-10303-21;`;
         const isEs = currentLang === 'es';
 
         const roleBadgeText = isCreator
-          ? (isEn ? 'CREATOR' : isEs ? 'CREADOR' : 'CREATOR')
-          : (isEn ? 'CLIENTE' : isEs ? 'CLIENTE' : 'CLIENTE');
+          ? (isEn ? 'MAKER' : isEs ? 'CREADOR' : 'CREATOR')
+          : (isEn ? 'CLIENT' : isEs ? 'CLIENTE' : 'CLIENTE');
 
         const switchActionTitle = isCreator
           ? (isEn ? 'Switch to Client Mode' : isEs ? 'Cambiar a Modo Cliente' : 'Passa a Modalità Cliente')
-          : (isEn ? 'Switch to Creator Console' : isEs ? 'Cambiar a Consola Creator' : 'Passa alla Console Creator');
+          : (isEn ? 'Switch to Maker Console' : isEs ? 'Cambiar a Consola Maker' : 'Passa alla Console Creator');
 
         const switchActionSub = isCreator
           ? (isEn ? 'Browse marketplace as buyer' : isEs ? 'Explora como comprador' : 'Esplora il sito da acquirente')
@@ -23411,9 +23419,13 @@ END-ISO-10303-21;`;
         const shortcutRequests = isEn ? 'Client Requests Board' : isEs ? 'Solicitudes de Clientes' : 'Bacheca Richieste';
         const shortcutCad = isEn ? 'CAD Studio & Metrology' : isEs ? 'Estudio CAD 3D' : 'Studio CAD & Metrologia';
         const shortcutMyOrders = isEn ? 'My Orders & RFPs' : isEs ? 'Mis Pedidos' : 'Le Mie Richieste / Ordini';
-        const shortcutNewRfp = isEn ? 'New Instant Request' : isEs ? 'Nueva Solicitud' : 'Nuovo Ordine 3D';
-        const shortcutExplore = isEn ? 'Explore Creators' : isEs ? 'Explorar Creadores' : 'Vetrina Globale';
+        const shortcutNewRfp = isEn ? 'Submit a Request' : isEs ? 'Nueva Solicitud' : 'Nuovo Ordine 3D';
+        const shortcutExplore = isEn ? '2D Showcase' : isEs ? 'Explorar Creadores' : 'Vetrina Globale';
         const logoutActionTitle = isEn ? 'Sign Out' : isEs ? 'Cerrar Sesión' : 'Disconnetti Account';
+        const payoutVerifiedLbl = isEn ? 'Verified' : isEs ? 'Verificado' : 'Verificato';
+        const payoutManageLbl = isEn ? 'Manage' : isEs ? 'Gestionar' : 'Gestisci';
+        const payoutVerifyKycLbl = isEn ? 'Verify KYC' : isEs ? 'Verificar KYC' : 'Verifica KYC';
+        const payoutConfigureLbl = isEn ? 'Configure' : isEs ? 'Configurar' : 'Configura';
 
         const targetRole = isCreator ? 'client' : 'creator';
         const userInitial = (AppState.user.name || 'U').charAt(0).toUpperCase();
@@ -23513,9 +23525,9 @@ END-ISO-10303-21;`;
                       <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-mono">
                         <div class="flex items-center gap-1.5 truncate">
                           <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                          <span class="truncate">Verificato · ${getPayoutMaskedIban()}</span>
+                          <span class="truncate">${payoutVerifiedLbl} · ${getPayoutMaskedIban()}</span>
                         </div>
-                        <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="text-[10px] text-zinc-300 hover:text-white underline shrink-0 ml-1 cursor-pointer">Gestisci</button>
+                        <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="text-[10px] text-zinc-300 hover:text-white underline shrink-0 ml-1 cursor-pointer">${payoutManageLbl}</button>
                       </div>
                     ` : hasPendingIban ? `
                       <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:text-white transition text-left cursor-pointer">
@@ -23523,7 +23535,7 @@ END-ISO-10303-21;`;
                           <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
                           <span class="font-medium text-[11px] truncate">IBAN ${getPayoutMaskedIban()}</span>
                         </div>
-                        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-500/40 shrink-0 ml-1">Verifica KYC</span>
+                        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-500/40 shrink-0 ml-1">${payoutVerifyKycLbl}</span>
                       </button>
                     ` : `
                       <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-amber-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
@@ -23531,7 +23543,7 @@ END-ISO-10303-21;`;
                           <i data-lucide="credit-card" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
                           <span class="font-medium text-[11px]">IBAN &amp; Stripe Connect</span>
                         </div>
-                        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Configura</span>
+                        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">${payoutConfigureLbl}</span>
                       </button>
                     `}
                   </div>
@@ -25824,12 +25836,782 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       // ── 5. Bottone di invio preventivo ──
       const btnRfp = document.getElementById('i18n-btnSubmitRfp');
-      if (btnRfp) btnRfp.innerText = isEn ? 'FIND THE MAKER FOR THIS JOB' : isEs ? 'BUSCAR MAKER PARA ESTE PEDIDO' : 'TROVA IL MAKER PER QUESTA SCOMMESSA';
+      if (btnRfp) btnRfp.innerText = isEn ? 'FIND A MAKER FOR THIS REQUEST' : isEs ? 'BUSCAR MAKER PARA ESTE PEDIDO' : 'TROVA IL MAKER PER QUESTA SCOMMESSA';
+
+      // ── 6. Traduzione completa e reversibile dell'albero DOM statico (views, modali, FAQ, footer, opzioni, placeholder) ──
+      if (typeof localizeStaticDomTree === 'function') {
+        try { localizeStaticDomTree(isEn); } catch (e) { console.warn('localizeStaticDomTree error:', e); }
+      }
 
       if (typeof lucide !== 'undefined' && lucide.createIcons) {
         try { lucide.createIcons(); } catch(e) {}
       }
     }
+
+    const STATIC_UI_IT_TO_EN = {
+      // Login Gate & Auth Modal
+      'Security Gate · Accesso Sicuro': 'Security Gate · Secure Access',
+      'Accedi a PrintForge': 'Sign In to PrintForge',
+      'Accedi direttamente con la tua email per commissionare componenti 3D o produrre come Creator certificato.': 'Sign in directly with your email to commission 3D parts or manufacture as a verified Maker.',
+      'ACCEDI': 'SIGN IN',
+      'REGISTRATI': 'SIGN UP',
+      'Continua con Google': 'Continue with Google',
+      'oppure con email e password': 'or with email and password',
+      'Email o Account Google *': 'Email or Google Account *',
+      'Password *': 'Password *',
+      'ENTRA IN PRINTFORGE': 'ENTER PRINTFORGE',
+      'Non hai ancora un account?': "Don't have an account yet?",
+      'Registrati a PrintForge': 'Sign up for PrintForge',
+      'Registrati con Google': 'Sign up with Google',
+      'oppure crea un account': 'or create an account',
+      'Nome *': 'First Name *',
+      'Cognome *': 'Last Name *',
+      'Email personale *': 'Personal Email *',
+      'Password (min. 6 caratteri) *': 'Password (min. 6 characters) *',
+      'Conferma Password *': 'Confirm Password *',
+      'Come utilizzerai PrintForge? *': 'How will you use PrintForge? *',
+      'Cliente (Ordini)': 'Client (Orders)',
+      'Creator (Maker)': 'Creator (Maker)',
+      'CREA ACCOUNT & ENTRA': 'CREATE ACCOUNT & SIGN IN',
+      'Hai già un account?': 'Already have an account?',
+      'Accedi subito': 'Sign in now',
+      'Account personale isolato. La tua sessione e i tuoi dati rimangono salvati per sempre su questo dispositivo.': 'Isolated personal account. Your session and data remain securely synced across sessions.',
+      'Esplora prima la piattaforma senza accedere': 'Explore the platform first without signing in',
+      'ACCESSO PIATTAFORMA': 'PLATFORM ACCESS',
+      'CLIENTE': 'CLIENT',
+      'CREATOR': 'MAKER',
+      'Nome Completo': 'Full Name',
+      'Email di Contatto': 'Contact Email',
+      'Stripe Escrow Pre-Auth': 'Stripe Escrow Pre-Auth',
+      '✓ PRONTO': '✓ READY',
+      'Fondi trattenuti in garanzia fiduciaria Stripe con pre-autorizzazione e rilascio immediato al ritiro corriere dopo collaudo a 3 foto con calibro.': 'Funds held in Stripe fiduciary Escrow and automatically released on certified carrier delivery after 3-photo inspection.',
+      'Collega account Stripe per garanzia e pagamento protetto': 'Connect Stripe account for escrow guarantee and protected payment',
+      'ENTRA COME CLIENTE': 'SIGN IN AS CLIENT',
+      'Tipologia Profilo *': 'Profile Type *',
+      'Maker Privato': 'Private Maker',
+      'Azienda / P.IVA': 'Business / VAT',
+      'Nome Maker / Nickname *': 'Maker Name / Nickname *',
+      'Partita IVA *': 'VAT Number *',
+      'Codice SDI / PEC *': 'Electronic Invoice Code / PEC *',
+      'Codice Fiscale (Opzionale all\'iscrizione)': 'Tax Code (Optional at sign-up)',
+      'Macchine Possedute (es. Bambu Lab, Anycubic, ecc.) *': 'Printers Owned (e.g. Bambu Lab, Prusa, etc.) *',
+      'IBAN Stripe Connect Payout': 'IBAN Stripe Connect Payout',
+      'Entra come Creator · Studio CAD': 'Sign In as Maker · CAD Studio',
+
+      // Header & Notification Drawer
+      'Email Collegata & Notifiche Transazionali': 'Connected Email & Transactional Alerts',
+      'Notifiche Transazionali & Webhook': 'Transactional Notifications & Webhooks',
+      'NOTIFICHE & DISPATCH EMAIL': 'NOTIFICATIONS & EMAIL DISPATCH',
+      'WEBHOOK ATTIVI': 'WEBHOOKS ACTIVE',
+      'Svuota notifiche': 'Clear notifications',
+      'Tutti i log email transazionali': 'All transactional email logs',
+      'Registro Email': 'Email Log',
+      'Visualizza registro incassi privato (Stripe Connect)': 'View private earnings ledger (Stripe Connect)',
+
+      // Explore 2D Showcase & Creator Portfolio
+      'Esplora i Lavori dei Creator': 'Explore Maker Showcase',
+      'Sfoglia i componenti reali realizzati con manifattura additiva dai laboratori certificati. Ordina direttamente con specifiche pre-compilate e custodia protetta Escrow.': 'Browse real additive-manufactured components crafted by verified labs. Order directly with locked specs and Stripe Escrow protection.',
+      'I Miei Progetti & Pubblica Opera': 'My Projects & Publish Item',
+      'TUTTI': 'ALL',
+      'Meccanica & Ricambi': 'Mechanics & Parts',
+      'Prototipi & Case': 'Prototypes & Cases',
+      'Design & Arredo': 'Design & Decor',
+      'Cosplay & Miniature': 'Cosplay & Miniatures',
+      'Gestione Portfolio · Creator Hub': 'Portfolio Manager · Maker Hub',
+      'I Miei Progetti & Vetrina': 'My Projects & 2D Showcase',
+      'Carica le tue migliori realizzazioni per metterle in mostra nella Vetrina Globale (/esplora) e ricevere ordini diretti.': 'Upload your best printed works to feature them in the 2D Showcase and receive direct orders.',
+      'INCASSATO:': 'EARNINGS:',
+      'Modifica': 'Edit',
+      'Bacheca Richieste': 'Requests Board',
+      '+ Pubblica Opera': '+ Publish Work',
+      'Le Mie Opere (': 'My Works (',
+      'Come funzionano spedizioni e compensi': 'How shipping & payouts work',
+      'COME FUNZIONANO LE SPEDIZIONI & I PAGAMENTI PER I CREATOR': 'HOW SHIPPING & PAYOUTS WORK FOR MAKERS',
+      'Nessun costo anticipato: etichette prepagate automatiche e spedizioni comode da Locker / Tabaccheria.': 'Zero upfront cost: automated prepaid labels and easy drop-off at Lockers or parcel shops.',
+      'PROTEZIONE TOTALE ESCROW': 'FULL ESCROW PROTECTION',
+      'ETICHETTA PREPAGATA': 'PREPAID SHIPPING LABEL',
+      'Non paghi nulla: la spedizione è già pagata dal cliente. Una volta stampato il pezzo, scarichi il PDF dell\'etichetta Packlink con codice a barre e tracking.': 'You pay nothing: shipping is prepaid by the Client. Once printed, download the Packlink PDF label with barcode and live tracking.',
+      'ZERO ATTESE A CASA (LOCKER)': 'NO WAITING AT HOME (LOCKER)',
+      'Non devi aspettare il corriere a casa: incolla l\'etichetta sul pacco e lascialo quando vuoi nel Locker o punto convenzionato (InPost, Punto Poste, UPS) più vicino.': 'No need to wait at home for pickup: attach the label and drop the parcel off at the nearest Locker or parcel point anytime.',
+      'BONIFICO AUTOMATICO SU IBAN': 'AUTOMATIC IBAN PAYOUT',
+      'Il corriere ritira e consegna al cliente. Appena registrata la consegna, i fondi escono automaticamente dalla cassaforte Escrow e arrivano sul tuo conto IBAN.': 'Once courier delivery is logged, funds automatically release from Stripe Escrow directly to your IBAN bank account.',
+      'PUBBLICA UN NUOVO LAVORO REALIZZATO': 'PUBLISH A NEW PRINTED WORK',
+      'Foto 2D Reale · Specifiche Tecniche': 'Real 2D Photo · Tech Specs',
+      'Vetrina Bloccata: Collega Stripe o IBAN': 'Showcase Locked: Connect Stripe or IBAN',
+      'Per poter pubblicare le tue creazioni e incassare i compensi dagli acquirenti devi prima configurare il tuo conto di incasso.': 'Before publishing showcase items and receiving buyer payouts, please configure your payout account.',
+      'Collega Ora': 'Connect Now',
+      'Fotografia 2D Reale del Pezzo Stampato *': 'Real 2D Photo of Printed Part *',
+      'Trascina o clicca per caricare la foto': 'Drag & drop or click to upload photo',
+      'Formati JPG, PNG, WebP (Max 5MB)': 'JPG, PNG, WebP formats (Max 5MB)',
+      'Titolo dell\'Opera / Componente *': 'Item / Component Title *',
+      'Descrizione Tecnica & Collaudo *': 'Technical Description & QA *',
+      'Categoria d\'Uso *': 'Use Category *',
+      'Materiale *': 'Material *',
+      'Seleziona materiale tecnico...': 'Select technical material...',
+      'Colore *': 'Color *',
+      '🎨 Ruota Colori': '🎨 Color Wheel',
+      'Dimensioni (mm) *': 'Dimensions (mm) *',
+      'Taglia S · Piccolo (~8 cm)': 'Size S · Small (~8 cm)',
+      'Millimetri (X × Y × Z) • Modificabile con calibro': 'Millimeters (X × Y × Z) • Adjustable with caliper',
+      'Quantità Pezzi *': 'Part Quantity *',
+      'Riempimento (Infill) *': 'Infill Density *',
+      'Tuo Compenso Netto Maker *': 'Your Net Maker Payout *',
+      'Escluso Tassa Stripe': 'Excluding Stripe Fee',
+      'Garanzia Stripe Escrow': 'Stripe Escrow Guarantee',
+      'Tariffa: 1,5% + € 0,25': 'Official fee: 1.5% + € 0.25',
+      'Tuo Compenso': 'Your Payout',
+      '+ Tassa Stripe': '+ Stripe Fee',
+      'Prezzo Vetrina': 'Showcase Price',
+      'Ricevi il': 'You receive',
+      '100%': '100%',
+      'del compenso netto all\'approvazione del pezzo.': 'of your net payout upon delivery completion.',
+      'Aggiungi alla Vetrina': 'Add to Showcase',
+      'LE TUE PUBBLICAZIONI IN VETRINA': 'YOUR PUBLISHED SHOWCASE ITEMS',
+
+      // Item Detail Modal & Reviews Modals
+      'SCHEDA TECNICA': 'TECHNICAL DATA SHEET',
+      'Titolo Opera': 'Item Title',
+      'Descrizione tecnica': 'Technical description',
+      'Materiale': 'Material',
+      'Colore': 'Color',
+      'Dimensioni': 'Dimensions',
+      'Quantità': 'Quantity',
+      'Riempimento': 'Infill',
+      'Prezzo Indicativo': 'Price',
+      'Creator Ufficiale:': 'Official Maker:',
+      'Ordina Adesso': 'Order Now',
+      'Il tuo ordine è stato completato e svincolato con successo. Lascia una valutazione trasparente sul Creator per aiutare la community.': 'Your order was successfully completed and released. Leave a verified review for the Maker to help the community.',
+      'Valutazione Generale *': 'Overall Rating *',
+      'Qualità Stampa': 'Print Quality',
+      'Comunicazione': 'Communication',
+      'Velocità': 'Turnaround Speed',
+      'Commento Testuale *': 'Written Review *',
+      'Pubblica Recensione Certificata': 'Publish Verified Review',
+      'RECENSIONI CERTIFICATE': 'VERIFIED REVIEWS',
+      '0 recensioni verificate': '0 verified reviews',
+
+      // Home Page: Pillars, Materials Tech, FAQ & Footer
+      'Uno sguardo dentro la piattaforma': 'A look inside the platform',
+      'Dalla tua idea o modello 3D al componente stampato con verifica visiva e custodia Stripe Escrow.': 'From your concept or 3D file to the printed part with photo QC and Stripe Escrow custody.',
+      'Richieste Dirette ai Maker': 'Direct Requests to Makers',
+      'Carica file 3D o disegni tecnici e indica misure e materiale: i Maker sulla bacheca visionano la richiesta e ti contattano in chat.': 'Upload 3D files or technical drawings and set size and material: Makers on the board review your job and message you directly.',
+      'Calcolo indicativo da dimensioni, materiale, riempimento e imballo, con possibilità di proporre il tuo budget prima dell\'invio.': 'Estimated quote computed from size, material, infill, and packaging, allowing you to propose your budget before submitting.',
+      'Stripe Escrow & Verifica a 3 Foto': 'Stripe Escrow & 3-Photo Verification',
+      'Pagamento custodito su Stripe: il Maker carica 3 foto di pezzo e pacco sigillato da approvare prima di generare l\'etichetta.': 'Funds secured on Stripe: the Maker uploads 3 photos of the part and sealed parcel for your approval before generating the shipping label.',
+      'TECNOLOGIE & MATERIALI IN PIATTAFORMA': 'PLATFORM TECHNOLOGIES & MATERIALS',
+      'I quattro processi di stampa 3D disponibili nel modulo di richiesta. Colori, finiture ed esigenze specifiche si definiscono nel preventivo e in chat con il Maker.': 'The four 3D printing processes available in our request form. Colors, finishes, and custom tolerances are finalized in chat with your Maker.',
+      'Filamento Termoplastico': 'Thermoplastic Filament',
+      'Parti funzionali, staffe, cover e prototipi': 'Functional parts, brackets, enclosures & prototypes',
+      'Resina Fotosensibile': 'Photosensitive Resin',
+      'Dettagli fini e superfici lisce di precisione': 'Fine details and smooth high-precision surfaces',
+      'Tough · Alta Temp · Calcinabile · Flessibile · Biocompatibile': 'Tough · High Temp · Castable · Flexible · Biocompatible',
+      'Sinterizzazione a Polvere': 'Powder Bed Fusion',
+      'Polimeri resistenti stampati senza supporti': 'High-strength polymers printed support-free',
+      'Nylon PA12 SLS · TPU SLS Polvere': 'Nylon PA12 SLS · TPU SLS Powder',
+      'Stampa Metallo': 'Direct Metal Printing',
+      'Sinterizzazione laser su polveri metalliche': 'Laser sintering of industrial metal powders',
+      'Acciaio Inox 316L · Alluminio AlSi10Mg · Titanio Grado 5': '316L Stainless Steel · AlSi10Mg Aluminum · Grade 5 Titanium',
+      'DOMANDE FREQUENTI & GARANZIE OPERATIVE': 'FREQUENTLY ASKED QUESTIONS & GUARANTEES',
+      'Tutto ciò che c\'è da sapere sulla sicurezza dei pagamenti escrow, il collaudo fotografico e la tutela dei tuoi file CAD.': 'Everything you need to know about Escrow payment safety, 3-photo inspection, and CAD IP protection.',
+      'SUPPORTO DIRETTO': 'DIRECT SUPPORT',
+      'Come funziona la garanzia fiduciaria Stripe Escrow?': 'How does Stripe Escrow protection work?',
+      'Quando paghi in Checkout, l\'importo pattuito viene custodito tramite': 'When you pay at Checkout, the agreed amount is held in custody via',
+      '. I fondi non vengono trasferiti al conto Stripe Connect del Maker finché non vengono caricate le foto di verifica (3 foto QC per le richieste personalizzate) e confermata la consegna tracciata allo Step 4. Se apri una contestazione prima dello svincolo, l\'erogazione viene sospesa per mediazione tra le parti.': '. Funds are not transferred to the Maker\'s Stripe Connect account until verification photos (3 QC photos for custom jobs) are uploaded and tracked delivery is confirmed at Step 4. If you open a dispute before release, payout is paused for P2P mediation.',
+      'Cosa succede se il pezzo ricevuto non rispetta le quote o arriva rotto?': 'What happens if the received part misses tolerances or arrives damaged?',
+      'PrintForge agisce come intermediario P2P e non effettua collaudi di laboratorio. Le tolleranze selezionate nel modulo hanno valore indicativo tra le parti: prima della spedizione puoi esaminare le foto di verifica caricate dal Maker e, se riscontri difformità rispetto a quanto concordato in chat, puoi aprire una contestazione con': 'PrintForge operates as a P2P marketplace intermediary without lab testing. Selected tolerances serve as targets between parties: before shipping you can inspect the verification photos uploaded by the Maker and, if deviations exist, click',
+      '"Segnala Non Conformità"': '"Report Non-Compliance"',
+      'nella Escrow Room per sospendere lo svincolo e concordare con il Maker e l\'assistenza una rilavorazione o l\'eventuale rimborso su Stripe.': 'in the Escrow Room to freeze release and arrange a reprint or Stripe refund with the Maker and support.',
+      'I miei file CAD 3D e brevetti sono coperti da vincolo di riservatezza (NDA)?': 'Are my 3D CAD files and designs covered by confidentiality (NDA)?',
+      'Le anteprime 3D (.STL) vengono elaborate direttamente nel tuo browser, mentre le specifiche e le immagini caricate sono protette da policy di isolamento account (RLS su Supabase) e accessibili ai soli utenti autorizzati alla trattativa. Accettando i Termini P2P, i Maker si impegnano contrattualmente a usare i dati solo per l\'ordine; PrintForge non vende i tuoi file né li usa per addestrare modelli AI.': '3D (.STL) previews are processed directly in your browser, while specs and uploaded images are protected by account isolation policies (Supabase RLS) and accessible only to authorized order participants. By accepting the P2P Terms, Makers commit to using files strictly for your order; PrintForge never sells or trains AI on your designs.',
+      'In cosa consiste il collaudo fotografico a 3 foto prima della spedizione?': 'What does the 3-photo inspection before shipping consist of?',
+      'Prima di poter affidare il pacco al corriere per le richieste personalizzate, il Maker carica 3 foto di verifica (viste del pezzo finito e pacco pronto). Queste foto compaiono nell\'Escrow Room per la tua conferma preventiva prima della generazione dell\'etichetta.': 'Before shipping custom orders, the Maker uploads 3 verification photos (two part views and the sealed parcel). These photos appear in the Escrow Room for your confirmation before the shipping label is generated.',
+      'Chi si occupa della spedizione e della consegna del componente?': 'Who handles shipping and part delivery?',
+      'La spedizione utilizza l\'integrazione API': 'Shipping is powered by',
+      'con corrieri tracciati. Dopo il pagamento Escrow e le verifiche previste, il Maker genera dal portale l\'etichetta PDF (quando Packlink PRO è configurato) e affida il pacco al corriere o punto di raccolta con codice di tracciamento visibile nell\'ordine.': 'with tracked couriers. After Escrow payment and required verification, the Maker generates the PDF label in the portal (when Packlink PRO is configured) and drops off the parcel with live tracking visible on the order.',
+      'Non ho un file 3D CAD: posso ordinare comunque un pezzo su PrintForge?': 'I don\'t have a 3D CAD file: can I still order a part on PrintForge?',
+      'Certamente! Puoi esplorare la Vetrina 2D e ordinare con specifiche pre-impostate con un solo clic, oppure inserire una descrizione tecnica del componente o pezzo di ricambio nella richiesta: i Creator certificati della nostra rete possono occuparsi anche della modellazione 3D CAD prima di avviare la stampa.': 'Yes! Browse the 2D Showcase to order finished items in one click, or describe your component or spare part in the request form: Makers in our network can help model your CAD geometry before printing.',
+
+      // Footer
+      'Piattaforma peer-to-peer di intermediazione tecnologica per la manifattura additiva. Pagamenti custoditi tramite Stripe Connect Escrow (rilascio fondi al Maker verificato dopo verifica fotografica e consegna tracciata allo Step 4) e spedizioni integrate via API Packlink PRO con calcolo del peso volumetrico.': 'Peer-to-peer manufacturing marketplace platform. Payments safeguarded via Stripe Connect Escrow (funds released upon 3-photo verification and tracked courier delivery at Step 4) and integrated Packlink PRO API shipping with IATA volumetric weight.',
+      'Inquadramento:': 'Framework:',
+      'Piattaforma P2P': 'P2P Marketplace',
+      'Conformità:': 'Compliance:',
+      'Intermediazione P2P & Stripe Escrow': 'P2P Intermediary & Stripe Escrow',
+      'Custodia Fondi:': 'Funds Custody:',
+      'Stripe Connect Escrow (Nessun fondo trattenuto)': 'Stripe Connect Escrow (Zero held platform balance)',
+      'Logistica B2B:': 'Logistics:',
+      'Packlink PRO (Pay-per-shipment integrata)': 'Packlink PRO (Integrated pay-per-shipment)',
+      'Supporto & Privacy:': 'Support & Privacy:',
+      'Supporto In-App': 'In-App Support',
+      'Diritti GDPR': 'GDPR Rights',
+      'CONTRATTI & ESCROW': 'CONTRACTS & ESCROW',
+      'Termini & Condizioni d\'Uso (P2P)': 'Terms & Conditions of Use (P2P)',
+      'Protocollo Escrow & Rilascio Fondi': 'Escrow & Payout Release Protocol',
+      'Gestione Contestazioni in Escrow': 'Escrow Dispute Resolution',
+      'Politica Cancellazioni & Rimborsi': 'Cancellations & Refunds Policy',
+      'PRIVACY & COOKIE (GDPR)': 'PRIVACY & COOKIES (GDPR)',
+      'Informativa Privacy (Reg. UE 2016/679)': 'Privacy Notice (EU Reg. 2016/679)',
+      'Cookie Policy & Registro Tecnico': 'Cookie Policy & Technical Registry',
+      'Gestisci Preferenze Cookie': 'Manage Cookie Preferences',
+      'Riservatezza Dati & Specifiche CAD': 'CAD & Technical Data Confidentiality',
+      'Diritti GDPR & Cancellazione Dati': 'GDPR Rights & Data Deletion',
+      'LOGISTICA & SICUREZZA': 'LOGISTICS & SAFETY',
+      'Spedizioni Packlink PRO & Peso Volumetrico': 'Packlink PRO Shipping & Volumetric Weight',
+      'Divieto Armi (Zero Weapons Policy)': 'Zero Weapons Policy',
+      'Assistenza Utenti & Segnalazioni': 'User Support & Reporting',
+      '© 2026 PrintForge P2P Platform · Intermediazione Tecnologica Manifatturiera. Piattaforma per maker e clienti privati / P.IVA.': '© 2026 PrintForge P2P Platform · Additive Manufacturing Marketplace for private clients, businesses, and Makers.',
+      'I servizi di pagamento e la custodia fiduciaria escrow sono erogati tramite Stripe Payments Europe, Ltd., istituto di moneta elettronica vigilato dalla Central Bank of Ireland (rif. C187865). Nessun dato sensibile di pagamento è trattato o memorizzato su server PrintForge.': 'Payment processing and fiduciary escrow custody are provided by Stripe Payments Europe, Ltd., an Electronic Money Institution regulated by the Central Bank of Ireland (ref. C187865). No sensitive card data is processed or stored on PrintForge servers.',
+      'Infrastruttura Cloud UE (Supabase & Stripe) · GDPR': 'EU Cloud Infrastructure (Supabase & Stripe) · GDPR',
+      'Informativa Estesa Cookie': 'Extended Cookie Notice',
+
+      // Client Request Wizard (Steps 1-3 + Cards + Breakdown + Shipping)
+      'Modulo Preventivo 3D · Calcolo Istantaneo': '3D Quoting Form · Instant Estimate',
+      'TABELLA RICHIESTA DI MANIFATTURA': '3D MANUFACTURING REQUEST FORM',
+      'Genera l\'immagine con l\'IA o descrivi il componente. Il prezzo viene calcolato automaticamente sul volume del pezzo.': 'Upload a 3D file or describe your component. Pricing estimates update automatically from dimensions and material.',
+      'PASSO 1 DI 3': 'STEP 1 OF 3',
+      'COMPONENTE & DIMENSIONI': 'COMPONENT & DIMENSIONS',
+      '33% COMPLETATO': '33% COMPLETED',
+      'PASSO 2 DI 3': 'STEP 2 OF 3',
+      'COLORE & QUANTITÀ': 'COLOR & QUANTITY',
+      '66% COMPLETATO': '66% COMPLETED',
+      'PASSO 3 DI 3': 'STEP 3 OF 3',
+      'BUDGET & SPEDIZIONE': 'BUDGET & SHIPPING',
+      '100% COMPLETATO': '100% COMPLETED',
+      'CARICA FILE CAD O DISEGNO (PDF)': 'UPLOAD CAD FILE OR DRAWING (PDF)',
+      'Trascina qui il file oppure clicca per sfogliare dal tuo dispositivo (crittografato e protetto da NDA)': 'Drag & drop your file or click to browse from your device (encrypted & NDA-protected)',
+      'Prezzo Stimato:': 'Estimated Price:',
+      'Prezzo Calcolato:': 'Calculated Price:',
+      'Nome Componente': 'Component Name',
+      'Materiale di Stampa': 'Printing Material',
+      'Dimensioni Approssimative del Pezzo': 'Approximate Part Dimensions',
+      'Scegli la grandezza prendendo come riferimento un oggetto comune:': 'Pick a size tier using a common object as reference:',
+      'Tascabile': 'Pocket Size',
+      'Come moneta, anello o tappo': 'Like a coin, ring, or cap',
+      'Come una moneta, anello o tappo': 'Like a coin, ring, or cap',
+      'Fino a 5 cm': 'Up to 5 cm',
+      'Piccolo': 'Small',
+      'Come mouse, chiave auto o mela': 'Like a mouse, car key, or apple',
+      'Come un mouse, chiave auto o mela': 'Like a mouse, car key, or apple',
+      'Fino a 10 cm': 'Up to 10 cm',
+      'Medio': 'Medium',
+      'Come smartphone o tazza': 'Like a smartphone or mug',
+      'Come uno smartphone o tazza': 'Like a smartphone or mug',
+      'Fino a 18 cm': 'Up to 18 cm',
+      'Grande': 'Large',
+      'Come cuffie over-ear o scarpa': 'Like headphones or a shoe',
+      'Come cuffie over-ear o scarpa': 'Like headphones or a shoe',
+      'Fino a 25 cm': 'Up to 25 cm',
+      'Molto Grande': 'Extra Large',
+      'Come casco moto o scatola': 'Like a helmet or box',
+      'Come un casco moto o scatola': 'Like a helmet or box',
+      'Fino a 40 cm': 'Up to 40 cm',
+      'Ingombro stimato:': 'Estimated size:',
+      'Hai un calibro? Inserisci le misure esatte in mm': 'Have a caliper? Enter exact dimensions in mm',
+      'Misure centesimali in millimetri (mm)': 'Precision measurements in millimeters (mm)',
+      'X = Lunghezza • Y = Larghezza • Z = Altezza': 'X = Length • Y = Width • Z = Height',
+      'PROSEGUI A COLORE & RIEMPIMENTO': 'CONTINUE TO COLOR & INFILL',
+      'FLUSSO RAPIDO 2-CLICK ATTIVO': 'FAST 2-CLICK FLOW ACTIVE',
+      'GEOMETRIA CAD RILEVATA': 'CAD GEOMETRY DETECTED',
+      'Dimensioni, volume e quote calcolate dal file 3D.': 'Dimensions, volume, and bounds extracted from 3D file.',
+      'Passo 1 completato in automatico': 'Step 1 auto-completed',
+      ': scegli solo Materiale e Colore!': ': choose Material and Color only!',
+      'Modifica File': 'Change File',
+      '← Torna al Componente & Dimensioni': '← Back to Component & Dimensions',
+      'Colore & Finitura Cromatica': 'Color & Surface Finish',
+      'Leggero': 'Light',
+      'Robusto': 'Sturdy',
+      'Meccanico': 'Mechanical',
+      'Tecnico': 'Technical',
+      'Massiccio': 'Solid',
+      'Indietro': 'Back',
+      'PROSEGUI A BUDGET & SPEDIZIONE': 'CONTINUE TO BUDGET & SHIPPING',
+      '← Torna a Colore & Quantità': '← Back to Color & Quantity',
+      'Passo 3 di 3:': 'Step 3 of 3:',
+      'Budget, Spedizione & Escrow': 'Budget, Shipping & Escrow',
+      '1. BUDGET NETTO DESIDERATO': '1. TARGET NET BUDGET',
+      'PREZZO INDICATIVO': 'INDICATIVE PRICE',
+      'Zero costi nascosti': 'Zero hidden fees',
+      'Manifattura 3D & Materiale:': '3D Manufacturing & Material:',
+      '📦 Spedizione Corriere:': '📦 Courier Shipping:',
+      '(Scatola S)': '(Box S)',
+      '⚡ Tempistica Consegna:': '⚡ Delivery Speed:',
+      'Standard (Inclusa)': 'Standard (Included)',
+      'Totale al Checkout:': 'Checkout Total:',
+      'Budget basso: si consiglia almeno la stima dei Maker.': 'Low budget: consider matching the recommended Maker estimate.',
+      '2. SPEDIZIONE & IMBALLO CORRIERE': '2. COURIER SHIPPING & PACKAGING',
+      'Scatola S (15×15×10 cm)': 'Box S (15×15×10 cm)',
+      'Calcolo automatico su misura pezzo & peso IATA': 'Automatic sizing from part bounds & IATA weight',
+      'Opzione di Consegna & Tempistica': 'Delivery Speed & Priority Option',
+      '-10% Sconto': '-10% Discount',
+      'Flessibile': 'Flexible',
+      '7 - 10 giorni': '7 - 10 days',
+      'Risparmi il 10% sul totale.': 'Save 10% on your total.',
+      'Consigliata': 'Recommended',
+      'Standard': 'Standard',
+      '3 - 5 giorni': '3 - 5 days',
+      'Tariffa base bilanciata con spedizione tracciata.': 'Balanced standard rate with tracked shipping.',
+      'Salta Coda + Consegna': 'Skip Queue + Delivery',
+      'Coda Prioritaria + Consegna 24h': 'Priority Queue + 24h Delivery',
+      '24h post-collaudo approvato': '24h after approved QC',
+      'Salta la coda di produzione del Maker e ricevi con corriere espresso 24h dopo il collaudo approvato.': 'Skip the Maker production queue and receive 24h express delivery after approved QC.',
+      '3. Indirizzo di Spedizione e Consegna (per Etichetta Corriere PDF) *': '3. Shipping & Delivery Address (for PDF Courier Label) *',
+      'Manifattura e materiale': 'Manufacturing & material',
+      'Imballo & corriere': 'Packaging & courier',
+      'Escrow & Collaudo': 'Escrow & QC Check',
+      'Spedizione e imballo inclusi': 'Shipping & custom packaging included',
+      'Fabbricazione, imballo su misura e consegna tracciata inclusi in Escrow': 'Manufacturing, custom box & tracked delivery included in Escrow',
+      '✓ INCLUSA': '✓ INCLUDED',
+      'Nessun addebito al momento dell\'invio: la richiesta viene pubblicata subito su PrintForge. Dopo che un Maker l\'ha presa in carico, potrai accordarti nella': 'No charge upon submission: your request is published immediately on PrintForge. Once a Maker takes charge, agree on final price and shipping inside',
+      'Chat uno a uno': '1-on-1 Chat',
+      'su dettagli, prezzo finale e spedizione ed eseguire il': 'for specs, final pricing, and complete',
+      'Checkout Stripe Escrow': 'Stripe Escrow Checkout',
+      ') dalle tue Richieste attive.': ') from your active Requests.',
+      '🔒 Una volta pagato in Checkout, i fondi restano protetti in Escrow e vengono svincolati al Maker verificato dopo il collaudo fotografico (3 foto QC) e la consegna tracciata allo Step 4.': '🔒 Once paid at Checkout, funds remain safeguarded in Escrow and release to the verified Maker after 3-photo QC and tracked delivery at Step 4.',
+      'Divieto Armi & Manleva Legale:': 'Zero Weapons Policy & Legal Waiver:',
+      'Dichiaro che l\'oggetto richiesto non costituisce componente di armi, articolo illecito o protetto da diritti esclusivi di terzi. Accetto che l\'eventuale pagamento al Checkout venga custodito in': 'I declare the requested part does not constitute a firearm component, illegal item, or IP infringement. I accept Checkout payment custody via',
+      'e rilasciato al Maker verificato allo Step 4 dopo verifica fotografica e consegna tracciata.': 'and release to the verified Maker at Step 4 after photo verification and tracked delivery.',
+      'Errore durante l\'invio della richiesta.': 'Error while submitting request.',
+      'Tutti i campi compilati e la spunta della manleva legale sono stati mantenuti: puoi riprovare senza reinserirli.': 'All form inputs and legal waiver check were preserved: please retry without re-typing.',
+      'Pubblicazione gratuita: Chat 1-1 e Checkout Escrow si sbloccano alla presa in carico di un Maker.': 'Free publishing: 1-on-1 Chat & Escrow Checkout unlock once a Maker takes charge.',
+      'PANNELLO COMMESSE ATTIVE': 'ACTIVE REQUESTS PANEL',
+      'LE TUE RICHIESTE DI MANIFATTURA 3D · STATO ORDINI': 'YOUR 3D MANUFACTURING REQUESTS · ORDER STATUS',
+      'Monitora lo stato di lavorazione in tempo reale (In attesa del Creator, In lavorazione, Completato) e lascia la recensione certificata.': 'Track manufacturing progress in real time (Pending, Accepted, In Progress, Completed) and leave a verified review.',
+      '0 Richieste': '0 Requests',
+
+      // Direct Showcase Order Page
+      'TORNA ALLA VETRINA': 'BACK TO SHOWCASE',
+      'ORDINE DIRETTO VETRINA 2D': 'DIRECT 2D SHOWCASE ORDER',
+      'Prezzo stabilito dal Maker:': 'Price set by Maker:',
+      'Specifiche Tecniche Stabilite dal Maker': 'Technical Specifications Set by Maker',
+      'BLOCCATE • NON MODIFICABILI': 'LOCKED • NON-EDITABLE',
+      'Nome Opera': 'Item Title',
+      'Materiale Tecnico': 'Technical Material',
+      'Colore di Stampa': 'Print Color',
+      'Dimensioni (XYZ)': 'Dimensions (XYZ)',
+      'Pezzi / Quantità': 'Pieces / Quantity',
+      '1 pezzo (Opera Unica)': '1 piece (Single Piece)',
+      'Riempimento (Infill)': 'Infill Density',
+      'Indirizzo di Spedizione e Consegna Corriere': 'Shipping & Courier Delivery Address',
+      'Nome e Cognome / Ragione Sociale *': 'Full Name / Company Name *',
+      'Telefono per Corriere *': 'Courier Contact Phone *',
+      'Via e Numero Civico *': 'Street & House Number *',
+      'Città *': 'City *',
+      'CAP *': 'Postal Code *',
+      'Prov. *': 'State / Prov. *',
+      'Istruzioni Corriere / Note Consegna (Opzionale)': 'Courier Instructions / Delivery Notes (Optional)',
+      'I dati inseriti sono stati conservati: verifica i campi o la connessione e riprova.': 'Entered details have been preserved: check the fields or connection and try again.',
+      'Fondo Fiduciario Escrow: fondi sbloccati solo a collaudo positivo': 'Escrow Custody Trust: funds released only upon approved inspection',
+      'Totale Ordine:': 'Order Total:',
+      'CONTATTA IL MAKER': 'CONTACT MAKER',
+      'Inviando la richiesta accetti i': 'By submitting this request you agree to our',
+      'Termini P2P': 'P2P Terms',
+      'e il': 'and',
+      'Divieto Armi (Zero Weapons Policy)': 'Zero Weapons Policy',
+      '. Il pagamento su Stripe Connect Escrow avviene solo dopo presa in carico e conferma finale.': '. Stripe Connect Escrow payment happens only after Maker acceptance and final confirmation.',
+
+      // Creator Requests Feed + Deal Chat + Studio CAD + Escrow Room
+      'Richieste Aperte in Tempo Reale': 'Live Open Client Requests',
+      'BACHECA RICHIESTE DEI CLIENTI': 'CLIENT REQUESTS BOARD',
+      'Esamina le richieste inviate dai clienti con il concept IA e le specifiche tecniche. Approva per aprire direttamente la richiesta nello Studio CAD.': 'Review incoming client manufacturing requests and specifications. Accept a job to load it into CAD Studio and open 1-on-1 Chat.',
+      '0 Richieste Disponibili': '0 Available Jobs',
+      'Torna alle Richieste': 'Back to Requests',
+      'Accordi & Negoziazione Diretta': 'Deals & Direct Negotiation',
+      'in Custodia Escrow': 'in Escrow Custody',
+      'CRITTOGRAFIA END-TO-END': 'END-TO-END ENCRYPTED',
+      'L\'altra parte sta scrivendo...': 'Counterparty is typing...',
+      'Foto pronta per l\'invio': 'Photo ready to send',
+      'Invia': 'Send',
+      'Spunta i parametri tecnici concordati prima di siglare l\'ordine ed impegnare la produzione:': 'Check off agreed technical parameters before finalizing the order and starting production:',
+      'IN ATTESA': 'PENDING',
+      'Tolleranze dimensionali indicative concordate tra Cliente e Maker prima della stampa.': 'Target dimensional tolerances agreed between Client and Maker before printing.',
+      '3. Foto di Controllo Qualità (3 Foto del Pezzo Realizzato)': '3. Quality Control Photos (3 Photos of Printed Part)',
+      'Invio di 3 foto nitide del pezzo finito (frontale, laterale e imballaggio) prima della spedizione.': 'Upload 3 clear photos of finished part (front, side, and sealed parcel) before shipping.',
+      'Angolo di slicing concordato per massima resistenza meccanica, zero delaminazione e planarità 100%.': 'Agreed slicing orientation for maximum structural strength, zero delamination, and 100% flatness.',
+      'Scatola su misura anti-urto, etichetta prepagata tracciata e svincolo fiduciario a consegna confermata.': 'Shock-proof custom parcel, prepaid tracked label, and fiduciary Escrow release on confirmed delivery.',
+      'PROTOCOLLO DI GARANZIA & COLLAUDO ESCROW': 'ESCROW GUARANTEE & QC PROTOCOL',
+      'I fondi restano vincolati fino alla verifica delle 3 foto collaudo e alla consegna tracciata del pacco. In caso di contestazione aperta prima dello svincolo, il rilascio fondi viene sospeso per mediazione P2P tra le parti.': 'Funds remain vaulted until 3-photo verification and tracked courier delivery. In case of dispute before release, payout pauses for P2P mediation.',
+      'SIGLA ACCORDO & AVVIA PRODUZIONE': 'SIGN DEAL & START PRODUCTION',
+      '🔒 La sigla congela le 5 clausole tecniche e alloca i fondi in Escrow Stripe': '🔒 Signing locks all 5 clauses and binds Stripe Escrow',
+      'SPECIFICHE TECNICHE RICHIESTA': 'REQUEST TECHNICAL SPECS',
+      'MATERIALE': 'MATERIAL',
+      'COLORE': 'COLOR',
+      'QUANTITÀ': 'QUANTITY',
+      'SPEDIZIONE': 'SHIPPING',
+      'STANDBY': 'STANDBY',
+      'In Attesa di Nuovo Incarico': 'Waiting for Active Job',
+      'Commissionato da:': 'Commissioned by:',
+      'BACHECA RICHIESTE': 'REQUESTS BOARD',
+      'FONDI IN CUSTODIA:': 'FUNDS HELD:',
+      'SCARICA FILE TECNICO': 'DOWNLOAD TECH FILE',
+      '⚠️ ATTENZIONE CREATOR: SPEDIZIONE RAPIDA RICHIESTA!': '⚠️ MAKER NOTICE: RUSH 24-48H SHIPPING REQUESTED!',
+      'TEMPO RECORD: 24/48H': 'PRIORITY: 24/48H',
+      'Il cliente ha selezionato l\'opzione di': 'The client selected',
+      'Spedizione Rapida (24-48h)': 'Express Shipping (24-48h)',
+      '. Dai priorità massima alla stampa e al collaudo fotografico per garantire la spedizione nei tempi concordati.': '. Prioritize production and photo QC to meet the agreed deadline.',
+      'Priorità Maker': 'Maker Priority',
+      'MASSIMA': 'HIGHEST',
+      'PARAMETRI DI STAMPA CONCORDATI': 'AGREED PRINT PARAMETERS',
+      'BLOCCO ESCROW': 'ESCROW LOCKED',
+      'DIMENSIONI (XYZ)': 'DIMENSIONS (XYZ)',
+      'VOLUME STIMATO': 'ESTIMATED VOLUME',
+      'Tolleranza': 'Tolerance',
+      'Destinazione': 'Intended Use',
+      'Finitura': 'Finish',
+      'Consegna': 'Delivery',
+      'RAPIDA': 'EXPRESS',
+      'Istruzioni Tecniche:': 'Technical Instructions:',
+      'COLLAUDO A 3 FOTO (QC)': 'PHOTO QC VERIFICATION (3 PHOTOS)',
+      'VERIFICA 3 FOTO': 'VERIFY 3 PHOTOS',
+      '1. Foto Generale Opera (Panoramica)': '1. General Part Photo (Overview)',
+      '2. Foto Generale Opera (Dettaglio / Angolazione)': '2. General Part Photo (Detail / Angle)',
+      '3. Foto del Pacco (Imballo Sigillato)': '3. Sealed Parcel Photo',
+      '✓ PRONTA': '✓ READY',
+      '✓ PACCO PRONTO': '✓ PARCEL READY',
+      '1. Opera': '1. Part',
+      '2. Dettaglio': '2. Detail',
+      '3. Pacco': '3. Parcel',
+      'NUVOLETTA CARICAMENTO ATTIVITÀ': 'ACTIVITY QC DROPZONE',
+      'Trascina qui le 3 foto o clicca per sfogliare': 'Drag & drop 3 photos here or click to browse',
+      '(2 foto generali dell\'opera + solo l\'ultima foto del pacco)': '(2 photos of printed part + final sealed parcel photo)',
+      'Azzera': 'Reset',
+      'APRI TRATTATIVA 1-ON-1 CON IL CLIENTE': 'OPEN 1-ON-1 CHAT WITH CLIENT',
+      'VALIDA 3 FOTO QC': 'VALIDATE 3 QC PHOTOS',
+      'Al collaudo delle 3 foto verrai reindirizzato automaticamente all\'Escrow Room per scaricare l\'etichetta PDF e spedire il pacco.': 'After uploading all 3 QC photos you will be redirected to Escrow Room to download the PDF label and ship the parcel.',
+      'ESCROW ROOM & GARANZIE': 'ESCROW ROOM & GUARANTEES',
+      'Custodia fiduciaria Stripe con collaudo a 3 foto calibro e svincolo alla presa in carico corriere.': 'Stripe Escrow custody with 3-photo verification and automatic payout release upon delivery.',
+      'Verifica Bancaria & Stripe Connect Richiesta': 'Banking & Stripe Connect Verification Required',
+      'INSERISCI IBAN & VERIFICA': 'ENTER IBAN & VERIFY',
+      'COMMESSA ESCROW · IN CUSTODIA': 'ESCROW ORDER · IN CUSTODY',
+      'Cliente:': 'Client:',
+      'Cliente Verificato': 'Verified Client',
+      '✓ RICHIESTA ACCETTATA DAL MAKER': '✓ ACCEPTED BY MAKER',
+      'COMPLETA IL CHECKOUT': 'COMPLETE CHECKOUT',
+      'CHECKOUT CONCORDATO': 'AGREED CHECKOUT',
+      'PIPELINE STATO ORDINE & CUSTODIA FIDUCIARIA': 'ORDER PIPELINE & ESCROW CUSTODY',
+      '100% GARANTITO': '100% PROTECTED',
+      '1. DEPOSITO ESCROW': '1. ESCROW DEPOSIT',
+      'Fondi congelati con successo': 'Funds securely vaulted',
+      '2. PRODUZIONE & QC': '2. PRODUCTION & QC',
+      'Verifica calibro centesimale': 'Caliper precision & QC check',
+      'Presa in carico & tracciamento': 'Carrier pickup & tracking',
+      '4. CONSEGNA & SVINCOLO': '4. DELIVERY & RELEASE',
+      'Svincolo automatico alla consegna': 'Automatic payout on delivery',
+      'FOTO 1: OPERA': 'PHOTO 1: PART',
+      'Vista Generale': 'General View',
+      'Foto Generale 1': 'General Photo 1',
+      'FOTO 2: OPERA': 'PHOTO 2: PART',
+      'Dettaglio & Angolo': 'Detail & Angle',
+      'Foto Generale 2': 'General Photo 2',
+      'FOTO 3: PACCO': 'PHOTO 3: PARCEL',
+      'Foto del Pacco': 'Parcel Photo',
+      'Pacco Sigillato': 'Sealed Parcel',
+      'Stato Custodia Fiduciaria · Area Maker': 'Escrow Custody Status · Maker Area',
+      'PAGAMENTO GARANTITO': 'PAYMENT GUARANTEED',
+      'Fondi Protetti in Stripe Escrow (Svincolo Diretto alla Consegna)': 'Funds Protected in Stripe Escrow (Automatic Release on Delivery)',
+      'Il cliente ha già versato il 100% dell\'importo in garanzia fiduciaria Stripe. Con il protocollo': 'The buyer has already deposited 100% in Stripe Escrow custody. With our',
+      ', non appena completi il collaudo fotografico e il corriere registra la consegna del pacco a destinazione, i fondi vengono svincolati automaticamente sul tuo conto senza attendere conferme manuali!': 'protocol, once photo verification passes and courier delivery is confirmed, funds are transferred automatically without manual delays!',
+      'Svincolo automatico garantito alla scansione "Consegnato" del corriere tracciato.': 'Automatic payout release upon carrier "Delivered" scan.',
+      'GESTIONE SPEDIZIONE & SBLOCCO ESCROW AUTOMATICO': 'SHIPPING MANAGEMENT & AUTOMATIC ESCROW RELEASE',
+      'Indirizzo mittente': 'Sender address',
+      'Modifica indirizzo': 'Edit address',
+      'Corriere:': 'Carrier:',
+      'IN ATTESA DI RITIRO': 'AWAITING PICKUP',
+      'Stampa etichetta PDF': 'Print PDF label',
+      'Deposita al Locker/punto di ritiro': 'Drop off at Locker/parcel point',
+      'Sblocco automatico fondi alla consegna': 'Automatic fund release on delivery',
+      'SCARICA ETICHETTA DI SPEDIZIONE (PDF)': 'DOWNLOAD SHIPPING LABEL (PDF)',
+      'Spedisci Pacco (Affida al corriere)': 'Ship Parcel (Hand off to carrier)',
+      'NON CONFORME / CONTESTAZIONE': 'NON-COMPLIANT / OPEN DISPUTE',
+
+      // Modals (Address, Earnings, Payout, Sync, QC Revision, RFP Success, Dispute, Supabase, Cookies, Checkout Review, Emails, Legal, Support, Color Wheel)
+      'INDIRIZZO PRIVATO OFFICINA MAKER': 'PRIVATE MAKER WORKSHOP ADDRESS',
+      'Indirizzo per Etichetta di Spedizione': 'Shipping Label Sender Address',
+      'Inserisci i dati della tua sede o officina: verranno stampati come': 'Enter your workshop address details: they will be printed as',
+      'MITTENTE': 'SENDER',
+      'sull\'etichetta del pacco.': 'on the parcel shipping label.',
+      'Nome Officina / Maker *': 'Workshop / Maker Name *',
+      'Indirizzo e Numero Civico *': 'Street & House Number *',
+      'Telefono per il Corriere *': 'Courier Phone *',
+      'Dati salvati in modo permanente e privato sul tuo account Creator. Nessun utente esterno vedrà il tuo indirizzo: viene usato solo per l\'etichetta del pacco.': 'Details are saved privately on your Maker account. No external user ever sees your workshop address: used solely for shipping labels.',
+      'SALVA INDIRIZZO E ACCEDI ALLA ESCROW ROOM →': 'SAVE ADDRESS & ENTER ESCROW ROOM →',
+      'ESTRATTO CONTO STRIPE CONNECT': 'STRIPE CONNECT EARNINGS STATEMENT',
+      'Registro Incassi Privato': 'Private Earnings Ledger',
+      'Calcolato matematicamente sul tuo account per ogni commessa completata con successo.': 'Calculated mathematically on your account for every completed order.',
+      'Totale Incassi Accreditati': 'Total Settled Payouts',
+      'Payout IBAN Diretto': 'Direct IBAN Payout',
+      'Dettaglio Commesse Completate': 'Completed Orders Breakdown',
+      '0 commesse': '0 orders',
+      'Dati rigorosamente privati e crittografati': 'Strictly private & encrypted financial records',
+      'Chiudi': 'Close',
+      'Coordinate Bancarie & Verifica Identità': 'Bank Details & Identity Verification',
+      'Il conto corrente deve essere intestato a te ed essere verificato su Stripe Connect prima di poter ricevere i bonifici Escrow.': 'The bank account must be under your legal name and verified on Stripe Connect before receiving Escrow payouts.',
+      'Stato Stripe Connect:': 'Stripe Connect Status:',
+      'Non verificato': 'Unverified',
+      'Inserisci i tuoi dati reali e completa l\'onboarding Stripe Connect per abilitare i trasferimenti automatici (`payouts_enabled`).': 'Enter your real bank details and complete Stripe Connect onboarding to enable automatic transfers (payouts_enabled).',
+      'Errore configurazione Stripe Connect': 'Stripe Connect configuration error',
+      'Intestatario del Conto (Nome e Cognome / Ragione Sociale) *': 'Account Holder (Full Name / Company) *',
+      'Deve corrispondere esattamente all\'identità registrata su PrintForge (vietati IBAN di terzi).': 'Must match your PrintForge registered identity exactly (third-party IBANs prohibited).',
+      'Codice IBAN (ISO 13616 / MOD-97) *': 'IBAN Code (ISO 13616 / MOD-97) *',
+      'Formattazione automatica a gruppi di 4 caratteri · Verifica matematica MOD-97 e struttura BBAN/CIN.': 'Auto-formatted in 4-character blocks · MOD-97 checksum & BBAN structure validation.',
+      '«L\'esistenza reale del conto bancario, l\'intestatario e i documenti KYC vengono verificati ufficialmente tramite': '"Bank account ownership, identity holder, and KYC verification are officially handled by',
+      '. I compensi restano protetti in Escrow e vengono trasferiti solo quando il conto è verificato e attivo.»': '. Payouts remain safely held in Escrow and are transferred only once verified and active."',
+      'Codice Fiscale o Partita IVA': 'Tax ID / VAT Number',
+      '(Opzionale - necessario solo ai fini di fatturazione o sopra le soglie fiscali)': '(Optional - required only for invoicing or above tax reporting thresholds)',
+      'Validazione lato client e server + KYC bancario su infrastruttura Stripe Connect. Nessun trasferimento viene eseguito verso conti non verificati.': 'Client & server validation + Stripe Connect bank KYC. No transfers are executed to unverified accounts.',
+      'VALIDA & VERIFICA CON STRIPE CONNECT': 'VALIDATE & VERIFY VIA STRIPE CONNECT',
+      'GESTISCI CONTO SU STRIPE EXPRESS': 'MANAGE STRIPE EXPRESS ACCOUNT',
+      'Dettaglio Foto Collaudo / QC': 'Inspection / QC Photo Detail',
+      'SINCRONIZZA CON IL TELEFONO': 'SYNC WITH PHONE',
+      'Collega PC e Smartphone in tempo reale': 'Sync Desktop & Mobile in real time',
+      'Stesso Account & Stessi Ordini su Entrambi i Dispositivi': 'Same Account & Orders on Both Devices',
+      'Tutto ciò che fai su PC (ordini, accettazione commesse, chat 1-a-1 e foto) è sincronizzato all\'istante anche sul tuo smartphone.': 'Everything you do on desktop (orders, job acceptance, 1-on-1 chat & photos) syncs immediately with your phone.',
+      'Metodo 1: Accesso Immediato': 'Method 1: Instant Login',
+      'Apri il sito sul telefono e inserisci la stessa email:': 'Open the site on your phone and enter the same email:',
+      '. Il profilo verrà caricato automaticamente dal cloud!': '. Your profile will automatically load from the cloud!',
+      'Metodo 2: Link 1-Click per Smartphone': 'Method 2: 1-Click Mobile Link',
+      'Invia questo link al tuo telefono (su WhatsApp, Telegram o SMS) e aprilo per sincronizzare l\'accesso senza digitare nulla:': 'Send this link to your phone (WhatsApp, Telegram, or SMS) and open it to sync access without typing:',
+      'COPIA': 'COPY',
+      'INVIA LINK SU WHATSAPP': 'SEND LINK VIA WHATSAPP',
+      'Richiedi Revisione Collaudo': 'Request Inspection Revision',
+      'Il Maker riceverà la tua notifica istantaneamente': 'The Maker will receive your notification immediately',
+      'Seleziona un motivo rapido o specifica i dettagli per consentire al Maker di correggere il pezzo o riallineare le foto:': 'Choose a quick reason or specify details so the Maker can fix the part or retake photos:',
+      '📸 Foto sfocata / quota': '📸 Blurry photo / measurement',
+      '📏 Tolleranza calibro': '📏 Caliper tolerance',
+      '🧹 Finitura / supporti': '🧹 Finish / supports',
+      '📦 Imballo / etichetta': '📦 Packaging / label',
+      'Annulla': 'Cancel',
+      'Invia Revisione al Maker': 'Send Revision to Maker',
+      'RICHIESTA PUBBLICATA AI CREATOR': 'REQUEST PUBLISHED TO MAKERS',
+      'LIVE NEL NETWORK': 'LIVE ON NETWORK',
+      'Notifica istantanea inviata a 3 Hub certificati della tua zona.': 'Instant notification sent to nearby verified Hubs.',
+      'Materiale Tecnico': 'Technical Material',
+      'Colore & Finitura': 'Color & Finish',
+      'Dimensioni Ingombro': 'Bounding Dimensions',
+      'Tempistica di Fabbricazione:': 'Manufacturing Lead Time:',
+      'CUSTODIA STRIPE ESCROW ATTIVA': 'STRIPE ESCROW CUSTODY READY',
+      'I fondi pagati al Checkout restano custoditi tramite Stripe Connect Escrow. Il rilascio al conto verificato del Maker avviene dopo la verifica fotografica (': 'Checkout funds stay protected via Stripe Connect Escrow. Release to verified Maker follows photo check (',
+      '3 foto QC': '3 QC photos',
+      ') e la consegna tracciata Packlink PRO allo Step 4.': ') and tracked Packlink PRO delivery at Step 4.',
+      'Email di conferma inviata a:': 'Confirmation email sent to:',
+      'APRI TRATTATIVA 1-1': 'OPEN 1-ON-1 CHAT',
+      'MONITORA ESCROW ROOM': 'OPEN ESCROW ROOM',
+      'VEDI LE TUE RICHIESTE BROADCAST ATTIVE': 'VIEW YOUR ACTIVE BROADCAST REQUESTS',
+      'Rimani sulla schermata richiesta': 'Stay on request page',
+      'APERTURA CONTESTAZIONE ESCROW': 'OPEN ESCROW DISPUTE',
+      'La procedura di svincolo viene': 'Payout release is',
+      'immediatamente congelata': 'immediately frozen',
+      '. I fondi rimarranno bloccati su Stripe fino alla verifica del mediatore PrintForge.': '. Funds remain locked on Stripe pending PrintForge mediation review.',
+      'Motivo del Reclamo': 'Dispute Reason',
+      'Ispezione su Collaudo Ufficiale:': 'Official Inspection Audit:',
+      'La perizia del mediatore esaminerà la tua contestazione confrontando le note con le 3 foto ufficiali con calibro caricate dal Maker.': 'Mediation compares your claim against request notes and the 3 official caliper photos uploaded by the Maker.',
+      'CONFERMA CONTESTAZIONE': 'CONFIRM DISPUTE',
+      'Verifica connessione Supabase...': 'Checking Supabase connection...',
+      'Disconnetti (Modalità Demo)': 'Disconnect (Demo Mode)',
+      'Salva & Connetti': 'Save & Connect',
+      'TRASPARENZA COOKIE & PRIVACY': 'COOKIE & PRIVACY TRANSPARENCY',
+      'PrintForge utilizza cookie tecnici e archiviazione locale strettamente necessari per autenticazione Supabase, pagamenti Stripe Checkout/Connect e funzionamento dell\'app (nessun cookie pubblicitario o di profilazione). Puoi abilitare facoltativamente le preferenze locali dell\'interfaccia e il salvataggio bozze.': 'PrintForge uses strictly necessary technical cookies and local storage for Supabase auth, Stripe Checkout/Connect, and core app state (zero ad or profiling trackers). You can optionally toggle local UI preferences.',
+      'Accetta Tutti': 'Accept All',
+      'Solo Necessari': 'Strictly Necessary',
+      'Personalizza': 'Customize',
+      'CENTRO PREFERENZE PRIVACY & COOKIE': 'PRIVACY & COOKIE PREFERENCES CENTER',
+      'Configura in qualsiasi momento le categorie di cookie e memoria locale utilizzate da PrintForge. Gli strumenti tecnici essenziali non possono essere disattivati perché garantiscono login sicuro Supabase e pagamenti Stripe Checkout/Connect. PrintForge non utilizza cookie analytics di terze parti né tracciamenti pubblicitari.': 'Configure cookie and storage categories anytime. Essential technical storage cannot be disabled as it secures Supabase login and Stripe Checkout/Connect. PrintForge uses no third-party advertising trackers.',
+      '1. Cookie & Storage Tecnici Essenziali (Auth & Stripe)': '1. Essential Technical Cookies & Storage (Auth & Stripe)',
+      'SEMPRE ATTIVI': 'ALWAYS ACTIVE',
+      'Comprendono i token di sessione autenticati Supabase Auth (`sb-*-auth-token`), i cookie antifrode Stripe (`__stripe_mid`, `__stripe_sid`) e lo stato del consenso cookie (`printforge_cookie_consent`).': 'Includes authenticated Supabase Auth session tokens (`sb-*-auth-token`), Stripe fraud-prevention cookies (`__stripe_mid`, `__stripe_sid`), and consent state (`printforge_cookie_consent`).',
+      '2. Preferenze Interfaccia & Bozze Modulo Locali': '2. Local UI Preferences & Form Drafts',
+      'OPZIONALI': 'OPTIONAL',
+      'Salvati esclusivamente in localStorage sul tuo dispositivo per ricordare tema (`printforge_theme`), lingua (`printforge_lang`), vista corrente e bozze temporanee delle richieste in corso.': 'Stored locally in browser localStorage on your device to remember language (`printforge_lang`), theme, current view, and temporary in-progress form drafts.',
+      'Leggi Informativa Estesa': 'Read Extended Notice',
+      'Salva Preferenze': 'Save Preferences',
+      'RIEPILOGO SCOMMESSA': 'ORDER SUMMARY',
+      'Creator Assegnato': 'Assigned Maker',
+      'MATERIALE': 'MATERIAL',
+      'DIMENSIONI XYZ': 'XYZ DIMENSIONS',
+      'QUANTITÀ & TOLL.': 'QTY & TOLERANCE',
+      'Attenzione: Con un budget inferiore alla stima consigliata i Maker qualificati potrebbero non accettare la commessa.': 'Note: With a budget below the recommended estimate, verified Makers may decline the job.',
+      'TOTALE DA CONGELARE IN ESCROW': 'TOTAL TO LOCK IN ESCROW',
+      'Puoi confermare o aggiornare prezzo e spedizione concordati in chat': 'Confirm or update price and shipping agreed in chat',
+      'Manifattura 3D concordata (€):': 'Agreed 3D manufacturing (€):',
+      '📦 Spedizione concordata (€):': '📦 Agreed shipping (€):',
+      '⚡ Tempistica Flash 24-48h:': '⚡ Express 24-48h turnaround:',
+      '🛡️ Protezione Stripe Escrow (1,5% + € 0,25):': '🛡️ Stripe Escrow Protection (1.5% + € 0.25):',
+      'Compila prima l\'indirizzo di spedizione': 'Fill in the shipping address first',
+      'INDIRIZZO DI SPEDIZIONE *': 'SHIPPING ADDRESS *',
+      'Etichetta Corriere': 'Carrier Label',
+      'METODO DI PAGAMENTO': 'PAYMENT METHOD',
+      'Carta': 'Card',
+      'Pronto con Face ID o Touch ID sul tuo dispositivo.': 'Ready with Face ID or Touch ID on your device.',
+      'Pronto con Google Pay in un solo tocco.': 'Ready with one-tap Google Pay.',
+      '3 rate mensili a tasso zero (zero interessi)': '3 interest-free monthly installments',
+      '3 rate': '3 installments',
+      'I fondi restano congelati e protetti fino alla tua approvazione del collaudo a 3 foto con calibro.': 'Funds stay locked and protected until you approve the 3-photo inspection.',
+      'PAGA IN ESCROW CON STRIPE': 'PAY IN ESCROW WITH STRIPE',
+      'REGISTRO EMAIL TRANSAZIONALI': 'TRANSACTIONAL EMAIL LOG',
+      'DISPATCH ATTIVO': 'DISPATCH ACTIVE',
+      'Tutte le conferme di invio richiesta e presa in carico del Maker vengono recapitate al tuo indirizzo email.': 'All request confirmations, Maker acceptance notices, and QC emails are delivered to your email address.',
+      'Indirizzo Email Collegato': 'Connected Email Address',
+      'Collegata · Attiva': 'Connected · Active',
+      'REGOLAMENTO UFFICIALE': 'OFFICIAL POLICIES',
+      'Rev. 2026.04 · Normativa UE': 'Rev. 2026.04 · EU Regulations',
+      'Termini & Condizioni d\'Uso': 'Terms & Conditions of Service',
+      'PrintForge P2P Platform · Protocollo Legale e Fiscale MVP': 'PrintForge P2P Platform · Legal & Escrow Protocol',
+      'Termini P2P': 'P2P Terms',
+      'Protocollo Escrow': 'Escrow Protocol',
+      'Contestazioni Escrow': 'Escrow Disputes',
+      'Cancellazioni & Rimborsi': 'Cancellations & Refunds',
+      'Spedizioni Packlink PRO': 'Packlink PRO Shipping',
+      'Privacy GDPR': 'Privacy GDPR',
+      'Cookie Policy': 'Cookie Policy',
+      'Riservatezza CAD': 'CAD Confidentiality',
+      'Diritti GDPR': 'GDPR Rights',
+      'Divieto Armi': 'Zero Weapons Policy',
+      'Informativa contrattuale e regolamentare della piattaforma P2P PrintForge.': 'Contractual and regulatory notice of the PrintForge P2P marketplace.',
+      'Ho Compreso e Chiudi': 'Understood & Close',
+      'ASSISTENZA UTENTI & SEGNALAZIONI': 'USER SUPPORT & REPORTING',
+      'Supporto ordini, contestazioni Escrow e segnalazioni abusi / Zero Weapons Policy': 'Order support, Escrow disputes, and abuse / Zero Weapons Policy reports',
+      'Tipologia richiesta *': 'Request Type *',
+      'Tua Email *': 'Your Email *',
+      'ID Ordine (Opzionale)': 'Order ID (Optional)',
+      'Oggetto *': 'Subject *',
+      'Descrizione dettagliata *': 'Detailed Description *',
+      'Invia Segnalazione': 'Submit Report',
+      'RUOTA DEI COLORI STUDIO': 'STUDIO COLOR WHEEL',
+      'Luminosità / Tono': 'Brightness / Tone',
+      'Copia HEX': 'Copy HEX',
+      'Finitura Superficiale 3D:': '3D Surface Finish:',
+      'Opaco': 'Matte',
+      'Satinato': 'Satin',
+      'Lucido': 'Glossy',
+      'Applica Colore': 'Apply Color',
+      'DESTINAZIONE D\'USO': 'INTENDED USAGE',
+      'Tocca un\'opzione per selezionarla': 'Tap an option to select',
+      'Chiudi (ESC)': 'Close (ESC)',
+      'Chiudi avviso': 'Dismiss',
+      'Stampa Documento': 'Print Document',
+      'Cambia lingua: Italiano ⇄ English': 'Switch language: English ⇄ Italiano',
+
+      // Select Options & Placeholders
+      'Assistenza Ordine / Supporto Tecnico': 'Order Assistance / Technical Support',
+      'Mediazione Contestazione Escrow': 'Escrow Dispute Mediation',
+      'Segnalazione Contenuto Vietato (Zero Weapons Policy / Copyright)': 'Report Prohibited Content (Zero Weapons Policy / Copyright)',
+      'Richiesta Privacy / Dati GDPR': 'Privacy / GDPR Data Request',
+      'Tolleranze dimensionali errate (non rispetta le quote)': 'Out-of-tolerance dimensions (misses specs)',
+      'Pezzo arrivato rotto / danneggiato nel trasporto': 'Part arrived broken or damaged in transit',
+      'Delaminazione evidente dei layer o difetti strutturali': 'Visible layer delamination or structural defects',
+      'Materiale o colore difforme da quello ordinato': 'Wrong material or color compared to order',
+      'nome@esempio.com': 'name@example.com',
+      'nome@esempio.it': 'name@example.com',
+      'Es. Officina Meccanica Rossi (Maker 3D)': 'e.g. Precision 3D Lab (Maker)',
+      'Es. Via Roma 10 / Zona Artigianale': 'e.g. 10 Oak Street, Suite 4',
+      'Es. Mario Rossi o Officina 3D S.r.l.': 'e.g. Alex Rivera or 3D Workshop Ltd',
+      'Es. Lab 3D / Nome Maker': 'e.g. 3D Lab / Maker Name',
+      'Es. Marco Rossi': 'e.g. Alex Rivera',
+      'Es. RSSMRA80A01H501U o Partita IVA (Opzionale)': 'e.g. Tax ID or VAT Number (Optional)',
+      'Descrivi le correzioni richieste per il Maker...': 'Describe the required corrections for the Maker...',
+      'Nome e cognome titolare *': 'Cardholder full name *',
+      'Numero di carta *': 'Card number *',
+      'MM/AA *': 'MM/YY *',
+      'Telefono Corriere *': 'Courier Phone *',
+      'Via / Piazza e N. Civico *': 'Street & House Number *',
+      'Città *': 'City *',
+      'CAP *': 'Postal Code *',
+      'Prov *': 'State / Prov *',
+      'Nome e Cognome / Ragione Sociale *': 'Full Name / Company Name *',
+      'Telefono per Corriere (es. +39 333 1234567) *': 'Courier Phone (e.g. +1 555 123 4567) *',
+      'Via / Piazza e N. Civico (es. Via Roma 10) *': 'Street & House Number (e.g. 10 Oak Street) *',
+      'Città (es. Milano) *': 'City (e.g. Milan / London) *',
+      'CAP (es. 20121) *': 'Postal Code (e.g. 20121) *',
+      'Provincia (es. MI) *': 'State / Prov. (e.g. MI) *',
+      'Breve riepilogo della richiesta o segnalazione': 'Brief summary of your request or report',
+      'Descrivi l\'accaduto, il codice ordine o il riferimento della segnalazione...': 'Describe what happened, including order ID or details...',
+      'es. RFP-1234': 'e.g. RFP-1234',
+      'es. Mario Rossi': 'e.g. Alex Rivera',
+      'es. Marco': 'e.g. Alex',
+      'es. Rossi': 'e.g. Rivera',
+      'Almeno 6 caratteri': 'At least 6 characters',
+      'Ripeti password': 'Confirm password',
+      'Descrivi il pezzo, le tolleranze raggiunte e la destinazione d\'uso...': 'Describe the part, achieved tolerances and intended use...',
+      'Condividi la tua esperienza sulla precisione delle quote e sui tempi di consegna...': 'Share your experience regarding dimensional accuracy and delivery speed...',
+      'Rimuovi foto': 'Remove photo',
+      'Invia foto o disegno tecnico dal dispositivo': 'Send photo or technical drawing from device',
+      'Azzera e rimuovi tutti i file allegati': 'Reset and remove all attached files',
+      'Prima di collegare, esegui lo script presente nel file': 'Before connecting, run the SQL script in',
+      'dentro il modulo': 'inside the',
+      'della dashboard Supabase.': 'of your Supabase dashboard.',
+      'La stanza di garanzia fiduciaria si attiva automaticamente non appena invii una richiesta di manifattura: il pagamento viene congelato su Stripe e rilasciato al ritiro tracciato del corriere dopo caricamento delle 3 foto collaudo.': 'The escrow custody room activates automatically as soon as you submit a manufacturing request: payment is held securely on Stripe and released on tracked delivery after 3-photo verification.',
+      'Per ricevere il trasferimento automatico dei fondi alla consegna, inserisci l\'IBAN intestato a te e completa la verifica KYC su Stripe Connect (': 'To receive automatic payouts upon delivery, enter your IBAN matching your identity and complete Stripe Connect KYC verification (',
+      'PrintForge Monogramma Metallo Liquido (Transizione fluida tra Bianco e Nero)': 'PrintForge Liquid Metal Monogram (Smooth black and white transition)'
+    };
+
+    function localizeStaticDomTree(isEn) {
+      if (typeof document === 'undefined') return;
+      window.__pfOrigTextMap = window.__pfOrigTextMap || new WeakMap();
+      window.__pfOrigAttrMap = window.__pfOrigAttrMap || new WeakMap();
+
+      const lookupEn = (norm) => {
+        if (!norm) return null;
+        if (STATIC_UI_IT_TO_EN[norm]) return STATIC_UI_IT_TO_EN[norm];
+        return null;
+      };
+
+      const isDynamicSkipEl = (el) => {
+        if (!el || !el.closest) return true;
+        return Boolean(el.closest(
+          'script, style, svg, code, pre, .notranslate, [data-pf-dynamic-user], #dealChatMessagesContainer, #emailHistoryListContainer, #notificationsListContainer, #exploreCardsContainer h3, #exploreCardsContainer p, #broadcastTableContainer h4, #broadcastTableContainer p, #creatorRequestsCardsContainer h4, #cartiglioTitoloCodice, #escrowOrderTitle, #showcaseOrderArtworkTitle, #showcaseOrderArtworkDesc, #showcaseSpecTitle, #itemDetailTitle, #itemDetailDesc, #rfpSuccessTitleText, #reviewPartTitle'
+        ));
+      };
+
+      const roots = document.querySelectorAll('#mainAppHeader, [id^="view-"], main, #mainAppFooter, [id^="modal"], #cookieConsentBanner, #notificationDrawer');
+      roots.forEach(root => {
+        // 1. Walk Text nodes
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        let node;
+        while ((node = walker.nextNode())) {
+          const parent = node.parentElement;
+          if (!parent || isDynamicSkipEl(parent)) continue;
+
+          if (!window.__pfOrigTextMap.has(node)) {
+            window.__pfOrigTextMap.set(node, node.nodeValue);
+          }
+          const orig = window.__pfOrigTextMap.get(node);
+          const norm = String(orig || '').replace(/\s+/g, ' ').trim();
+          const enVal = lookupEn(norm);
+          if (enVal) {
+            if (isEn) {
+              const lead = /^\s/.test(orig) ? ' ' : '';
+              const trail = /\s$/.test(orig) ? ' ' : '';
+              node.nodeValue = lead + enVal + trail;
+            } else {
+              node.nodeValue = orig;
+            }
+          }
+        }
+
+        // 2. Walk Attributes (placeholder, title, aria-label, optgroup[label])
+        root.querySelectorAll('input[placeholder], textarea[placeholder], [title], [aria-label], optgroup[label]').forEach(el => {
+          if (el.closest('#dealChatMessagesContainer, #emailHistoryListContainer')) return;
+          let saved = window.__pfOrigAttrMap.get(el);
+          if (!saved) {
+            saved = {};
+            if (el.hasAttribute('placeholder')) saved.placeholder = el.getAttribute('placeholder');
+            if (el.hasAttribute('title')) saved.title = el.getAttribute('title');
+            if (el.hasAttribute('aria-label')) saved['aria-label'] = el.getAttribute('aria-label');
+            if (el.tagName === 'OPTGROUP' && el.hasAttribute('label')) saved.label = el.getAttribute('label');
+            window.__pfOrigAttrMap.set(el, saved);
+          }
+
+          ['placeholder', 'title', 'aria-label', 'label'].forEach(attr => {
+            if (saved[attr] === undefined) return;
+            const norm = String(saved[attr]).replace(/\s+/g, ' ').trim();
+            const enVal = lookupEn(norm);
+            if (enVal) {
+              el.setAttribute(attr, isEn ? enVal : saved[attr]);
+            }
+          });
+        });
+      });
+    }
+    window.localizeStaticDomTree = localizeStaticDomTree;
     window.applyFullPageTranslation = applyFullPageTranslation;
 
     function applyRecommendedBudget() {
@@ -26917,13 +27699,19 @@ const warnBox = document.getElementById('budgetWarningBox');
           }
 
           window.open(data.labelUrl, '_blank');
-          showToast(`✓ Etichetta ufficiale Packlink PRO (${data.carrier || 'UPS'}) aperta con successo! Tracking: ${data.trackingNumber || ''}`, 'success');
+          showToast(currentLang === 'en'
+            ? `✓ Official Packlink PRO label (${data.carrier || 'UPS'}) opened successfully! Tracking: ${data.trackingNumber || ''}`
+            : `✓ Etichetta ufficiale Packlink PRO (${data.carrier || 'UPS'}) aperta con successo! Tracking: ${data.trackingNumber || ''}`, 'success');
         } else {
-          showToast(`Spedizione confermata su Packlink PRO (Rif: ${data.reference || ''}). L'etichetta è in generazione, riprova tra qualche istante.`, 'info');
+          showToast(currentLang === 'en'
+            ? `Shipment confirmed on Packlink PRO (Ref: ${data.reference || ''}). Label is generating, please retry in a moment.`
+            : `Spedizione confermata su Packlink PRO (Rif: ${data.reference || ''}). L'etichetta è in generazione, riprova tra qualche istante.`, 'info');
         }
       } catch (err) {
         console.error('Packlink label error:', err);
-        showToast(`Errore Packlink PRO: ${err.message || 'Errore di rete'}`, 'error');
+        showToast(currentLang === 'en'
+          ? `Packlink PRO error: ${err.message || 'Network error'}`
+          : `Errore Packlink PRO: ${err.message || 'Errore di rete'}`, 'error');
       } finally {
         if (btnLabel) {
           btnLabel.disabled = false;
@@ -26938,7 +27726,12 @@ const warnBox = document.getElementById('budgetWarningBox');
       const order = AppState.activeEscrowOrder;
       if (!order) return;
       const currentAddr = order.shippingFull || (order.shippingStreet ? `${order.shippingStreet}, ${order.shippingCity}` : 'Via Roma 10, 20121 Milano (MI)');
-      const newAddress = prompt('Inserisci l\'indirizzo di consegna completo per il corriere (Via, Civico, CAP, Città, Provincia):', currentAddr);
+      const newAddress = prompt(
+        currentLang === 'en'
+          ? 'Enter full courier delivery address (Street, Postal Code, City, State/Province):'
+          : 'Inserisci l\'indirizzo di consegna completo per il corriere (Via, Civico, CAP, Città, Provincia):',
+        currentAddr
+      );
       if (newAddress && newAddress.trim() !== '') {
         order.shippingFull = newAddress.trim();
         const rfp = AppState.broadcastRequests.find(r => r.id === order.id);
@@ -26953,7 +27746,9 @@ const warnBox = document.getElementById('budgetWarningBox');
           });
         }
         updateEscrowRoom();
-        showToast('✓ Indirizzo di spedizione aggiornato per l\'etichetta del corriere!', 'success');
+        showToast(currentLang === 'en'
+          ? '✓ Delivery address updated for carrier shipping label!'
+          : '✓ Indirizzo di spedizione aggiornato per l\'etichetta del corriere!', 'success');
       }
     }
     window.editEscrowShippingAddress = editEscrowShippingAddress;
@@ -27233,7 +28028,7 @@ const warnBox = document.getElementById('budgetWarningBox');
         if (step3Card) step3Card.className = 'p-3 rounded-xl bg-[#161720] border-2 border-emerald-400/80 space-y-1 shadow-md transition';
         if (step3Title) {
           step3Title.className = 'flex items-center gap-1.5 text-white font-bold';
-          step3Title.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i> <span id="step3TitleText">✓ ${isEn ? '3. Spedito · In transito' : isEs ? '3. Enviado · En tránsito' : '3. Spedito · In transito'}</span>`;
+          step3Title.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i> <span id="step3TitleText">✓ ${isEn ? '3. Shipped · In Transit' : isEs ? '3. Enviado · En tránsito' : '3. Spedito · In transito'}</span>`;
         }
         if (step3Desc) {
           step3Desc.innerText = isEn ? 'Package in transit with courier' : isEs ? 'Paquete en tránsito' : 'Pacco affidato al corriere con tracking';
@@ -27243,7 +28038,7 @@ const warnBox = document.getElementById('budgetWarningBox');
         if (step3Card) step3Card.className = 'p-3 rounded-xl bg-[#121319] border border-white/10 space-y-1 transition';
         if (step3Title) {
           step3Title.className = 'flex items-center gap-1.5 text-zinc-400 font-bold';
-          step3Title.innerHTML = `<i data-lucide="truck" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i> <span id="step3TitleText">${isEn ? '3. Spedito · In transito' : isEs ? '3. Enviado · En tránsito' : '3. Spedito · In transito'}</span>`;
+          step3Title.innerHTML = `<i data-lucide="truck" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i> <span id="step3TitleText">${isEn ? '3. Shipped · In Transit' : isEs ? '3. Enviado · En tránsito' : '3. Spedito · In transito'}</span>`;
         }
         if (step3Desc) {
           step3Desc.innerText = isEn ? 'Awaiting courier pickup' : isEs ? 'En espera de recogida' : 'Presa in carico & tracciamento';
@@ -32662,7 +33457,7 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       const req = (AppState.broadcastRequests || []).find(r => r && r.id === rfpId);
       if (!req) {
-        showToast('Richiesta non trovata.', 'warning');
+        showToast(currentLang === 'en' ? 'Request not found.' : 'Richiesta non trovata.', 'warning');
         return;
       }
 
@@ -33165,7 +33960,7 @@ const warnBox = document.getElementById('budgetWarningBox');
       const btn = document.getElementById('btnConfirmEscrowAndDispatch');
       const draft = AppState.pendingOrderDraft;
       if (!btn || !draft || !draft.rfpId) {
-        showToast('Seleziona una richiesta presa in carico prima di procedere al Checkout.', 'warning');
+        showToast(currentLang === 'en' ? 'Select an accepted request before proceeding to Checkout.' : 'Seleziona una richiesta presa in carico prima di procedere al Checkout.', 'warning');
         return;
       }
 
@@ -33336,7 +34131,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           const bTableEl = document.getElementById('broadcastTableContainer');
           if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
           if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
-          showToast('Questa richiesta risulta già pagata in Stripe Escrow.', 'info');
+          showToast(currentLang === 'en' ? 'This request is already paid in Stripe Escrow.' : 'Questa richiesta risulta già pagata in Stripe Escrow.', 'info');
           openEscrowForRequest(draft.rfpId);
           return;
         }
@@ -33348,7 +34143,7 @@ const warnBox = document.getElementById('budgetWarningBox');
               bannerEl.classList.remove('hidden');
             }
           }
-          throw new Error((data && data.error) || ('Errore Checkout Stripe (HTTP ' + res.status + ')'));
+          throw new Error((data && data.error) || ('Stripe Checkout Error (HTTP ' + res.status + ')'));
         }
 
         btn.innerHTML = `<span class="text-emerald-400 mr-1.5 font-bold">✓</span> <span>${t.authorized}</span>`;
@@ -33358,7 +34153,7 @@ const warnBox = document.getElementById('budgetWarningBox');
         btn.disabled = false;
         btn.classList.remove('opacity-70', 'pointer-events-none');
         updateReviewModalCtaText();
-        showToast('❌ ' + ((err && err.message) || 'Impossibile avviare Stripe Checkout.'), 'error');
+        showToast('❌ ' + ((err && err.message) || (currentLang === 'en' ? 'Unable to start Stripe Checkout.' : 'Impossibile avviare Stripe Checkout.')), 'error');
       }
     }
 
@@ -34271,7 +35066,8 @@ const warnBox = document.getElementById('budgetWarningBox');
 
         const addressText = r.shippingFull || (r.shippingStreet ? `${r.shippingStreet}, ${r.shippingCap || ''} ${r.shippingCity || ''} (${r.shippingProv || ''})` : (r.clientCity || 'Milano (MI)'));
         const safeId = escapeHtml(r.id);
-        const realMakerName = escapeHtml(r.maker || r.acceptedBy || 'Maker Certificato');
+        const defaultMakerFallback = isEn ? 'Verified Maker' : 'Maker Certificato';
+        const realMakerName = escapeHtml(r.maker || r.acceptedBy || defaultMakerFallback);
         const realMakerUid = escapeHtml(r.makerUserId || r.assigned_creator_id || 'maker_milano_hub');
 
         const clientCardPhoto = (r.workPhotoUrl && typeof isUserUploadedPhoto === 'function' && isUserUploadedPhoto(r.workPhotoUrl))
@@ -34283,7 +35079,7 @@ const warnBox = document.getElementById('budgetWarningBox');
             ${clientCardPhoto ? `
               <div class="h-28 rounded-xl overflow-hidden border border-white/10 relative bg-[#12131A] shadow-inner">
                 <img src="${clientCardPhoto}" class="w-full h-full object-cover" alt="${escapeHtml(r.title)}" />
-                ${(r.isDirectShowcase || r.isShowcaseOrder) ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-emerald-500/90 text-black font-mono text-[9px] font-black shadow">OPERA DA VETRINA</span>` : ''}
+                ${(r.isDirectShowcase || r.isShowcaseOrder) ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-emerald-500/90 text-black font-mono text-[9px] font-black shadow">${isEn ? '2D SHOWCASE ITEM' : 'OPERA DA VETRINA'}</span>` : ''}
               </div>
             ` : ''}
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
@@ -34301,8 +35097,9 @@ const warnBox = document.getElementById('budgetWarningBox');
               <div class="p-2 rounded-xl bg-white/[0.02] border border-white/5">
                 <span class="text-[9px] text-zinc-400 block">${isEn ? 'Material & Infill:' : isEs ? 'Material & Relleno:' : 'Materiale & Infill:'}</span>
                 <span class="text-zinc-200 truncate block font-bold">${(function() {
-                  let mat = r.material || 'PETG Tecnico';
-                  let inf = r.infill || '50% Meccanico';
+                  let mat = typeof getLocalizedMaterial === 'function' ? getLocalizedMaterial(r.material || 'PETG Tecnico') : (r.material || 'PETG Tecnico');
+                  let inf = r.infill || (isEn ? '50% Mechanical' : '50% Meccanico');
+                  if (isEn) inf = String(inf).replace(/Meccanico Strutturale|Meccanico/gi, 'Mechanical').replace(/Leggero/gi, 'Light').replace(/Robusto/gi, 'Sturdy').replace(/Tecnico Resistente|Tecnico/gi, 'Technical').replace(/Pieno|Massiccio/gi, 'Solid');
                   return escapeHtml(mat) + ' (' + escapeHtml(inf) + ')';
                 })()}</span>
               </div>
@@ -34313,8 +35110,9 @@ const warnBox = document.getElementById('budgetWarningBox');
               <div class="p-2 rounded-xl bg-white/[0.02] border border-white/5">
                 <span class="text-[9px] text-zinc-400 block">${isEn ? 'Quantity & Color:' : isEs ? 'Cantidad y Color:' : 'Quantità & Colore:'}</span>
                 <span class="text-zinc-200 truncate block font-bold flex items-center gap-1">${(function() {
-                  const q = r.quantity || '1 pezzo';
-                  const col = r.color || 'Arancione Meccanico';
+                  let q = r.quantity || '1 pezzo';
+                  if (isEn) q = String(q).replace(/\bpezzo\b/gi, 'pc').replace(/\bpezzi\b/gi, 'pcs');
+                  const col = typeof getLocalizedColor === 'function' ? getLocalizedColor(r.color || 'Arancione Meccanico') : (r.color || 'Arancione Meccanico');
                   const dot = r.colorHex ? `<span class="w-2 h-2 rounded-full inline-block shrink-0" style="background:${escapeHtml(r.colorHex)}"></span>` : '';
                   return `${escapeHtml(q)} • ${dot}${escapeHtml(col)}`;
                 })()}</span>
@@ -34339,7 +35137,7 @@ const warnBox = document.getElementById('budgetWarningBox');
                 <span>${isEn ? 'Assigned Maker:' : isEs ? 'Maker Asignado:' : 'Maker Assegnato:'}</span>
                 ${(isAcc || isCompleted) ? `
                   <div class="relative inline-block text-left" id="dropdown-wrapper-${safeId}">
-                    <button type="button" onclick="openCreatorReviewsModal('${realMakerUid}', '${realMakerName}')" class="font-bold text-white hover:text-emerald-400 underline decoration-dotted flex items-center gap-1.5 cursor-pointer" title="Visualizza Recensioni Certificate">
+                    <button type="button" onclick="openCreatorReviewsModal('${realMakerUid}', '${realMakerName}')" class="font-bold text-white hover:text-emerald-400 underline decoration-dotted flex items-center gap-1.5 cursor-pointer" title="${isEn ? 'View Verified Reviews' : 'Visualizza Recensioni Certificate'}">
                       <span>${realMakerName}</span>
                       <span class="text-[10px] font-mono text-amber-400 flex items-center gap-0.5">
                         <i data-lucide="star" class="w-3 h-3 text-amber-400 fill-amber-400"></i>
@@ -34351,13 +35149,13 @@ const warnBox = document.getElementById('budgetWarningBox');
                       const stats = (typeof getCreatorReviewStats === 'function') ? getCreatorReviewStats(realMakerUid, realMakerName) : { average: '0.0', yellowStars: 0, count: 0 };
                       const starBadge = stats.count > 0 
                         ? `<span class="text-amber-400 font-bold">${stats.average} ★</span>`
-                        : `<span class="text-zinc-500 font-normal">0.0 (0 recensioni)</span>`;
+                        : `<span class="text-zinc-500 font-normal">0.0 (${isEn ? '0 reviews' : '0 recensioni'})</span>`;
                       return `
                         <div id="maker-menu-${safeId}" class="hidden absolute left-0 bottom-full mb-1.5 w-48 rounded-xl bg-[#121218] border border-white/15 shadow-2xl py-1.5 z-50 text-xs font-sans">
                           <button type="button" onclick="openCreatorReviewsModal('${realMakerUid}', '${realMakerName}')" class="w-full text-left px-3 py-2 hover:bg-white/10 text-zinc-200 flex items-center justify-between">
                             <div class="flex items-center gap-2">
                               <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400"></i>
-                              <span class="font-bold">Recensioni</span>
+                              <span class="font-bold">${isEn ? 'Reviews' : 'Recensioni'}</span>
                             </div>
                             <span class="font-mono text-[11px]">${starBadge}</span>
                           </button>
@@ -34368,7 +35166,7 @@ const warnBox = document.getElementById('budgetWarningBox');
                 ` : ((r.isDirectShowcase || r.isShowcaseOrder) && r.targetCreatorName) ? `
                   <span class="text-amber-300/90 font-mono italic">${isEn ? 'Awaiting confirmation from ' : isEs ? 'Esperando confirmación de ' : 'In attesa di conferma da '}${escapeHtml(r.targetCreatorName)}</span>
                 ` : `
-                  <span class="text-zinc-500 font-mono italic">In attesa di presa in carico da un Maker</span>
+                  <span class="text-zinc-500 font-mono italic">${isEn ? 'Awaiting Maker acceptance' : 'In attesa di presa in carico da un Maker'}</span>
                 `}
               </div>
 
@@ -34378,11 +35176,11 @@ const warnBox = document.getElementById('budgetWarningBox');
                     <i data-lucide="message-square" class="w-3.5 h-3.5 text-zinc-400"></i>
                     <span>${isEn ? '1-on-1 Chat' : isEs ? 'Chat 1 a 1' : 'Chat uno a uno'}</span>
                   </button>
-                  <button type="button" onclick="event.stopPropagation(); openCreatorReviewsModal('${realMakerUid}', '${realMakerName}');" class="px-3.5 py-2 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/35 text-amber-300 font-mono text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow-md cursor-pointer relative z-20" title="Visualizza tutte le recensioni del Creator">
+                  <button type="button" onclick="event.stopPropagation(); openCreatorReviewsModal('${realMakerUid}', '${realMakerName}');" class="px-3.5 py-2 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/35 text-amber-300 font-mono text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow-md cursor-pointer relative z-20" title="${isEn ? 'View all Maker reviews' : 'Visualizza tutte le recensioni del Creator'}">
                     <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0"></i>
-                    <span>${isEn ? 'Creator Reviews' : isEs ? 'Reseñas Creador' : 'Recensioni Creator'}</span>
+                    <span>${isEn ? 'Maker Reviews' : isEs ? 'Reseñas Creador' : 'Recensioni Creator'}</span>
                   </button>
-                  <button type="button" onclick="event.stopPropagation(); openLeaveReviewModal('${safeId}', '${realMakerUid}', '${realMakerName}');" class="px-3.5 py-2 rounded-xl bg-white text-black font-cyber font-bold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition active:scale-95 shadow-md cursor-pointer relative z-20" title="Lascia una recensione certificata per questo Maker">
+                  <button type="button" onclick="event.stopPropagation(); openLeaveReviewModal('${safeId}', '${realMakerUid}', '${realMakerName}');" class="px-3.5 py-2 rounded-xl bg-white text-black font-cyber font-bold text-xs flex items-center gap-1.5 hover:bg-zinc-200 transition active:scale-95 shadow-md cursor-pointer relative z-20" title="${isEn ? 'Leave a verified review for this Maker' : 'Lascia una recensione certificata per questo Maker'}">
                     <span>★ ${isEn ? 'Leave Review' : isEs ? 'Dejar Reseña' : 'Lascia Recensione'}</span>
                   </button>
                 ` : isAcc ? `
@@ -34407,7 +35205,7 @@ const warnBox = document.getElementById('budgetWarningBox');
                     <span>${isEn ? '1-on-1 Chat' : isEs ? 'Chat 1 a 1' : 'Chat uno a uno'}</span>
                   </button>
                 `}
-                <button type="button" onclick="deleteSingleBroadcastRequest('${safeId}')" class="p-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-xs transition active:scale-95" title="Elimina richiesta definitivamente">
+                <button type="button" onclick="deleteSingleBroadcastRequest('${safeId}')" class="p-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-xs transition active:scale-95" title="${isEn ? 'Delete request permanently' : 'Elimina richiesta definitivamente'}">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
@@ -34474,44 +35272,48 @@ const warnBox = document.getElementById('budgetWarningBox');
         flashBannerHtml = `
           <div class="col-span-full p-3.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/10 border border-amber-500/40 text-amber-200 flex items-center justify-between gap-3 shadow-lg mb-2">
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="text-xs font-cyber font-bold tracking-wide uppercase truncate">⚡ Commesse Flash 24-48h in Bacheca · Priorità Creator</span>
+              <span class="text-xs font-cyber font-bold tracking-wide uppercase truncate">${isEn ? '⚡ 24-48h Flash Jobs on Board · Maker Priority' : '⚡ Commesse Flash 24-48h in Bacheca · Priorità Creator'}</span>
             </div>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/30 text-amber-300 font-bold uppercase shrink-0">+30% Tariffa Urgenza</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/30 text-amber-300 font-bold uppercase shrink-0">${isEn ? '+30% Rush Fee' : '+30% Tariffa Urgenza'}</span>
           </div>
         `;
       }
       let activeJobBannerHtml = activeCreatorJobs.map(activeCreatorJob => {
         const isJobEscrowPaid = Boolean(activeCreatorJob.escrowPaid === true || activeCreatorJob.paymentStatus === 'paid_in_escrow');
         const jobSafeId = escapeHtml(activeCreatorJob.id);
+        const jobMat = typeof getLocalizedMaterial === 'function' ? getLocalizedMaterial(activeCreatorJob.material || 'PETG') : (activeCreatorJob.material || 'PETG');
+        const jobCol = typeof getLocalizedColor === 'function' ? getLocalizedColor(activeCreatorJob.color || 'Nero') : (activeCreatorJob.color || 'Nero');
+        let jobQty = activeCreatorJob.quantity || '1 pezzo';
+        if (isEn) jobQty = String(jobQty).replace(/\bpezzo\b/gi, 'pc').replace(/\bpezzi\b/gi, 'pcs');
         return `
           <div class="col-span-full p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#12131F] to-[#0B0C10] border border-emerald-500/40 shadow-xl space-y-3 mb-3">
             <div class="flex items-center justify-between border-b border-white/[0.08] pb-2.5 flex-wrap gap-2">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-mono font-bold text-emerald-400 uppercase">Commessa presa in carico · #${jobSafeId}</span>
+                <span class="text-xs font-mono font-bold text-emerald-400 uppercase">${isEn ? 'Accepted Job' : 'Commessa presa in carico'} · #${jobSafeId}</span>
               </div>
-              <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${isJobEscrowPaid ? 'cyber-lime-badge' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">${isJobEscrowPaid ? '● PAGATA IN STRIPE ESCROW' : '● ATTESA CHECKOUT CLIENTE'}</span>
+              <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${isJobEscrowPaid ? 'cyber-lime-badge' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">${isJobEscrowPaid ? (isEn ? '● PAID IN STRIPE ESCROW' : '● PAGATA IN STRIPE ESCROW') : (isEn ? '● AWAITING CLIENT CHECKOUT' : '● ATTESA CHECKOUT CLIENTE')}</span>
             </div>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <div class="min-w-0 flex-1 space-y-1 text-center sm:text-left">
                 <h4 class="font-cyber font-bold text-white text-sm sm:text-base truncate">${escapeHtml(activeCreatorJob.title)}</h4>
-                <p class="text-xs font-mono text-zinc-300">Cliente: <strong class="text-white">${escapeHtml(activeCreatorJob.clientName || 'Cliente')}</strong></p>
+                <p class="text-xs font-mono text-zinc-300">${isEn ? 'Client:' : 'Cliente:'} <strong class="text-white">${escapeHtml(activeCreatorJob.clientName || (isEn ? 'Client' : 'Cliente'))}</strong></p>
                 <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 text-[10.5px] font-mono text-zinc-400 pt-1">
-                  <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(activeCreatorJob.material || 'PETG')}</span>
-                  <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(activeCreatorJob.color || 'Nero')}</span>
-                  <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(activeCreatorJob.quantity || '1 pezzo')}</span>
+                  <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(jobMat)}</span>
+                  <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(jobCol)}</span>
+                  <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(jobQty)}</span>
                   <span class="text-emerald-400 font-bold">${escapeHtml(activeCreatorJob.budget || '€ 0,00')}</span>
-                  <span class="px-2 py-0.5 rounded-full text-[8.5px] font-mono font-bold flex items-center gap-1 shrink-0 ${isJobEscrowPaid ? 'cyber-lime-badge' : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'}">${isJobEscrowPaid ? 'FONDI PROTETTI IN ESCROW' : 'ACCORDATEVI IN CHAT PRIMA DEL CHECKOUT'}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[8.5px] font-mono font-bold flex items-center gap-1 shrink-0 ${isJobEscrowPaid ? 'cyber-lime-badge' : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'}">${isJobEscrowPaid ? (isEn ? 'FUNDS PROTECTED IN ESCROW' : 'FONDI PROTETTI IN ESCROW') : (isEn ? 'AGREE IN CHAT BEFORE CHECKOUT' : 'ACCORDATEVI IN CHAT PRIMA DEL CHECKOUT')}</span>
                 </div>
               </div>
               <div class="flex sm:flex-col items-center justify-center gap-2 pt-2 sm:pt-0 sm:border-l sm:border-white/10 sm:pl-4 shrink-0">
                 <button type="button" onclick="openDealChat('${jobSafeId}')" class="btn-kowalski-secondary relative w-full px-3 py-1.5 rounded-xl text-xs font-mono flex items-center justify-center gap-1.5">
                   <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
-                  <span>Chat 1-1</span>
+                  <span>${isEn ? '1-on-1 Chat' : 'Chat 1-1'}</span>
                   ${(AppState.unreadDealMessages && AppState.unreadDealMessages[activeCreatorJob.id]) ? `<span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white font-mono font-bold text-[10px] flex items-center justify-center border-2 border-[#0E0F14] shadow animate-pulse">${AppState.unreadDealMessages[activeCreatorJob.id]}</span>` : ''}
                 </button>
                 <button type="button" onclick="openActivityForRequest('${jobSafeId}')" class="btn-kowalski-primary w-full px-3.5 py-2 rounded-xl text-xs font-cyber font-bold flex items-center justify-center gap-1.5 shadow-md">
                   <i data-lucide="cpu" class="w-3.5 h-3.5 text-black"></i>
-                  <span>ATTIVITÀ & COLLAUDO</span>
+                  <span>${isEn ? 'ACTIVITY & QC' : 'ATTIVITÀ & COLLAUDO'}</span>
                 </button>
               </div>
             </div>
@@ -34572,10 +35374,11 @@ const warnBox = document.getElementById('budgetWarningBox');
         }
         const displayBudget = resolvedPrice;
         r.budget = displayBudget;
-        const displayMaterial = r.material || 'PETG';
-        const displayColor = r.color || 'Nero Opaco';
+        const displayMaterial = typeof getLocalizedMaterial === 'function' ? getLocalizedMaterial(r.material || 'PETG') : (r.material || 'PETG');
+        const displayColor = typeof getLocalizedColor === 'function' ? getLocalizedColor(r.color || 'Nero Opaco') : (r.color || 'Nero Opaco');
         const displayTolerance = r.tolerance || '±0.05 mm';
-        const displayQuantity = r.quantity || '1 pezzo';
+        let displayQuantity = r.quantity || '1 pezzo';
+        if (isEn) displayQuantity = String(displayQuantity).replace(/\bpezzo\b/gi, 'piece').replace(/\bpezzi\b/gi, 'pieces');
         const displayNotes = r.notes || r.rawUserNotes || (isEn ? 'No extra instructions provided.' : isEs ? 'Sin instrucciones adicionales.' : 'Nessuna specifica aggiuntiva.');
         const hexColor = r.colorHex || '#222222';
         const safeId = escapeHtml(r.id);
@@ -34600,29 +35403,29 @@ const warnBox = document.getElementById('budgetWarningBox');
                     const reqEmail = (r.clientEmail || r.client_email || '').toLowerCase().trim();
                     const reqClientId = (r.client_id || r.userId || '').toLowerCase().trim();
                     const isSelf = (myMakerUid && reqClientId && reqClientId === myMakerUid) || (myMakerEmail && reqEmail && reqEmail === myMakerEmail);
-                    return isSelf ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[7.5px] sm:text-[8.5px] font-mono font-bold shrink-0">LA TUA RICHIESTA</span>` : '';
+                    return isSelf ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[7.5px] sm:text-[8.5px] font-mono font-bold shrink-0">${isEn ? 'YOUR REQUEST' : 'LA TUA RICHIESTA'}</span>` : '';
                   })()}
                 </div>
                 <div class="text-right shrink-0 select-none max-w-[46%] sm:max-w-none">
                   <div class="flex items-center justify-end gap-1 text-zinc-200 font-mono text-[10px] sm:text-[11px] font-bold cursor-default select-text">
                     <i data-lucide="user" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400 shrink-0"></i>
-                    <span class="truncate max-w-[95px] xs:max-w-[125px] sm:max-w-[170px]" title="Account Ordinante">${escapeHtml(r.clientName || 'Cliente Verificato')}</span>
+                    <span class="truncate max-w-[95px] xs:max-w-[125px] sm:max-w-[170px]" title="${isEn ? 'Client Account' : 'Account Ordinante'}">${escapeHtml(r.clientName || (isEn ? 'Verified Client' : 'Cliente Verificato'))}</span>
                   </div>
-                  <span class="text-[8.5px] sm:text-[9.5px] font-mono text-zinc-400 block truncate">${escapeHtml(r.clientCity || 'Italia')}</span>
+                  <span class="text-[8.5px] sm:text-[9.5px] font-mono text-zinc-400 block truncate">${escapeHtml(r.clientCity || (isEn ? 'Italy' : 'Italia'))}</span>
                 </div>
               </div>
 
               ${((r.workPhotoUrl && isUserUploadedPhoto(r.workPhotoUrl)) || (r.aiImage && isUserUploadedPhoto(r.aiImage))) ? `
                 <div class="h-28 rounded-xl overflow-hidden border border-white/10 relative bg-[#12131A] mb-2 shadow-inner">
-                  <img src="${r.workPhotoUrl || r.aiImage}" class="w-full h-full object-cover" alt="Foto Opera Vetrina" />
-                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-emerald-500/90 text-black font-mono text-[9px] font-black shadow">ORDINE DIRETTO VETRINA</span>
+                  <img src="${r.workPhotoUrl || r.aiImage}" class="w-full h-full object-cover" alt="${isEn ? 'Showcase Item Photo' : 'Foto Opera Vetrina'}" />
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-emerald-500/90 text-black font-mono text-[9px] font-black shadow">${isEn ? 'DIRECT 2D SHOWCASE ORDER' : 'ORDINE DIRETTO VETRINA'}</span>
                 </div>
               ` : ''}
               <h4 class="text-sm font-cyber font-bold text-white line-clamp-1">${escapeHtml(r.title)}</h4>
               <div class="flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-mono text-zinc-400 pt-0.5 pb-0.5 select-none min-w-0">
                 <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                <span class="text-zinc-500 shrink-0">Commissionato da:</span>
-                <strong class="text-zinc-200 font-bold cursor-default select-text truncate max-w-[150px] sm:max-w-none">${escapeHtml(r.clientName || 'Cliente Verificato')}</strong>
+                <span class="text-zinc-500 shrink-0">${isEn ? 'Commissioned by:' : 'Commissionato da:'}</span>
+                <strong class="text-zinc-200 font-bold cursor-default select-text truncate max-w-[150px] sm:max-w-none">${escapeHtml(r.clientName || (isEn ? 'Verified Client' : 'Cliente Verificato'))}</strong>
               </div>
 
               <div class="grid grid-cols-2 gap-2 text-xs font-mono">
@@ -34855,7 +35658,7 @@ function renderDealChat(rfpId) {
         chatPhotoBtn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
       }
       if (chatStatusSub) {
-        chatStatusSub.innerHTML = '<span class="text-emerald-400 font-bold">● CANALE PRIVATO CRITTOGRAFATO E2E</span>';
+        chatStatusSub.innerHTML = `<span class="text-emerald-400 font-bold">${currentLang === 'en' ? '● PRIVATE E2E ENCRYPTED CHANNEL' : '● CANALE PRIVATO CRITTOGRAFATO E2E'}</span>`;
       }
 
       if (!rawRfp) {
@@ -35105,7 +35908,7 @@ function renderDealChat(rfpId) {
         if (chatInput) chatInput.focus();
       }).catch(err => {
         console.warn('Compress error:', err);
-        showToast('Errore nel caricamento della foto. Riprova.', 'warning');
+        showToast(currentLang === 'en' ? 'Error uploading photo. Please try again.' : 'Errore nel caricamento della foto. Riprova.', 'warning');
       });
     }
 
@@ -35297,7 +36100,7 @@ function renderDealChat(rfpId) {
 
             <div class="max-w-[85%] sm:max-w-[75%] space-y-0.5">
               <div class="flex items-center gap-1.5 px-1 text-[10px] font-mono text-zinc-400 ${isMe ? 'justify-end' : 'justify-start'}">
-                <span class="font-semibold ${isMe ? 'text-white' : 'text-zinc-300'}">${escapeHtml(m.senderName || (isClient ? 'Cliente' : 'Creator'))}</span>
+                <span class="font-semibold ${isMe ? 'text-white' : 'text-zinc-300'}">${escapeHtml(m.senderName || (isClient ? (currentLang === 'en' ? 'Client' : 'Cliente') : (currentLang === 'en' ? 'Maker' : 'Creator')))}</span>
                 <span class="text-zinc-500 text-[9px]">${m.time}</span>
               </div>
 
@@ -35305,8 +36108,8 @@ function renderDealChat(rfpId) {
                 ${m.text ? `<p class="whitespace-pre-wrap">${escapeHtml(m.text)}</p>` : ''}
                 
                 ${m.photoUrl ? `
-                  <div class="mt-1.5 rounded-lg overflow-hidden border border-white/10 bg-black/40 cursor-pointer" onclick="openPhotoLightbox('${m.photoUrl.replace(/'/g, "\\'")}', '${escapeHtml(m.photoName || 'Foto').replace(/'/g, "\\'")}')">
-                    <img src="${m.photoUrl}" alt="${escapeHtml(m.photoName || 'Foto')}" class="max-h-48 w-auto max-w-full rounded-md object-contain mx-auto block hover:opacity-90 transition" />
+                  <div class="mt-1.5 rounded-lg overflow-hidden border border-white/10 bg-black/40 cursor-pointer" onclick="openPhotoLightbox('${m.photoUrl.replace(/'/g, "\\'")}', '${escapeHtml(m.photoName || (currentLang === 'en' ? 'Photo' : 'Foto')).replace(/'/g, "\\'")}')">
+                    <img src="${m.photoUrl}" alt="${escapeHtml(m.photoName || (currentLang === 'en' ? 'Photo' : 'Foto'))}" class="max-h-48 w-auto max-w-full rounded-md object-contain mx-auto block hover:opacity-90 transition" />
                   </div>
                   ${m.photoName ? `
                     <div class="flex items-center gap-1.5 pt-0.5 text-[10px] font-mono text-zinc-400">
@@ -35663,6 +36466,9 @@ function renderDealChat(rfpId) {
       if (!emptyState || !activeCard) return;
 
       // Gestione Avviso Verifica Stripe Connect & IBAN: visibile finché Stripe non conferma payout_verified && payouts_enabled
+      const isEn = currentLang === 'en';
+      const isEs = currentLang === 'es';
+
       const payoutNotice = document.getElementById('escrowCreatorPayoutNotice');
       if (payoutNotice) {
         const isCreator = AppState.user && AppState.user.role === 'creator';
@@ -35674,21 +36480,22 @@ function renderDealChat(rfpId) {
           const nDesc = document.getElementById('escrowPayoutNoticeDesc');
           const nBtn = document.getElementById('escrowPayoutNoticeBtnLabel');
           if (isConfigured) {
-            if (nTitle) nTitle.innerText = 'Verifica KYC Stripe Connect In Sospeso';
-            if (nDesc) nDesc.innerHTML = 'IBAN validato (<span class="font-mono text-amber-300">' + (typeof getPayoutMaskedIban === 'function' ? getPayoutMaskedIban() : '') + '</span>), ma Stripe non ha ancora attivato <span class="font-mono text-amber-300">payouts_enabled</span>. Completa la verifica prima della consegna.';
-            if (nBtn) nBtn.innerText = 'COMPLETA VERIFICA STRIPE';
+            if (nTitle) nTitle.innerText = isEn ? 'Stripe Connect KYC Verification Pending' : 'Verifica KYC Stripe Connect In Sospeso';
+            if (nDesc) nDesc.innerHTML = isEn
+              ? 'IBAN validated (<span class="font-mono text-amber-300">' + (typeof getPayoutMaskedIban === 'function' ? getPayoutMaskedIban() : '') + '</span>), but Stripe has not enabled <span class="font-mono text-amber-300">payouts_enabled</span> yet. Complete verification before delivery.'
+              : 'IBAN validato (<span class="font-mono text-amber-300">' + (typeof getPayoutMaskedIban === 'function' ? getPayoutMaskedIban() : '') + '</span>), ma Stripe non ha ancora attivato <span class="font-mono text-amber-300">payouts_enabled</span>. Completa la verifica prima della consegna.';
+            if (nBtn) nBtn.innerText = isEn ? 'COMPLETE STRIPE VERIFICATION' : 'COMPLETA VERIFICA STRIPE';
           } else {
-            if (nTitle) nTitle.innerText = 'Verifica Bancaria & Stripe Connect Richiesta';
-            if (nDesc) nDesc.innerHTML = 'Per ricevere il trasferimento automatico dei fondi alla consegna, inserisci l\'IBAN intestato a te e completa la verifica KYC su Stripe Connect (<span class="font-mono text-amber-300">payouts_enabled</span>).';
-            if (nBtn) nBtn.innerText = 'INSERISCI IBAN & VERIFICA';
+            if (nTitle) nTitle.innerText = isEn ? 'Banking & Stripe Connect Verification Required' : 'Verifica Bancaria & Stripe Connect Richiesta';
+            if (nDesc) nDesc.innerHTML = isEn
+              ? 'To receive automatic payouts upon delivery, enter your IBAN matching your account identity and complete Stripe Connect KYC verification (<span class="font-mono text-amber-300">payouts_enabled</span>).'
+              : 'Per ricevere il trasferimento automatico dei fondi alla consegna, inserisci l\'IBAN intestato a te e completa la verifica KYC su Stripe Connect (<span class="font-mono text-amber-300">payouts_enabled</span>).';
+            if (nBtn) nBtn.innerText = isEn ? 'ENTER IBAN & VERIFY' : 'INSERISCI IBAN & VERIFICA';
           }
         } else {
           payoutNotice.classList.add('hidden');
         }
       }
-
-      const isEn = currentLang === 'en';
-      const isEs = currentLang === 'es';
 
       // Always apply role-gating rules (shows/hides CTA buttons in empty state as well)
       applyRoleGatingForLabelDownload();
@@ -35964,7 +36771,7 @@ function renderDealChat(rfpId) {
     function triggerCadQcFileUpload() {
       // Nuvoletta Attività accessibile esclusivamente dal Creator
       if (AppState.user && AppState.user.role !== 'creator') {
-        showToast("Il caricamento dei collaudi fotografici è riservato esclusivamente al Creator.", "warning");
+        showToast(currentLang === 'en' ? 'Uploading quality inspection photos is restricted to the Maker.' : 'Il caricamento dei collaudi fotografici è riservato esclusivamente al Creator.', 'warning');
         return;
       }
       const input = document.getElementById('cadQcFileInput');
@@ -36037,7 +36844,7 @@ function renderDealChat(rfpId) {
       Promise.all(readPromises).then(async (loaded) => {
         const validPhotos = loaded.filter(x => x && x.dataUrl);
         if (validPhotos.length === 0 && files.length > 0) {
-          showToast('Carica solo file immagine validi (.jpg, .png, .webp).', 'warning');
+          showToast(currentLang === 'en' ? 'Please upload valid image files only (.jpg, .png, .webp).' : 'Carica solo file immagine validi (.jpg, .png, .webp).', 'warning');
           return;
         }
 
@@ -38174,14 +38981,14 @@ function renderDealChat(rfpId) {
               allowStaticFallback = true;
             } else {
               if (apiData && apiData.fieldErrors) applyServerFieldErrors(apiData.fieldErrors);
-              showToast('❌ ' + ((apiData && apiData.error) || 'Compila prima tutti i campi obbligatori.'), 'error');
+              showToast('❌ ' + ((apiData && apiData.error) || (currentLang === 'en' ? 'Please fill in all required fields first.' : 'Compila prima tutti i campi obbligatori.')), 'error');
               return;
             }
           } catch (netErr) {
             if (netErr && netErr.name === 'TypeError') {
               allowStaticFallback = true;
             } else {
-              showToast('❌ ' + (netErr?.message || 'Errore pubblicazione opera.'), 'error');
+              showToast('❌ ' + (netErr?.message || (currentLang === 'en' ? 'Error publishing item.' : 'Errore pubblicazione opera.')), 'error');
               return;
             }
           }
@@ -38218,7 +39025,7 @@ function renderDealChat(rfpId) {
             insRes = await supabaseClient.from('broadcast_requests').insert(fallbackPayload);
           }
           if (insRes && insRes.error) {
-            showToast('❌ Impossibile pubblicare l\'opera su Supabase: ' + insRes.error.message, 'error');
+            showToast((currentLang === 'en' ? '❌ Unable to publish item on Supabase: ' : '❌ Impossibile pubblicare l\'opera su Supabase: ') + insRes.error.message, 'error');
             return;
           }
           savedWorkObj = workObj;
@@ -38437,13 +39244,15 @@ function renderDealChat(rfpId) {
       }
 
       // RENDERING DELLE CARD (CON BADGE TECNICO MATERIALE E DATI PROTETTI DA FALLBACK)
+      const isEnShowcase = currentLang === 'en';
       container.innerHTML = filtered.map(w => {
         const safeId = escapeHtml(w?.id || '');
-        const safeTitle = escapeHtml(w?.title || (currentLang === 'en' ? 'Custom Component' : 'Componente Personalizzato'));
+        const safeTitle = escapeHtml(w?.title || (isEnShowcase ? 'Custom Component' : 'Componente Personalizzato'));
         const safePrice = escapeHtml(w?.price || '€ 0,00');
-        const safeMaterial = escapeHtml(w?.material || 'PETG Tecnico');
+        const rawMat = w?.material || 'PETG Tecnico';
+        const safeMaterial = escapeHtml(typeof getLocalizedMaterial === 'function' ? getLocalizedMaterial(rawMat) : rawMat);
         const safeDims = escapeHtml(w?.dimensions || '80 × 60 × 25 mm');
-        const safeCreator = escapeHtml(w?.creatorName || 'Maker Certificato');
+        const safeCreator = escapeHtml(w?.creatorName || (isEnShowcase ? 'Verified Maker' : 'Maker Certificato'));
         const safeDesc = escapeHtml(w?.description || '');
         const hasRealPhoto = Boolean(w && w.photoUrl && isUserUploadedPhoto(w.photoUrl));
 
@@ -38537,6 +39346,10 @@ function renderDealChat(rfpId) {
       const isVerified = typeof isPayoutVerifiedAndEnabled === 'function' ? isPayoutVerifiedAndEnabled() : false;
       const lockedBanner = document.getElementById('creatorUploadLockedBanner');
       const submitBtn = document.getElementById('btnPublishPortfolioSubmit');
+      const t = i18n[currentLang] || i18n.it;
+      const isEn = currentLang === 'en';
+      const isEs = currentLang === 'es';
+
       if (isVerified) {
         if (stripeBtn) {
           stripeBtn.style.display = 'none';
@@ -38547,55 +39360,55 @@ function renderDealChat(rfpId) {
           if (ibanBadgeIcon) ibanBadgeIcon.className = 'w-4 h-4 text-emerald-400';
           const ibanText = document.getElementById('badgeCreatorIbanText');
           if (ibanText && typeof getPayoutMaskedIban === 'function') {
-            ibanText.innerText = `PAYOUT VERIFICATO (${getPayoutMaskedIban()}) · STRIPE ATTIVO ✓`;
+            ibanText.innerText = isEn
+              ? `VERIFIED PAYOUT (${getPayoutMaskedIban()}) · STRIPE ACTIVE ✓`
+              : `PAYOUT VERIFICATO (${getPayoutMaskedIban()}) · STRIPE ATTIVO ✓`;
           }
         }
         if (lockedBanner) lockedBanner.classList.add('hidden');
         if (submitBtn) {
           submitBtn.classList.remove('opacity-60');
           const txtSpan = document.getElementById('i18n-btnPublishPortfolioText');
-          if (txtSpan) txtSpan.innerText = 'Aggiungi al Portfolio & Vetrina';
+          if (txtSpan) txtSpan.innerText = isEn ? 'Add to Portfolio & Showcase' : 'Aggiungi al Portfolio & Vetrina';
         }
       } else if (isConfigured) {
         if (stripeBtn) {
           stripeBtn.style.display = 'inline-flex';
           stripeBtn.classList.remove('hidden');
           const stripeBtnText = document.getElementById('i18n-creatorStripeBtn');
-          if (stripeBtnText) stripeBtnText.innerText = 'Completa Verifica Stripe KYC';
+          if (stripeBtnText) stripeBtnText.innerText = isEn ? 'Complete Stripe KYC Verification' : 'Completa Verifica Stripe KYC';
         }
         if (ibanBadge) {
           ibanBadge.className = 'px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 font-mono text-xs flex items-center gap-2 shadow-sm whitespace-nowrap';
           if (ibanBadgeIcon) ibanBadgeIcon.className = 'w-4 h-4 text-amber-400';
           const ibanText = document.getElementById('badgeCreatorIbanText');
           if (ibanText && typeof getPayoutMaskedIban === 'function') {
-            ibanText.innerText = `IBAN ${getPayoutMaskedIban()} · KYC IN ATTESA`;
+            ibanText.innerText = isEn
+              ? `IBAN ${getPayoutMaskedIban()} · KYC PENDING`
+              : `IBAN ${getPayoutMaskedIban()} · KYC IN ATTESA`;
           }
         }
         if (lockedBanner) lockedBanner.classList.add('hidden');
         if (submitBtn) {
           submitBtn.classList.remove('opacity-60');
           const txtSpan = document.getElementById('i18n-btnPublishPortfolioText');
-          if (txtSpan) txtSpan.innerText = 'Aggiungi al Portfolio & Vetrina';
+          if (txtSpan) txtSpan.innerText = isEn ? 'Add to Portfolio & Showcase' : 'Aggiungi al Portfolio & Vetrina';
         }
       } else {
         if (stripeBtn) {
           stripeBtn.style.display = 'inline-flex';
           stripeBtn.classList.remove('hidden');
           const stripeBtnText = document.getElementById('i18n-creatorStripeBtn');
-          if (stripeBtnText) stripeBtnText.innerText = 'Collega IBAN & Stripe Connect';
+          if (stripeBtnText) stripeBtnText.innerText = isEn ? 'Connect IBAN & Stripe Connect' : 'Collega IBAN & Stripe Connect';
         }
         if (ibanBadge) { ibanBadge.classList.add('hidden'); }
         if (lockedBanner) lockedBanner.classList.remove('hidden');
         if (submitBtn) {
           submitBtn.classList.add('opacity-60');
           const txtSpan = document.getElementById('i18n-btnPublishPortfolioText');
-          if (txtSpan) txtSpan.innerText = '🔒 Collega IBAN per Pubblicare';
+          if (txtSpan) txtSpan.innerText = isEn ? '🔒 Connect IBAN to Publish' : '🔒 Collega IBAN per Pubblicare';
         }
       }
-
-      const t = i18n[currentLang] || i18n.it;
-      const isEn = currentLang === 'en';
-      const isEs = currentLang === 'es';
 
       const phantomPatterns = ['papapap', 'componente meccanico', 'componente mecánico', 'viagra'];
 
@@ -38821,21 +39634,29 @@ function renderDealChat(rfpId) {
       const modal = document.getElementById('modalItemDetail');
       if (!modal) return;
 
-      const catMap = {
-        'mechanics': 'Meccanica & Ricambi',
-        'prototypes': 'Prototipi & Case',
-        'design': 'Design & Arredo',
-        'cosplay': 'Cosplay & Miniature'
-      };
+      const isEn = currentLang === 'en';
+      const catMap = isEn
+        ? {
+            mechanics: 'Mechanics & Spare Parts',
+            prototypes: 'Prototypes & Enclosures',
+            design: 'Design & Decor',
+            cosplay: 'Cosplay & Miniatures'
+          }
+        : {
+            mechanics: 'Meccanica & Ricambi',
+            prototypes: 'Prototipi & Case',
+            design: 'Design & Arredo',
+            cosplay: 'Cosplay & Miniature'
+          };
 
       const titleEl = document.getElementById('itemDetailTitle');
-      if (titleEl) titleEl.innerText = work.title || 'Componente 3D';
+      if (titleEl) titleEl.innerText = work.title || (isEn ? '3D Component' : 'Componente 3D');
 
       const idEl = document.getElementById('itemDetailId');
       if (idEl) idEl.innerText = '#' + (work.id || 'SHOWCASE');
 
       const descEl = document.getElementById('itemDetailDesc');
-      if (descEl) descEl.innerText = work.description || 'Nessuna descrizione specificata.';
+      if (descEl) descEl.innerText = work.description || (isEn ? 'No description specified.' : 'Nessuna descrizione specificata.');
 
       const photoEl = document.getElementById('itemDetailPhoto');
       if (photoEl) {
@@ -38853,13 +39674,21 @@ function renderDealChat(rfpId) {
       const catBadge = document.getElementById('itemDetailCategoryBadge');
       if (catBadge) {
         const cKey = (work.category || '').toLowerCase();
-        catBadge.innerText = catMap[cKey] || work.category || work.material || 'SCHEDA TECNICA';
+        catBadge.innerText = catMap[cKey] || work.category || (typeof getLocalizedMaterial === 'function' ? getLocalizedMaterial(work.material) : work.material) || (isEn ? 'TECH SHEET' : 'SCHEDA TECNICA');
       }
-      if (document.getElementById('itemDetailMaterial')) document.getElementById('itemDetailMaterial').innerText = work.material || 'PETG Tecnico';
-      if (document.getElementById('itemDetailColor')) document.getElementById('itemDetailColor').innerText = work.color || 'Nero Cyber';
+      if (document.getElementById('itemDetailMaterial')) document.getElementById('itemDetailMaterial').innerText = typeof getLocalizedMaterial === 'function' ? getLocalizedMaterial(work.material || 'PETG Tecnico') : (work.material || 'PETG Tecnico');
+      if (document.getElementById('itemDetailColor')) document.getElementById('itemDetailColor').innerText = typeof getLocalizedColor === 'function' ? getLocalizedColor(work.color || 'Nero Cyber') : (work.color || 'Nero Cyber');
       if (document.getElementById('itemDetailDimensions')) document.getElementById('itemDetailDimensions').innerText = work.dimensions || '80 × 60 × 25 mm';
-      if (document.getElementById('itemDetailQuantity')) document.getElementById('itemDetailQuantity').innerText = work.quantity || '1 pezzo (Opera Unica)';
-      if (document.getElementById('itemDetailInfill')) document.getElementById('itemDetailInfill').innerText = work.infill || '50% Meccanico Strutturale';
+      if (document.getElementById('itemDetailQuantity')) {
+        let q = work.quantity || (isEn ? '1 piece (Single Piece)' : '1 pezzo (Opera Unica)');
+        if (isEn) q = String(q).replace(/1 pezzo \(Opera Unica\)/gi, '1 piece (Single Piece)').replace(/\bpezzo\b/gi, 'piece').replace(/\bpezzi\b/gi, 'pieces');
+        document.getElementById('itemDetailQuantity').innerText = q;
+      }
+      if (document.getElementById('itemDetailInfill')) {
+        let inf = work.infill || (isEn ? '50% Mechanical Structural' : '50% Meccanico Strutturale');
+        if (isEn) inf = String(inf).replace(/Meccanico Strutturale|Meccanico/gi, 'Mechanical Structural').replace(/Leggero/gi, 'Light').replace(/Robusto/gi, 'Sturdy').replace(/Pieno|Massiccio/gi, 'Solid');
+        document.getElementById('itemDetailInfill').innerText = inf;
+      }
       if (document.getElementById('itemDetailPrice')) document.getElementById('itemDetailPrice').innerText = work.price || '€ 0,00';
 
       modal.classList.remove('hidden');
@@ -38893,14 +39722,15 @@ function renderDealChat(rfpId) {
         }
       }
 
+      const isEnOrder = currentLang === 'en';
       const makerEl = document.getElementById('showcaseOrderMakerName');
-      if (makerEl) makerEl.textContent = work.creatorName || 'Maker Certificato';
+      if (makerEl) makerEl.textContent = work.creatorName || (isEnOrder ? 'Verified Maker' : 'Maker Certificato');
 
       const titleEl = document.getElementById('showcaseOrderArtworkTitle');
-      if (titleEl) titleEl.textContent = work.title || 'Opera';
+      if (titleEl) titleEl.textContent = work.title || (isEnOrder ? 'Artwork' : 'Opera');
 
       const descEl = document.getElementById('showcaseOrderArtworkDesc');
-      if (descEl) descEl.textContent = work.description || 'Opera verificata dalla rete Maker PrintForge.';
+      if (descEl) descEl.textContent = work.description || (isEnOrder ? 'Verified work from the PrintForge Maker network.' : 'Opera verificata dalla rete Maker PrintForge.');
 
       let numPrice = 0.00;
       if (work.price) {
@@ -39019,7 +39849,7 @@ function renderDealChat(rfpId) {
         banner.classList.remove('hidden');
         try { banner.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
       }
-      if (typeof showToast === 'function') showToast('❌ ' + String(msg || 'Errore invio richiesta'), 'error');
+      if (typeof showToast === 'function') showToast('❌ ' + String(msg || (currentLang === 'en' ? 'Error submitting request' : 'Errore invio richiesta')), 'error');
     }
 
     function hideShowcaseOrderError() {
@@ -40316,42 +41146,49 @@ function renderDealChat(rfpId) {
       const isVerified = isPayoutVerifiedAndEnabled();
       const hasIban = isPayoutConfigured();
       const hasAcct = isValidLiveStripeAccountIdClient(AppState.user?.stripeAccountId);
+      const isEn = currentLang === 'en';
 
       if (isVerified) {
         banner.className = 'p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/35 text-xs font-mono space-y-1.5';
         badge.className = 'px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold';
         badge.innerText = 'payout_verified: true · payouts_enabled ✓';
         detail.className = 'text-[11px] font-sans text-emerald-200 leading-relaxed';
-        detail.innerText = 'Conto verificato da Stripe Connect Express (' + AppState.user.stripeAccountId + '). I trasferimenti Escrow automatici alla consegna sono attivi.';
+        detail.innerText = isEn
+          ? 'Account verified by Stripe Connect Express (' + AppState.user.stripeAccountId + '). Automatic Escrow transfers on delivery are active.'
+          : 'Conto verificato da Stripe Connect Express (' + AppState.user.stripeAccountId + '). I trasferimenti Escrow automatici alla consegna sono attivi.';
         if (headerPill) {
           headerPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-[9px] font-bold uppercase tracking-wider';
-          headerPill.innerHTML = '<span>STRIPE CONNECT VERIFICATO ✓</span>';
+          headerPill.innerHTML = `<span>${isEn ? 'STRIPE CONNECT VERIFIED ✓' : 'STRIPE CONNECT VERIFICATO ✓'}</span>`;
         }
-        if (submitText) submitText.innerText = 'AGGIORNA COORDINATE & VERIFICA STRIPE';
+        if (submitText) submitText.innerText = isEn ? 'UPDATE DETAILS & VERIFY STRIPE' : 'AGGIORNA COORDINATE & VERIFICA STRIPE';
         if (dashBtn) dashBtn.classList.remove('hidden');
       } else if (hasAcct || hasIban) {
         banner.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs font-mono space-y-1.5';
         badge.className = 'px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold';
-        badge.innerText = 'payout_verified: false · KYC IN SOSPESO';
+        badge.innerText = isEn ? 'payout_verified: false · KYC PENDING' : 'payout_verified: false · KYC IN SOSPESO';
         detail.className = 'text-[11px] font-sans text-amber-200 leading-relaxed';
-        detail.innerText = 'Coordinate validate, ma Stripe richiede il completamento del flusso KYC/bancario prima di sbloccare i bonifici (payouts_enabled). Clicca sotto per continuare su Stripe.';
+        detail.innerText = isEn
+          ? 'Details validated, but Stripe requires completing KYC/bank onboarding before enabling payouts (payouts_enabled). Click below to continue on Stripe.'
+          : 'Coordinate validate, ma Stripe richiede il completamento del flusso KYC/bancario prima di sbloccare i bonifici (payouts_enabled). Clicca sotto per continuare su Stripe.';
         if (headerPill) {
           headerPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-mono text-[9px] font-bold uppercase tracking-wider';
-          headerPill.innerHTML = '<span>IN ATTESA VERIFICA KYC STRIPE</span>';
+          headerPill.innerHTML = `<span>${isEn ? 'PENDING STRIPE KYC VERIFICATION' : 'IN ATTESA VERIFICA KYC STRIPE'}</span>`;
         }
-        if (submitText) submitText.innerText = 'PROSEGUI SU STRIPE CONNECT PER VERIFICARE';
+        if (submitText) submitText.innerText = isEn ? 'CONTINUE TO STRIPE CONNECT TO VERIFY' : 'PROSEGUI SU STRIPE CONNECT PER VERIFICARE';
         if (dashBtn) dashBtn.classList.add('hidden');
       } else {
         banner.className = 'p-3 rounded-xl bg-white/[0.04] border border-white/15 text-xs font-mono space-y-1.5';
         badge.className = 'px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 border border-white/10 text-[10px] font-bold';
-        badge.innerText = 'payout_verified: false · NON CONFIGURATO';
+        badge.innerText = isEn ? 'payout_verified: false · NOT CONFIGURED' : 'payout_verified: false · NON CONFIGURATO';
         detail.className = 'text-[11px] font-sans text-zinc-400 leading-relaxed';
-        detail.innerText = 'Inserisci l\'intestatario corrispondente al tuo profilo e l\'IBAN, poi verifica il conto corrente reale tramite Stripe Connect Express.';
+        detail.innerText = isEn
+          ? 'Enter the account holder matching your profile and IBAN, then verify your bank account via Stripe Connect Express.'
+          : 'Inserisci l\'intestatario corrispondente al tuo profilo e l\'IBAN, poi verifica il conto corrente reale tramite Stripe Connect Express.';
         if (headerPill) {
           headerPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-[9px] font-bold uppercase tracking-wider';
           headerPill.innerHTML = '<span>STRIPE CONNECT PAYOUT & KYC</span>';
         }
-        if (submitText) submitText.innerText = 'VALIDA & VERIFICA CON STRIPE CONNECT';
+        if (submitText) submitText.innerText = isEn ? 'VALIDATE & VERIFY WITH STRIPE CONNECT' : 'VALIDA & VERIFICA CON STRIPE CONNECT';
         if (dashBtn) dashBtn.classList.add('hidden');
       }
     }
@@ -40361,7 +41198,8 @@ function renderDealChat(rfpId) {
       const banner = document.getElementById('payoutSubmitErrorBanner');
       const textEl = document.getElementById('payoutSubmitErrorText');
       if (banner && textEl) {
-        textEl.innerText = String(message || 'Impossibile completare la verifica bancaria su Stripe Connect.');
+        const defErr = currentLang === 'en' ? 'Unable to complete bank verification on Stripe Connect.' : 'Impossibile completare la verifica bancaria su Stripe Connect.';
+        textEl.innerText = String(message || defErr);
         banner.classList.remove('hidden');
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
       }
@@ -40412,7 +41250,9 @@ function renderDealChat(rfpId) {
         }
         if (taxIdInput) taxIdInput.value = '';
         if (hintEl && AppState.user?.name) {
-          hintEl.innerText = `Identità registrata: "${AppState.user.name}" (deve corrispondere all'intestatario del conto).`;
+          hintEl.innerText = currentLang === 'en'
+            ? `Registered identity: "${AppState.user.name}" (must match account holder).`
+            : `Identità registrata: "${AppState.user.name}" (deve corrispondere all'intestatario del conto).`;
         }
 
         const myEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
@@ -41089,13 +41929,23 @@ function renderDealChat(rfpId) {
               if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
               if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
 
-              showToast('✅ Pagamento Stripe Escrow completato! Fondi bloccati in garanzia per #' + (paidId || ''), 'success');
+              showToast(
+                currentLang === 'en'
+                  ? '✅ Stripe Escrow payment completed! Funds secured in custody for #' + (paidId || '')
+                  : '✅ Pagamento Stripe Escrow completato! Fondi bloccati in garanzia per #' + (paidId || ''),
+                'success'
+              );
               setTimeout(() => {
                 const bTable = document.getElementById('clientRequestsSectionWrapper') || document.getElementById('broadcastTableContainer');
                 if (bTable) bTable.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }, 200);
             } else {
-              showToast('⏳ Verifica pagamento Stripe in corso: aggiorneremo automaticamente lo stato tramite webhook.', 'info');
+              showToast(
+                currentLang === 'en'
+                  ? '⏳ Verifying Stripe payment: order status will update automatically via webhook.'
+                  : '⏳ Verifica pagamento Stripe in corso: aggiorneremo automaticamente lo stato tramite webhook.',
+                'info'
+              );
             }
           } catch (err) {
             console.warn('Errore verifica ritorno Stripe:', err);
@@ -41105,7 +41955,12 @@ function renderDealChat(rfpId) {
         try {
           window.history.replaceState({}, document.title, window.location.pathname + '#client-request');
         } catch (e) {}
-        showToast('Checkout Stripe annullato: puoi continuare in Chat uno a uno e riprendere il pagamento quando vuoi.', 'info');
+        showToast(
+          currentLang === 'en'
+            ? 'Stripe Checkout cancelled: you can continue in 1-on-1 Chat and resume payment anytime.'
+            : 'Checkout Stripe annullato: puoi continuare in Chat uno a uno e riprendere il pagamento quando vuoi.',
+          'info'
+        );
         setTimeout(() => {
           const bTable = document.getElementById('clientRequestsSectionWrapper') || document.getElementById('broadcastTableContainer');
           if (bTable) bTable.scrollIntoView({ behavior: 'smooth', block: 'start' });

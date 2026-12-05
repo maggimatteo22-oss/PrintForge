@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { QuoteBreakdown, MATERIAL_DENSITIES } from '@/lib/pricing/quoteEngine';
 import { calculateQuoteServerAction } from '@/app/actions/pricing';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 interface PriceCalculatorProps {
   initialVolumeCm3?: number;
@@ -26,6 +27,7 @@ export const PriceCalculator: React.FC<PriceCalculatorProps> = ({
   initialDimensions = { x: 50, y: 35, z: 50 },
   onOrderProceed,
 }) => {
+  const { t } = useLanguage();
   const [material, setMaterial] = useState<string>('PLA');
   const [infill, setInfill] = useState<number>(20);
   const [scaleFactor, setScaleFactor] = useState<number>(1.0);
@@ -67,13 +69,13 @@ export const PriceCalculator: React.FC<PriceCalculatorProps> = ({
         </div>
         <div>
           <h2 className="text-base font-bold text-white flex items-center gap-2">
-            Motore di Preventivazione 3D Matematico
+            {t.priceCalculator.title}
             <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-mono uppercase">
-              Server-Side Validated
+              {t.priceCalculator.badge}
             </span>
           </h2>
           <p className="text-xs text-slate-400">
-            Formula algoritmica basata su volume effettivo, densità infill, tempo macchina e markup di avvio
+            {t.priceCalculator.subtitle}
           </p>
         </div>
       </div>
@@ -84,7 +86,7 @@ export const PriceCalculator: React.FC<PriceCalculatorProps> = ({
           {/* Material Picker */}
           <div>
             <label className="text-xs font-bold text-slate-300 uppercase tracking-wider block mb-2">
-              Seleziona Materiale:
+              {t.priceCalculator.selectMaterial}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {Object.keys(MATERIAL_DENSITIES).map((mat) => (
@@ -111,7 +113,7 @@ export const PriceCalculator: React.FC<PriceCalculatorProps> = ({
             <div className="flex justify-between items-center text-xs font-medium text-slate-300 mb-2">
               <span className="flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-emerald-400" />
-                Densità di Infill (Riempimento interno):
+                {t.priceCalculator.infillDensity}
               </span>
               <span className="font-mono text-emerald-400 font-bold bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
                 {infill}%
@@ -127,22 +129,22 @@ export const PriceCalculator: React.FC<PriceCalculatorProps> = ({
               className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
             />
             <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
-              <span>10% (Leggero/Eco)</span>
-              <span>20% (Consigliato FDM)</span>
-              <span>100% (Solido)</span>
+              <span>{t.priceCalculator.infillLow}</span>
+              <span>{t.priceCalculator.infillRecommended}</span>
+              <span>{t.priceCalculator.infillSolid}</span>
             </div>
           </div>
 
           {/* Quick Specifications */}
           <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-800 text-xs space-y-1.5 font-mono text-slate-400">
             <div className="flex justify-between">
-              <span>Dimensioni Bounding Box:</span>
+              <span>{t.priceCalculator.boundingBoxDimensions}</span>
               <span className="text-white">
                 {(initialDimensions.x * scaleFactor).toFixed(1)} x {(initialDimensions.y * scaleFactor).toFixed(1)} x {(initialDimensions.z * scaleFactor).toFixed(1)} mm
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Volume Solido Totale:</span>
+              <span>{t.priceCalculator.totalSolidVolume}</span>
               <span className="text-white">
                 {(initialVolumeCm3 * Math.pow(scaleFactor, 3)).toFixed(1)} cm³
               </span>
@@ -155,11 +157,11 @@ export const PriceCalculator: React.FC<PriceCalculatorProps> = ({
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                Dettaglio Costi di Produzione
+                {t.priceCalculator.productionBreakdownTitle}
               </span>
               {isCalculating && (
                 <span className="text-[10px] text-emerald-400 font-mono animate-pulse">
-                  Calcolo in corso...
+                  {t.priceCalculator.calculating}
                 </span>
               )}
             </div>
@@ -168,31 +170,37 @@ export const PriceCalculator: React.FC<PriceCalculatorProps> = ({
               <div className="mt-4 space-y-3 text-xs">
                 {/* Filament */}
                 <div className="flex justify-between items-center text-slate-300">
-                  <span className="text-slate-400">Filamento ({quote.materialGrams}g di {material}):</span>
+                  <span className="text-slate-400">
+                    {t.priceCalculator.filamentLabel
+                      .replace('{grams}', String(quote.materialGrams))
+                      .replace('{material}', material)}
+                  </span>
                   <span className="font-mono font-semibold text-white">€{quote.materialCostEur.toFixed(2)}</span>
                 </div>
 
                 {/* Machine Time */}
                 <div className="flex justify-between items-center text-slate-300">
-                  <span className="text-slate-400">Tempo macchina stimato ({quote.estimatedPrintHours} ore @ €3.50/h):</span>
+                  <span className="text-slate-400">
+                    {t.priceCalculator.machineTimeLabel.replace('{hours}', String(quote.estimatedPrintHours))}
+                  </span>
                   <span className="font-mono font-semibold text-white">€{quote.machineTimeCostEur.toFixed(2)}</span>
                 </div>
 
                 {/* Startup fee */}
                 <div className="flex justify-between items-center text-slate-300">
-                  <span className="text-slate-400">Avvio macchina & pulizia piatto:</span>
+                  <span className="text-slate-400">{t.priceCalculator.startupFeeLabel}</span>
                   <span className="font-mono font-semibold text-white">€{quote.startupFeeEur.toFixed(2)}</span>
                 </div>
 
                 {/* Maker Subtotal */}
                 <div className="pt-2 border-t border-slate-800/80 flex justify-between items-center text-slate-300">
-                  <span className="text-slate-400">Spettanza Maker (85%):</span>
+                  <span className="text-slate-400">{t.priceCalculator.makerShareLabel}</span>
                   <span className="font-mono font-semibold text-emerald-400">€{quote.makerSubtotalEur.toFixed(2)}</span>
                 </div>
 
                 {/* Platform Fee */}
                 <div className="flex justify-between items-center text-slate-400 text-[11px]">
-                  <span>Fee Intermediazione Piattaforma & Garanzia Escrow (15%):</span>
+                  <span>{t.priceCalculator.platformFeeLabel}</span>
                   <span className="font-mono font-semibold text-slate-300">€{quote.platformFeeEur.toFixed(2)}</span>
                 </div>
               </div>
@@ -203,7 +211,7 @@ export const PriceCalculator: React.FC<PriceCalculatorProps> = ({
           {quote && (
             <div className="mt-6 pt-4 border-t border-slate-800">
               <div className="flex justify-between items-baseline mb-4">
-                <span className="text-sm font-semibold text-slate-200">Prezzo Finale Trasparente:</span>
+                <span className="text-sm font-semibold text-slate-200">{t.priceCalculator.finalPriceLabel}</span>
                 <span className="text-2xl font-bold font-mono text-emerald-400">
                   €{quote.totalPriceEur.toFixed(2)}
                 </span>
@@ -212,12 +220,12 @@ export const PriceCalculator: React.FC<PriceCalculatorProps> = ({
               <button
                 onClick={() => {
                   if (onOrderProceed) onOrderProceed(quote);
-                  alert(`Ordine avviato con successo! Importo €${quote.totalPriceEur.toFixed(2)} bloccato in Escrow.`);
+                  alert(t.priceCalculator.orderStartedAlert.replace('{total}', quote.totalPriceEur.toFixed(2)));
                 }}
                 className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-emerald-900/40 transition flex items-center justify-center gap-2"
               >
                 <ShieldCheck className="w-4 h-4" />
-                Accetta Preventivo & Paga con Escrow
+                {t.priceCalculator.acceptAndPayEscrow}
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>

@@ -14,21 +14,19 @@ import {
   Sparkles
 } from 'lucide-react';
 import { calculateSmartMatches, ScoredMakerCandidate } from '@/lib/matching/smartMatcher';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 export const SmartMatchingSimulator: React.FC = () => {
+  const { t } = useLanguage();
   const [candidates, setCandidates] = useState<ScoredMakerCandidate[]>([]);
   const [selectedMaterial, setSelectedMaterial] = useState<string>('PLA');
   const [activeTab, setActiveTab] = useState<'ranking' | 'routing'>('ranking');
   const [isExecutingCascade, setIsExecutingCascade] = useState<boolean>(false);
-  const [cascadeState, setCascadeState] = useState<{
-    currentMakerIndex: number;
-    hoursLeft: number;
-    log: string[];
-  }>({
-    currentMakerIndex: 0,
-    hoursLeft: 4,
-    log: [],
-  });
+  const [cascadeTriggered, setCascadeTriggered] = useState<boolean>(false);
+  const [cascadeMakers, setCascadeMakers] = useState<{
+    first: ScoredMakerCandidate | null;
+    second: ScoredMakerCandidate | null;
+  }>({ first: null, second: null });
 
   useEffect(() => {
     async function load() {
@@ -46,21 +44,23 @@ export const SmartMatchingSimulator: React.FC = () => {
   const simulateCascadeTimeout = () => {
     if (candidates.length < 2) return;
     setIsExecutingCascade(true);
-
-    const logs = [
-      `[14:00] Ordine assegnato al Maker #1: ${candidates[0].makerName} (Match Score: ${candidates[0].matchScore}/100)`,
-      `[16:00] Alert inattività 2h inviato al Maker #1 via email transazionale SMTP (Nodemailer).`,
-      `[18:00] TIMEOUT 4h SCADUTO: Maker #1 non ha risposto. Assegnazione revocata automaticamente.`,
-      `[18:01] Ordine riassegnato a cascata al Maker #2: ${candidates[1].makerName} (Match Score: ${candidates[1].matchScore}/100)`
-    ];
-
-    setCascadeState({
-      currentMakerIndex: 1,
-      hoursLeft: 4,
-      log: logs,
-    });
+    setCascadeMakers({ first: candidates[0], second: candidates[1] });
+    setCascadeTriggered(true);
     setIsExecutingCascade(false);
   };
+
+  const cascadeLogs = cascadeTriggered && cascadeMakers.first && cascadeMakers.second
+    ? [
+        t.smartMatching.cascadeLog1
+          .replace('{name}', cascadeMakers.first.makerName)
+          .replace('{score}', String(cascadeMakers.first.matchScore)),
+        t.smartMatching.cascadeLog2,
+        t.smartMatching.cascadeLog3,
+        t.smartMatching.cascadeLog4
+          .replace('{name}', cascadeMakers.second.makerName)
+          .replace('{score}', String(cascadeMakers.second.matchScore)),
+      ]
+    : [];
 
   return (
     <div className="w-full bg-slate-950 rounded-2xl border border-slate-800 p-6 shadow-2xl text-white">
@@ -72,13 +72,13 @@ export const SmartMatchingSimulator: React.FC = () => {
           </div>
           <div>
             <h2 className="text-base font-bold text-white flex items-center gap-2">
-              Algoritmo di Smart Matching & Routing a Cascata
+              {t.smartMatching.title}
               <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-mono uppercase">
-                Score Ponderato (1-100)
+                {t.smartMatching.badge}
               </span>
             </h2>
             <p className="text-xs text-slate-400">
-              Pesi: Vicinanza Geografica (40%), Valutazione Recensioni (30%), Tasso di Completamento (20%), Coda di Lavoro (10%)
+              {t.smartMatching.subtitle}
             </p>
           </div>
         </div>
@@ -91,7 +91,7 @@ export const SmartMatchingSimulator: React.FC = () => {
               activeTab === 'ranking' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-400 border border-slate-800'
             }`}
           >
-            Classifica Maker Ponderata
+            {t.smartMatching.tabRanking}
           </button>
           <button
             onClick={() => setActiveTab('routing')}
@@ -99,7 +99,7 @@ export const SmartMatchingSimulator: React.FC = () => {
               activeTab === 'routing' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-400 border border-slate-800'
             }`}
           >
-            Simulatore Routing Cascata (4h)
+            {t.smartMatching.tabRouting}
           </button>
         </div>
       </div>
@@ -111,11 +111,11 @@ export const SmartMatchingSimulator: React.FC = () => {
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>
-                Protezione Overbooking attiva: Makers con <strong>active_orders &gt;= max_active_orders</strong> esclusi a monte.
+                {t.smartMatching.overbookingPrefix} <strong>active_orders &gt;= max_active_orders</strong> {t.smartMatching.overbookingSuffix}
               </span>
             </div>
             <span className="text-[10px] font-mono text-emerald-400">
-              {candidates.length} Maker idonei trovati
+              {candidates.length} {t.smartMatching.eligibleMakersSuffix}
             </span>
           </div>
 
@@ -146,7 +146,7 @@ export const SmartMatchingSimulator: React.FC = () => {
                         <h4 className="text-sm font-bold text-white">{maker.makerName}</h4>
                         {idx === 0 && (
                           <span className="bg-emerald-500/20 text-emerald-400 text-[10px] px-2 py-0.5 rounded-full font-mono border border-emerald-500/30">
-                            Miglior Match
+                            {t.smartMatching.bestMatch}
                           </span>
                         )}
                       </div>
@@ -161,7 +161,7 @@ export const SmartMatchingSimulator: React.FC = () => {
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <span className="text-[10px] text-slate-500 uppercase font-bold block">
-                        Match Score Finale
+                        {t.smartMatching.finalMatchScore}
                       </span>
                       <span className="text-xl font-mono font-bold text-emerald-400">
                         {maker.matchScore}
@@ -174,19 +174,19 @@ export const SmartMatchingSimulator: React.FC = () => {
                 {/* Score Factor Breakdown */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-3 border-t border-slate-800/80 text-xs">
                   <div className="bg-slate-950/60 p-2 rounded-lg">
-                    <span className="text-[10px] text-slate-500 block">Vicinanza (40%)</span>
+                    <span className="text-[10px] text-slate-500 block">{t.smartMatching.factorProximity}</span>
                     <span className="font-mono font-bold text-slate-200">{maker.breakdown.proximityScore} pt</span>
                   </div>
                   <div className="bg-slate-950/60 p-2 rounded-lg">
-                    <span className="text-[10px] text-slate-500 block">Rating (30%)</span>
+                    <span className="text-[10px] text-slate-500 block">{t.smartMatching.factorRating}</span>
                     <span className="font-mono font-bold text-slate-200">{maker.breakdown.ratingScore} pt</span>
                   </div>
                   <div className="bg-slate-950/60 p-2 rounded-lg">
-                    <span className="text-[10px] text-slate-500 block">Completamento (20%)</span>
+                    <span className="text-[10px] text-slate-500 block">{t.smartMatching.factorCompletion}</span>
                     <span className="font-mono font-bold text-slate-200">{maker.breakdown.completionScore} pt</span>
                   </div>
                   <div className="bg-slate-950/60 p-2 rounded-lg">
-                    <span className="text-[10px] text-slate-500 block">Disponibilità Coda (10%)</span>
+                    <span className="text-[10px] text-slate-500 block">{t.smartMatching.factorQueue}</span>
                     <span className="font-mono font-bold text-slate-200">{maker.breakdown.queueScore} pt</span>
                   </div>
                 </div>
@@ -199,10 +199,10 @@ export const SmartMatchingSimulator: React.FC = () => {
         <div className="mt-6 space-y-5">
           <div className="p-4 bg-slate-900/80 rounded-xl border border-slate-800">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-              Logica di Routing a Cascata con Finestra di 4 Ore
+              {t.smartMatching.routingTitle}
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed mb-4">
-              L&apos;algoritmo notifica prima il Maker con il Match Score più elevato (#1). Se il Maker non risponde o declina entro 4 ore, la proposta viene automaticamente revocata e passata al Maker #2, garantendo tempi certi al cliente.
+              {t.smartMatching.routingDesc}
             </p>
 
             <button
@@ -211,20 +211,20 @@ export const SmartMatchingSimulator: React.FC = () => {
               className="px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs rounded-xl shadow-lg transition flex items-center gap-2"
             >
               <Clock className="w-4 h-4" />
-              Simula Scadenza 4 Ore (Timeout Maker #1 &rarr; Routing a Maker #2)
+              {t.smartMatching.simulateTimeoutCta}
             </button>
           </div>
 
-          {cascadeState.log.length > 0 && (
+          {cascadeLogs.length > 0 && (
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs space-y-2">
               <span className="text-[11px] text-emerald-400 font-bold uppercase block tracking-wider mb-2">
-                Audit Trail Routing Real-Time:
+                {t.smartMatching.auditTrailTitle}
               </span>
-              {cascadeState.log.map((line, idx) => (
+              {cascadeLogs.map((line, idx) => (
                 <div
                   key={idx}
                   className={`p-2 rounded ${
-                    idx === cascadeState.log.length - 1
+                    idx === cascadeLogs.length - 1
                       ? 'bg-emerald-950/40 text-emerald-300 border border-emerald-500/30'
                       : 'text-slate-400'
                   }`}

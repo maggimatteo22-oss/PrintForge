@@ -15,8 +15,10 @@ import {
 } from 'lucide-react';
 import { NearbyMaker } from '@/types/database';
 import { geocodeLocation, getNearbyMakers } from '@/app/actions/makers';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 export const MakerDiscoveryMap: React.FC = () => {
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState<string>('Milano');
   const [selectedCityName, setSelectedCityName] = useState<string>('Milano (MI)');
   const [coords, setCoords] = useState<{ lat: number; lng: number }>({ lat: 45.4642, lng: 9.1900 });
@@ -82,7 +84,7 @@ export const MakerDiscoveryMap: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Inserisci CAP o città (es. Milano, 20121, Roma, Torino)..."
+              placeholder={t.makerMap.searchPlaceholder}
               className="w-full bg-slate-800 text-white pl-9 pr-4 py-2 rounded-lg text-xs placeholder-slate-400 border border-slate-700 focus:outline-none focus:border-emerald-500 font-medium"
             />
           </div>
@@ -92,7 +94,7 @@ export const MakerDiscoveryMap: React.FC = () => {
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-md transition flex items-center gap-1.5"
           >
             <Navigation className="w-3.5 h-3.5" />
-            Cerca
+            {t.makerMap.searchButton}
           </button>
         </form>
 
@@ -108,7 +110,7 @@ export const MakerDiscoveryMap: React.FC = () => {
                   : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'
               }`}
             >
-              {mat === 'ALL' ? 'Tutti i materiali' : mat}
+              {mat === 'ALL' ? t.makerMap.allMaterials : mat === 'Resina' ? (t.common.languageCode === 'EN' ? 'Resin' : 'Resina') : mat}
             </button>
           ))}
         </div>
@@ -130,7 +132,7 @@ export const MakerDiscoveryMap: React.FC = () => {
           <div className="w-[480px] h-[480px] rounded-full border border-emerald-500/20 bg-emerald-500/5 animate-pulse" />
           <div className="absolute inset-0 w-[300px] h-[300px] m-auto rounded-full border border-dashed border-cyan-500/30" />
           <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-slate-900/90 border border-emerald-500/40 text-[10px] text-emerald-400 font-mono px-2 py-0.5 rounded-full">
-            Raggio di ricerca PostGIS: 30 km
+            {t.makerMap.searchRadiusLabel}
           </div>
         </div>
 
@@ -143,7 +145,7 @@ export const MakerDiscoveryMap: React.FC = () => {
             </div>
           </div>
           <span className="mt-1 bg-slate-950/90 text-cyan-300 text-[10px] font-mono px-2 py-0.5 rounded shadow border border-cyan-500/30">
-            La tua posizione ({selectedCityName})
+            {t.makerMap.yourLocation} ({selectedCityName})
           </span>
         </div>
 
@@ -196,10 +198,10 @@ export const MakerDiscoveryMap: React.FC = () => {
         <div className="absolute bottom-4 right-4 z-10 bg-slate-950/80 backdrop-blur-sm border border-slate-800 rounded-lg p-2 text-[10px] font-mono text-slate-400 flex flex-col items-end gap-1">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>Supabase PostGIS Spatial Engine</span>
+            <span>{t.makerMap.spatialEngine}</span>
           </div>
           <span className="text-slate-500">
-            Makers trovati nel raggio di 30km: <strong className="text-white">{filteredMakers.length}</strong>
+            {t.makerMap.makersFoundPrefix} <strong className="text-white">{filteredMakers.length}</strong>
           </span>
         </div>
       </div>
@@ -222,7 +224,7 @@ export const MakerDiscoveryMap: React.FC = () => {
                 </h3>
                 <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
                   <MapPin className="w-3 h-3 text-emerald-400" />
-                  {selectedMaker.city} • <strong className="text-emerald-400 font-mono">{(selectedMaker.distance_meters / 1000).toFixed(1)} km</strong> da te
+                  {selectedMaker.city} • <strong className="text-emerald-400 font-mono">{(selectedMaker.distance_meters / 1000).toFixed(1)} km</strong> {t.makerMap.kmAwaySuffix}
                 </p>
               </div>
             </div>
@@ -234,7 +236,7 @@ export const MakerDiscoveryMap: React.FC = () => {
                 {selectedMaker.rating_average.toFixed(1)}
               </div>
               <span className="text-[10px] text-slate-400 mt-0.5">
-                {selectedMaker.rating_count} recensioni
+                {selectedMaker.rating_count} {t.makerMap.reviewsSuffix}
               </span>
             </div>
           </div>
@@ -242,19 +244,19 @@ export const MakerDiscoveryMap: React.FC = () => {
           {/* Maker Performance Stats */}
           <div className="grid grid-cols-2 gap-2 my-3 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs">
             <div>
-              <span className="text-[10px] text-slate-500 block">Tasso di completamento</span>
+              <span className="text-[10px] text-slate-500 block">{t.makerMap.completionRateLabel}</span>
               <span className="font-semibold text-emerald-400 font-mono">{selectedMaker.completion_rate}%</span>
             </div>
             <div>
-              <span className="text-[10px] text-slate-500 block">Tariffa Macchina</span>
-              <span className="font-semibold text-white font-mono">€{selectedMaker.hourly_machine_rate.toFixed(2)}/ora</span>
+              <span className="text-[10px] text-slate-500 block">{t.makerMap.machineRateLabel}</span>
+              <span className="font-semibold text-white font-mono">€{selectedMaker.hourly_machine_rate.toFixed(2)}{t.makerMap.perHourSuffix}</span>
             </div>
           </div>
 
           {/* Available Material Badges */}
           <div className="mb-4">
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">
-              Materiali Disponibili:
+              {t.makerMap.availableMaterials}
             </span>
             <div className="flex flex-wrap gap-1.5">
               {selectedMaker.materials.map((mat) => (
@@ -271,12 +273,12 @@ export const MakerDiscoveryMap: React.FC = () => {
           {/* CTA: Richiedi Preventivo */}
           <button
             onClick={() => {
-              alert(`Preventivo richiesto con successo a ${selectedMaker.full_name}! L'algoritmo avvierà la transazione di Escrow.`);
+              alert(`${t.makerMap.quoteRequestedAlertPrefix} ${selectedMaker.full_name}${t.makerMap.quoteRequestedAlertSuffix}`);
             }}
             className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold text-xs rounded-xl shadow-lg shadow-emerald-900/40 transition flex items-center justify-center gap-2"
           >
             <Send className="w-3.5 h-3.5" />
-            Richiedi Preventivo a questo Maker
+            {t.makerMap.requestQuoteCta}
           </button>
         </div>
       )}

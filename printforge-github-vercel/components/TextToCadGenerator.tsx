@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { Sparkles, Box, RefreshCw, Send, CheckCircle2, AlertCircle, Eye, Download, Layers } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 /**
  * Componente "Generatore 3D Assistito" (Text-to-3D)
@@ -36,6 +37,7 @@ interface TextToCadGeneratorProps {
 type GeneratorState = 'idle' | 'loading' | 'success' | 'error';
 
 export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGeneratorProps) {
+  const { t } = useLanguage();
   const [prompt, setPrompt] = useState('');
   const [state, setState] = useState<GeneratorState>('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -49,19 +51,8 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
   const meshRef = useRef<THREE.Mesh | null>(null);
   const animationFrameRef = useRef<number | null>(null);
 
-  const samplePrompts = [
-    { title: '🏺 Vaso esagonale', prompt: 'Un vaso esagonale moderno con base larga e pareti geometriche sottili' },
-    { title: '📱 Supporto smartphone', prompt: 'Supporto da scrivania per smartphone inclinato a 60 gradi con asola passacavo' },
-    { title: '⚙️ Ingranaggio 24 denti', prompt: 'Ingranaggio cilindrico a denti dritti diametro 60mm foro centrale 8mm' },
-    { title: '📦 Scocca protettiva', prompt: 'Scocca per elettronica con fori di areazione laterali e bordi arrotondati' }
-  ];
-
-  const loadingStepsText = [
-    'Analisi semantica del prompt e vincoli geometrici...',
-    'Esecuzione modello parametrico tramite skill cad (build123d kernel)...',
-    'Compilazione mesh STL watertight e calcolo volume solido...',
-    'Validazione quote millimetriche ed estrazione scheda tecnica...'
-  ];
+  const samplePrompts = t.textToCad.samplePrompts;
+  const loadingStepsText = t.textToCad.loadingSteps;
 
   // Gestione animazione step durante la compilazione CAD
   useEffect(() => {
@@ -196,14 +187,14 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
       const json = await response.json();
 
       if (!response.ok || !json.success) {
-        throw new Error(json.error || 'Errore nella generazione CAD');
+        throw new Error(json.error || t.textToCad.defaultError);
       }
 
       setGeneratedModel(json.data);
       setState('success');
     } catch (err: any) {
       console.error(err);
-      setErrorMessage(err.message || 'Errore durante la compilazione del modello.');
+      setErrorMessage(err.message || t.textToCad.defaultError);
       setState('error');
     }
   };
@@ -233,17 +224,17 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
       <div className="text-center space-y-3">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0d0d10] border border-[#22222a] text-xs font-mono text-zinc-300">
           <Sparkles className="w-3.5 h-3.5 text-[#ff6600]" />
-          <span>Generatore 3D Assistito • Motore CAD Parametrico</span>
+          <span>{t.textToCad.badge}</span>
         </div>
         
         <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-          Non hai il file 3D? <br />
+          {t.textToCad.headingLine1} <br />
           <span className="bg-gradient-to-r from-white via-[#ff7700] to-[#ff5500] bg-clip-text text-transparent">
-            Descrivilo a parole.
+            {t.textToCad.headingLine2}
           </span>
         </h2>
         <p className="text-sm text-zinc-400 max-w-xl mx-auto">
-          Scrivi che cosa desideri stampare: la nostra integrazione con la <strong>skill cad</strong> genererà automaticamente la geometria solida millimetrica pronta per la bacheca.
+          {t.textToCad.subtitlePrefix} <strong>{t.textToCad.subtitleSkill}</strong> {t.textToCad.subtitleSuffix}
         </p>
       </div>
 
@@ -255,7 +246,7 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
               type="text"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Descrivi l'oggetto che vuoi creare (es. un vaso esagonale moderno con base larga)..."
+              placeholder={t.textToCad.promptPlaceholder}
               disabled={state === 'loading'}
               className="w-full bg-transparent px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none disabled:opacity-50"
             />
@@ -269,12 +260,12 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
             {state === 'loading' ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin" />
-                <span>Generazione in corso...</span>
+                <span>{t.textToCad.generating}</span>
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                <span>Genera Modello</span>
+                <span>{t.textToCad.generateModel}</span>
               </>
             )}
           </button>
@@ -282,7 +273,7 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
 
         {/* Prompt Suggeriti */}
         <div className="flex flex-wrap items-center gap-1.5 pt-3 px-2 border-t border-[#141418] text-xs">
-          <span className="text-[11px] font-mono text-zinc-500 mr-1">Esempi rapidi:</span>
+          <span className="text-[11px] font-mono text-zinc-500 mr-1">{t.textToCad.quickExamples}</span>
           {samplePrompts.map((sample, idx) => (
             <button
               key={idx}
@@ -304,7 +295,7 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-base font-bold text-white">Generazione Modello 3D con Skill CAD</h3>
+            <h3 className="text-base font-bold text-white">{t.textToCad.loadingTitle}</h3>
             <p className="text-xs text-[#ff6600] font-mono font-medium">
               {loadingStepsText[loadingStep]}
             </p>
@@ -328,13 +319,13 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
       {state === 'error' && (
         <div className="p-6 rounded-2xl bg-[#1a0e0e] border border-red-500/40 text-center space-y-3">
           <AlertCircle className="w-8 h-8 text-red-400 mx-auto" />
-          <h4 className="text-sm font-bold text-white">Impossibile completare la generazione</h4>
+          <h4 className="text-sm font-bold text-white">{t.textToCad.errorTitle}</h4>
           <p className="text-xs text-zinc-400">{errorMessage}</p>
           <button
             onClick={() => setState('idle')}
             className="px-4 py-2 rounded-xl bg-[#221414] hover:bg-[#2e1a1a] text-xs font-semibold text-zinc-200 border border-red-500/30 transition"
           >
-            Riprova con un altro prompt
+            {t.textToCad.retryPrompt}
           </button>
         </div>
       )}
@@ -356,10 +347,10 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
                 <button
                   onClick={handleDownloadStl}
                   className="px-2.5 py-1 rounded-lg bg-black/80 hover:bg-[#181820] backdrop-blur-md border border-[#22222a] text-[10px] font-mono text-zinc-300 hover:text-[#ff6600] flex items-center gap-1 transition"
-                  title="Scarica file STL"
+                  title={t.textToCad.downloadStlTooltip}
                 >
                   <Download className="w-3 h-3" />
-                  <span>Scarica STL</span>
+                  <span>{t.textToCad.downloadStl}</span>
                 </button>
               </div>
             </div>
@@ -369,8 +360,8 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
 
             {/* Istruzioni Interazione Viewer */}
             <div className="p-2.5 bg-[#0e0e12] border-t border-[#18181c] flex items-center justify-between text-[10px] font-mono text-zinc-500">
-              <span>Trascina per ruotare • Rotella per zoom</span>
-              <span className="text-[#ff6600]">STL Watertight • Validato ISO 2768-m</span>
+              <span>{t.textToCad.viewerControlsHint}</span>
+              <span className="text-[#ff6600]">{t.textToCad.viewerWatertightBadge}</span>
             </div>
           </div>
 
@@ -380,7 +371,7 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold text-[#ff6600] bg-[#ff6600]/10 border border-[#ff6600]/30">
-                  Modello Generato
+                  {t.textToCad.generatedModelBadge}
                 </span>
                 <span className="text-[11px] font-mono text-zinc-500">ID: {generatedModel.id}</span>
               </div>
@@ -388,29 +379,29 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
               <div>
                 <h3 className="text-lg font-bold text-white tracking-tight">{generatedModel.name}</h3>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Solido matematico compilato direttamente dal prompt tramite il kernel della <strong>skill cad</strong>.
+                  {t.textToCad.generatedModelSubtitlePrefix} <strong>{t.textToCad.generatedModelSubtitleSkill}</strong>.
                 </p>
               </div>
 
               {/* Specifiche Tecniche Estratte */}
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div className="p-3 rounded-xl bg-[#0e0e12] border border-[#1a1a20]">
-                  <span className="text-[10px] font-mono text-zinc-500 block uppercase">Dimensioni XYZ</span>
+                  <span className="text-[10px] font-mono text-zinc-500 block uppercase">{t.textToCad.dimensionsXyz}</span>
                   <span className="text-xs font-mono font-semibold text-white">{generatedModel.dimensions}</span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-[#0e0e12] border border-[#1a1a20]">
-                  <span className="text-[10px] font-mono text-zinc-500 block uppercase">Volume Solido</span>
+                  <span className="text-[10px] font-mono text-zinc-500 block uppercase">{t.textToCad.solidVolume}</span>
                   <span className="text-xs font-mono font-semibold text-[#ff6600]">{generatedModel.volumeCm3} cm³</span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-[#0e0e12] border border-[#1a1a20]">
-                  <span className="text-[10px] font-mono text-zinc-500 block uppercase">Massa Stimata</span>
+                  <span className="text-[10px] font-mono text-zinc-500 block uppercase">{t.textToCad.estimatedMass}</span>
                   <span className="text-xs font-mono font-semibold text-white">{generatedModel.weightGrams} g</span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-[#0e0e12] border border-[#1a1a20]">
-                  <span className="text-[10px] font-mono text-zinc-500 block uppercase">Materiale Consigliato</span>
+                  <span className="text-[10px] font-mono text-zinc-500 block uppercase">{t.textToCad.recommendedMaterial}</span>
                   <span className="text-xs font-mono font-semibold text-white">{generatedModel.recommendedMaterial}</span>
                 </div>
               </div>
@@ -418,11 +409,11 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
               {/* Preventivo e Tempo Stimato */}
               <div className="p-3.5 rounded-xl bg-gradient-to-br from-[#121218] to-[#0c0c10] border border-[#ff6600]/30 flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-mono text-zinc-400 block">Stima Costo di Stampa</span>
+                  <span className="text-[10px] font-mono text-zinc-400 block">{t.textToCad.printCostEstimate}</span>
                   <span className="text-lg font-mono font-extrabold text-white">€ {generatedModel.estimatedCostEur.toFixed(2)}</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] font-mono text-zinc-400 block">Tempo Macchina</span>
+                  <span className="text-[10px] font-mono text-zinc-400 block">{t.textToCad.machineTime}</span>
                   <span className="text-xs font-mono text-[#ff8833] font-semibold">~{generatedModel.estimatedPrintTimeHours}h</span>
                 </div>
               </div>
@@ -435,7 +426,7 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
                 className="w-full py-3.5 px-4 rounded-xl bg-[#ff6600] hover:bg-[#ff7700] text-black font-extrabold text-xs flex items-center justify-center gap-2 transition shadow-[0_0_24px_rgba(255,102,0,0.4)]"
               >
                 <Send className="w-4 h-4" />
-                <span>Pubblica questa richiesta nella Bacheca</span>
+                <span>{t.textToCad.publishToBoard}</span>
               </button>
 
               <button
@@ -445,7 +436,7 @@ export default function TextToCadGenerator({ onPublishToBoard }: TextToCadGenera
                 }}
                 className="w-full py-2 px-3 rounded-xl text-xs text-zinc-400 hover:text-white transition text-center"
               >
-                Modifica prompt o genera un altro pezzo
+                {t.textToCad.editPrompt}
               </button>
             </div>
 
