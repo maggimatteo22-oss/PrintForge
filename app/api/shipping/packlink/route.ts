@@ -6,7 +6,12 @@ import {
   createUserScopedSupabaseClient,
   getSupabasePublicConfig,
 } from '@/lib/supabase/serverAuth';
-import { parseBroadcastNotes } from '@/lib/stripe/escrowState';
+import {
+  applyShippingStatusTransition,
+  findOrderForEscrow,
+  normalizePacklinkEventToShippingStatus,
+} from '@/lib/stripe/escrowRelease';
+import { extractEscrowShippingAndDisputeState, parseBroadcastNotes } from '@/lib/stripe/escrowState';
 import {
   cleanText,
   SHIPPING_REQUIRED_ERROR,
@@ -285,6 +290,80 @@ export async function POST(req: NextRequest) {
     }
 
     // =========================================================================
+    // 1b. ACTION: confirm_shipped (Maker hands parcel to courier -> in_transit)
+    //     Keeps Escrow funds held on PrintForge platform until `delivered`.
+    // =========================================================================
+    if (action === 'confirm_shipped' && orderId) {
+      const authRes = await authenticateSupabaseRequest(req, {
+        fallbackToken: effectiveToken,
+        missingTokenMessage: 'Autenticazione Creator richiesta per confermare la spedizione.',
+      });
+      if (authRes.error || !authRes.user) {
+        return NextResponse.json(
+          { success: false, error: authRes.error || 'Non autorizzato.' },
+          { status: authRes.status || 401 }
+        );
+      }
+
+      const found = await findOrderForEscrow({ orderId: String(orderId).trim() });
+      if (!found) {
+        return NextResponse.json(
+          { success: false, error: 'Ordine non trovato nel database.' },
+          { status: 404 }
+        );
+      }
+
+      const row = found.row;
+      const state = extractEscrowShippingAndDisputeState(row);
+      const callerUid = authRes.user.id.toLowerCase();
+      const callerEmail = authRes.user.email.toLowerCase().trim();
+      const makerUid = String(row.maker_id || state.meta.maker_id || state.meta.makerUserId || '').toLowerCase();
+      const makerEmail = String(state.meta.makerEmail || '').toLowerCase().trim();
+
+      if (callerUid !== makerUid && callerEmail !== makerEmail) {
+        return NextResponse.json(
+          { success: false, error: 'Solo il Maker assegnato può confermare la consegna al corriere.' },
+          { status: 403 }
+        );
+      }
+
+      if (!state.isEscrowPaid) {
+        return NextResponse.json(
+          { success: false, error: 'In attesa del pagamento Checkout Stripe Escrow prima della spedizione.' },
+          { status: 400 }
+        );
+      }
+
+      if (state.isDisputed) {
+        return NextResponse.json(
+          { success: false, code: 'ESCROW_DISPUTED', error: 'Ordine in contestazione attiva.' },
+          { status: 409 }
+        );
+      }
+
+      const trackingNum = cleanText(body?.trackingNumber) || row.tracking_number || state.meta.trackingNumber || null;
+      const carrierName = cleanText(body?.carrier) || row.shipping_carrier || state.meta.shippingCarrier || 'UPS Standard';
+
+      const transition = await applyShippingStatusTransition({
+        orderId: String(orderId).trim(),
+        nextShippingStatus: 'in_transit',
+        trackingNumber: trackingNum,
+        carrier: carrierName,
+        triggerSource: 'maker_confirm_shipped',
+        appOrigin: req.headers.get('origin') || undefined,
+      });
+
+      return NextResponse.json({
+        success: true,
+        orderId: transition.orderId,
+        shippingStatus: transition.shippingStatus,
+        trackingNumber: trackingNum,
+        carrier: carrierName,
+        row: transition.row || null,
+      });
+    }
+
+    // =========================================================================
     // 2. ACTION: get_labels
     // =========================================================================
     if (action === 'get_labels' && shipmentReference) {
@@ -293,11 +372,60 @@ export async function POST(req: NextRequest) {
     }
 
     // =========================================================================
-    // 3. ACTION: track
+    // 3. ACTION: track (Syncs Packlink status & triggers release if delivered)
     // =========================================================================
-    if (action === 'track' && shipmentReference) {
-      const tracking = await packlinkClient.trackShipment(shipmentReference);
-      return NextResponse.json({ success: true, tracking });
+    if (action === 'track' && (shipmentReference || orderId)) {
+      let resolvedRef = cleanText(shipmentReference);
+      if (!resolvedRef && orderId) {
+        const found = await findOrderForEscrow({ orderId: String(orderId).trim() });
+        resolvedRef = cleanText(found?.row?.packlink_reference);
+      }
+      if (!resolvedRef) {
+        return NextResponse.json(
+          { success: false, error: 'Riferimento Packlink non presente per questo ordine.' },
+          { status: 404 }
+        );
+      }
+
+      const [tracking, remoteShipment] = await Promise.all([
+        packlinkClient.trackShipment(resolvedRef).catch(() => null),
+        packlinkClient.getShipment(resolvedRef).catch(() => null),
+      ]);
+
+      const remoteState = normalizePacklinkEventToShippingStatus(
+        remoteShipment?.state || remoteShipment?.status || ''
+      );
+      let transition: Awaited<ReturnType<typeof applyShippingStatusTransition>> | null = null;
+      if (remoteState) {
+        const remoteTracking =
+          (Array.isArray(remoteShipment?.tracking_codes) && remoteShipment.tracking_codes[0]) ||
+          remoteShipment?.carrier_tracking_code ||
+          remoteShipment?.tracking_number ||
+          null;
+        transition = await applyShippingStatusTransition({
+          orderId: orderId ? String(orderId).trim() : null,
+          packlinkReference: resolvedRef,
+          nextShippingStatus: remoteState,
+          trackingNumber: remoteTracking ? String(remoteTracking) : null,
+          trackingUrl: remoteShipment?.tracking_url ? String(remoteShipment.tracking_url) : null,
+          carrier:
+            remoteShipment?.carrier ||
+            remoteShipment?.carrier_name ||
+            remoteShipment?.service_name ||
+            null,
+          triggerSource: 'packlink_track_sync',
+          appOrigin: req.headers.get('origin') || undefined,
+        });
+      }
+
+      return NextResponse.json({
+        success: true,
+        tracking,
+        shipment: remoteShipment,
+        shippingStatus: transition?.shippingStatus || remoteState || null,
+        blockedByDispute: Boolean(transition?.blockedByDispute),
+        releaseResult: transition?.releaseResult || null,
+      });
     }
 
     // =========================================================================

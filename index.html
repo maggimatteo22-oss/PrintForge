@@ -7844,6 +7844,9 @@
           </div>
         </div>
 
+        <!-- Banner Stato Custodia Escrow / In Transito / Svincolo / Contestazione -->
+        <div id="escrowCustodyLiveBanner" class="hidden p-3 sm:p-4 rounded-xl sm:rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left transition-all"></div>
+
         <!-- Linear 4-Stage Stepper: Pulito, Lineare e Conforme -->
         <div class="p-2.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl bg-[#0D0E13] border border-white/15 shadow-xl space-y-2 sm:space-y-3">
           <div class="flex items-center justify-between border-b border-white/[0.08] pb-1.5 sm:pb-2">
@@ -10594,6 +10597,17 @@
         shippingEur: extra.shippingEur !== undefined ? extra.shippingEur : ((rfp && (rfp.shippingEur ?? rfp.shippingPrice)) !== undefined ? (rfp.shippingEur ?? rfp.shippingPrice) : undefined),
         stripeFeeEur: extra.stripeFeeEur !== undefined ? extra.stripeFeeEur : ((rfp && rfp.stripeFeeEur) || undefined),
         totalPaidEur: extra.totalPaidEur !== undefined ? extra.totalPaidEur : ((rfp && rfp.totalPaidEur) || undefined),
+        escrowRoomId: extra.escrowRoomId !== undefined ? extra.escrowRoomId : ((rfp && rfp.escrowRoomId) || reqIdVal || undefined),
+        transferGroup: extra.transferGroup !== undefined ? extra.transferGroup : ((rfp && rfp.transferGroup) || (reqIdVal ? ('ESCROW_ORDER_' + reqIdVal) : undefined)),
+        makerPayoutAmount: extra.makerPayoutAmount !== undefined ? extra.makerPayoutAmount : ((rfp && rfp.makerPayoutAmount) || undefined),
+        shippingStatus: extra.shippingStatus !== undefined ? extra.shippingStatus : ((rfp && rfp.shippingStatus) || undefined),
+        stripeTransferId: extra.stripeTransferId !== undefined ? extra.stripeTransferId : ((rfp && rfp.stripeTransferId) || undefined),
+        releasedAt: extra.releasedAt !== undefined ? extra.releasedAt : ((rfp && rfp.releasedAt) || undefined),
+        escrowReleased: extra.escrowReleased !== undefined ? extra.escrowReleased : Boolean(rfp && rfp.escrowReleased === true),
+        escrowReleasedAt: extra.escrowReleasedAt !== undefined ? extra.escrowReleasedAt : ((rfp && (rfp.releasedAt || rfp.escrowReleasedAt)) || undefined),
+        isDisputed: extra.isDisputed !== undefined ? extra.isDisputed : Boolean(rfp && rfp.isDisputed === true),
+        disputeReason: extra.disputeReason !== undefined ? extra.disputeReason : ((rfp && rfp.disputeReason) || undefined),
+        disputedAt: extra.disputedAt !== undefined ? extra.disputedAt : ((rfp && rfp.disputedAt) || undefined),
         isCompleted: extra.isCompleted !== undefined ? extra.isCompleted : Boolean(rfp && rfp.isCompleted === true),
         isDelivered: extra.isDelivered !== undefined ? extra.isDelivered : Boolean(rfp && rfp.isDelivered === true),
         isClosed: extra.isClosed !== undefined ? extra.isClosed : Boolean(rfp && rfp.isClosed === true),
@@ -11397,14 +11411,40 @@
         removePaidEscrowId(orderIdVal);
       }
 
-      const isCompletedReq = Boolean(
+      const rawShippingStLower = String(dbR.shipping_status || meta.shippingStatus || '').toLowerCase().trim();
+      const isDisputedPre = Boolean(
+        stLowerDb === 'disputed' ||
+        rawShippingStLower === 'disputed' ||
+        meta.isDisputed === true ||
+        meta.shippingStatus === 'disputed' ||
+        meta.paymentStatus === 'disputed' ||
+        stUpperDb.includes('CONTESTAZION') ||
+        stUpperDb.includes('DISPUT') ||
+        stUpperDb.includes('ARBITRAT') ||
+        dbR.disputed_at
+      );
+
+      const resolvedTransferId =
+        (dbR.stripe_transfer_id && String(dbR.stripe_transfer_id).trim()) ||
+        (meta.stripeTransferId && String(meta.stripeTransferId).trim()) ||
+        null;
+      const resolvedReleasedAt = dbR.released_at || meta.releasedAt || meta.escrowReleasedAt || null;
+      const isEscrowReleased = !isDisputedPre && Boolean(
+        resolvedTransferId ||
+        resolvedReleasedAt ||
+        dbR.payment_status === 'released_to_maker' ||
+        meta.paymentStatus === 'released_to_maker' ||
+        meta.escrowReleased === true ||
+        stUpperDb.includes('SVINCOLAT')
+      );
+
+      const isCompletedReq = !isDisputedPre && Boolean(
+        isEscrowReleased ||
         dbR.status === 'COMPLETATO' ||
         stLowerDb === 'completed' ||
-        (typeof dbR.status === 'string' && (stUpperDb.includes('COMPLETAT') || stUpperDb.includes('CONSEGNAT') || stUpperDb.includes('SVINCOLAT'))) ||
+        (typeof dbR.status === 'string' && (stUpperDb.includes('COMPLETAT') || stUpperDb.includes('SVINCOLAT'))) ||
         meta.isCompleted === true ||
         meta.is_completed === true ||
-        meta.isDelivered === true ||
-        meta.is_delivered === true ||
         meta.isClosed === true ||
         meta.is_closed === true
       );
@@ -11412,9 +11452,12 @@
       const isEscrowPaidDb = !isRefunded && Boolean(
         dbR.escrow_paid === true ||
         dbR.payment_status === 'paid_in_escrow' ||
+        dbR.payment_status === 'released_to_maker' ||
+        dbR.payment_status === 'disputed' ||
         stLowerDb === 'escrow_paid' ||
         meta.escrowPaid === true ||
         meta.paymentStatus === 'paid_in_escrow' ||
+        meta.paymentStatus === 'released_to_maker' ||
         stUpperDb.includes('PAGATA IN ESCROW') ||
         (dbR.stripe_payment_intent_id && String(dbR.stripe_payment_intent_id).startsWith('pi_'))
       );
@@ -11431,6 +11474,7 @@
           stLowerDb === 'accepted' ||
           stLowerDb === 'in_progress' ||
           stLowerDb === 'escrow_paid' ||
+          stLowerDb === 'disputed' ||
           stUpperDb.includes('ACCETTAT') ||
           stUpperDb.includes('PRESA IN CARICO') ||
           stUpperDb.includes('LAVORAZION') ||
@@ -11453,10 +11497,48 @@
       const cleanNotes = meta.userNotes !== undefined ? meta.userNotes : dbR.notes;
       const isQcApproved = Boolean(meta.clientApprovedQc === true || meta.qcStatus === 'approvato_dal_cliente');
       const resolvedQcStatus = isQcApproved ? 'approvato_dal_cliente' : (meta.qcStatus || 'in_attesa_collaudo');
-      const isShippedReq = Boolean(meta.isShipped === true || meta.is_shipped === true || stUpperDb.includes('SPEDIT') || isCompletedReq);
+      const isDisputedReq = isDisputedPre;
+      let resolvedShippingStatus = 'pending';
+      if (isDisputedReq) {
+        resolvedShippingStatus = 'disputed';
+      } else if (
+        rawShippingStLower === 'delivered' ||
+        meta.isDelivered === true ||
+        isCompletedReq ||
+        stUpperDb.includes('CONSEGNAT')
+      ) {
+        resolvedShippingStatus = 'delivered';
+      } else if (rawShippingStLower === 'out_for_delivery' || stUpperDb.includes('IN CONSEGNA')) {
+        resolvedShippingStatus = 'out_for_delivery';
+      } else if (
+        rawShippingStLower === 'in_transit' ||
+        meta.isShipped === true ||
+        meta.is_shipped === true ||
+        stUpperDb.includes('SPEDIT') ||
+        stUpperDb.includes('TRANSIT')
+      ) {
+        resolvedShippingStatus = 'in_transit';
+      }
+      const isShippedReq = Boolean(
+        resolvedShippingStatus === 'in_transit' ||
+        resolvedShippingStatus === 'out_for_delivery' ||
+        resolvedShippingStatus === 'delivered' ||
+        meta.isShipped === true ||
+        meta.is_shipped === true ||
+        stUpperDb.includes('SPEDIT') ||
+        isCompletedReq
+      );
+      const isDeliveredReq = Boolean(
+        !isDisputedReq && (resolvedShippingStatus === 'delivered' || isCompletedReq)
+      );
       const resolvedTracking = meta.trackingNumber || meta.tracking_number || dbR.tracking_number || 'PF-UPS-892104';
       const resolvedCarrier = meta.shippingCarrier || meta.carrier || dbR.shipping_carrier || 'UPS Standard';
-      const isDisputedReq = Boolean(meta.isDisputed === true || stUpperDb.includes('CONTESTAZION') || stUpperDb.includes('DISPUTA') || stUpperDb.includes('ARBITRAT'));
+      const resolvedMakerPayoutAmount =
+        typeof dbR.maker_payout_amount === 'number' && dbR.maker_payout_amount > 0
+          ? dbR.maker_payout_amount
+          : (typeof meta.makerPayoutAmount === 'number' && meta.makerPayoutAmount > 0 ? meta.makerPayoutAmount : undefined);
+      const resolvedTransferGroup = dbR.transfer_group || meta.transferGroup || ('ESCROW_ORDER_' + dbR.id);
+      const resolvedEscrowRoomId = dbR.escrow_room_id || meta.escrowRoomId || dbR.id;
 
       let finalMessages = parsedMessages.map(m => m ? { ...m, requestId: m.requestId || dbR.id } : m).filter(Boolean);
       if (prevMemReq && Array.isArray(prevMemReq.messages) && prevMemReq.messages.length > 0) {
@@ -11494,9 +11576,18 @@
         isShipped: isShippedReq,
         shippedAt: meta.shippedAt || null,
         trackingNumber: resolvedTracking,
+        trackingUrl: dbR.tracking_url || meta.trackingUrl || null,
         shippingCarrier: resolvedCarrier,
+        shippingStatus: resolvedShippingStatus,
+        makerPayoutAmount: resolvedMakerPayoutAmount,
+        stripeTransferId: resolvedTransferId,
+        releasedAt: resolvedReleasedAt,
+        escrowReleased: isEscrowReleased,
+        escrowRoomId: resolvedEscrowRoomId,
+        transferGroup: resolvedTransferGroup,
         isDisputed: isDisputedReq,
-        disputeReason: meta.disputeReason || null,
+        disputeReason: dbR.dispute_reason || meta.disputeReason || null,
+        disputedAt: dbR.disputed_at || meta.disputedAt || null,
         deletedByClient: Boolean(meta.deletedByClient === true),
         hiddenForClient: Boolean(meta.hiddenForClient === true),
         isDeleted: Boolean(meta.isDeleted === true || dbR.status === 'CANCELLATA_DEFINITIVAMENTE' || dbR.status === 'DELETED'),
@@ -11556,7 +11647,7 @@
         showcase_work_id: resolvedShowcaseWorkId,
         isAccepted: isAcc,
         isCompleted: isCompletedReq,
-        isDelivered: isCompletedReq,
+        isDelivered: isDeliveredReq,
         isClosed: isCompletedReq,
         isRejected: Boolean(dbR.status && dbR.status.includes('RIFIUTATA')),
         messages: finalMessages,
@@ -11717,8 +11808,18 @@
         isShipped: orderIsShipped,
         isDelivered: Boolean(req.isDelivered || req.isCompleted),
         isCompleted: Boolean(req.isCompleted),
+        shippingStatus: req.shippingStatus || (req.isDisputed ? 'disputed' : req.isDelivered ? 'delivered' : orderIsShipped ? 'in_transit' : 'pending'),
+        makerPayoutAmount: req.makerPayoutAmount,
+        stripeTransferId: req.stripeTransferId || null,
+        releasedAt: req.releasedAt || null,
+        escrowReleased: Boolean(req.escrowReleased || req.stripeTransferId),
+        escrowRoomId: req.escrowRoomId || req.id,
+        transferGroup: req.transferGroup || ('ESCROW_ORDER_' + req.id),
+        isDisputed: Boolean(req.isDisputed),
+        disputeReason: req.disputeReason || null,
+        disputedAt: req.disputedAt || null,
         escrowPaid: isPaid,
-        paymentStatus: isPaid ? 'paid_in_escrow' : (req.paymentStatus || 'awaiting_checkout'),
+        paymentStatus: isEscrowReleased ? 'released_to_maker' : (req.isDisputed ? 'disputed' : (isPaid ? 'paid_in_escrow' : (req.paymentStatus || 'awaiting_checkout'))),
         clientApprovedQc: orderIsApproved,
         qcStatus: orderIsApproved ? 'approvato_dal_cliente' : (req.qcStatus || 'in_attesa_collaudo'),
         hasQcPhotos: orderQcPhotos.length >= 3 || Boolean(req.hasQcPhotos),
@@ -12638,12 +12739,17 @@
           if (!rfp || (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(rfp))) return;
 
           rfp.isShipped = true;
-          rfp.trackingNumber = payload.trackingNumber;
+          rfp.shippingStatus = payload.shippingStatus || 'in_transit';
+          rfp.trackingNumber = payload.trackingNumber || rfp.trackingNumber;
           rfp.status = 'Spedito (In transito al corriere)';
           if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === payload.rfpId) {
             AppState.isShipped = true;
+            AppState.isDelivered = false;
+            AppState.stage4Completed = false;
             AppState.activeEscrowOrder.isShipped = true;
-            AppState.activeEscrowOrder.trackingNumber = payload.trackingNumber;
+            AppState.activeEscrowOrder.isDelivered = false;
+            AppState.activeEscrowOrder.shippingStatus = payload.shippingStatus || 'in_transit';
+            AppState.activeEscrowOrder.trackingNumber = payload.trackingNumber || AppState.activeEscrowOrder.trackingNumber;
             AppState.activeEscrowOrder.carrier = payload.carrier || 'UPS Standard';
             AppState.activeEscrowOrder.timestamp = 'In Transito con il Corriere';
           }
@@ -12729,13 +12835,23 @@
           }
         });
 
-        // 4e. Ascolto COMPLETAMENTO 4° PASSAGGIO (Svincolo Escrow, Recensione Cliente e Modal Creator)
+        // 4e. Ascolto COMPLETAMENTO 4° PASSAGGIO (Svincolo Escrow reale su delivered, Recensione Cliente e Modal Creator)
         supabaseRealtimeChannel.on('broadcast', { event: 'order_completed_stage4' }, ({ payload }) => {
           console.log('🏁 [Realtime Order Completed Stage 4]:', payload);
           if (!payload || !payload.rfpId) return;
 
           const rfp = (AppState.broadcastRequests || []).find(r => r && r.id === payload.rfpId);
           if (!rfp || (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(rfp))) return;
+          if (rfp.isDisputed || rfp.shippingStatus === 'disputed') return;
+
+          rfp.shippingStatus = 'delivered';
+          rfp.isDelivered = true;
+          rfp.isCompleted = true;
+          rfp.escrowReleased = true;
+          if (payload.stripeTransferId) rfp.stripeTransferId = payload.stripeTransferId;
+          if (payload.releasedAt) rfp.releasedAt = payload.releasedAt;
+          if (typeof payload.makerPayoutAmount === 'number') rfp.makerPayoutAmount = payload.makerPayoutAmount;
+          rfp.status = 'completed';
 
           if (typeof resetAndLockAllDealChatsAfterStage4 === 'function') {
             resetAndLockAllDealChatsAfterStage4(payload.rfpId);
@@ -12751,6 +12867,12 @@
             AppState.isDelivered = true;
             AppState.stage4Completed = true;
             AppState.activeEscrowOrder.isDelivered = true;
+            AppState.activeEscrowOrder.isCompleted = true;
+            AppState.activeEscrowOrder.shippingStatus = 'delivered';
+            AppState.activeEscrowOrder.escrowReleased = true;
+            if (payload.stripeTransferId) AppState.activeEscrowOrder.stripeTransferId = payload.stripeTransferId;
+            if (payload.releasedAt) AppState.activeEscrowOrder.releasedAt = payload.releasedAt;
+            if (typeof payload.makerPayoutAmount === 'number') AppState.activeEscrowOrder.makerPayoutAmount = payload.makerPayoutAmount;
 
             const budgetEl = document.getElementById('escrowOrderBudget');
             if (budgetEl) budgetEl.innerText = '€ 0,00';
@@ -27665,13 +27787,21 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
 
       try {
+        const authCtx = (typeof getSupabaseAuthContext === 'function')
+          ? await getSupabaseAuthContext({ ensureFresh: true })
+          : {};
+        const reqHeaders = { 'Content-Type': 'application/json' };
+        if (authCtx && authCtx.isAuthenticated && authCtx.accessToken) {
+          reqHeaders['Authorization'] = 'Bearer ' + authCtx.accessToken;
+        }
         const response = await fetch('/api/shipping/packlink', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: reqHeaders,
           body: JSON.stringify({
             action: 'get_or_create_label',
             orderId: orderId,
-            senderAddress: cAddr
+            senderAddress: cAddr,
+            accessToken: (authCtx && authCtx.accessToken) || undefined
           })
         });
 
@@ -27763,7 +27893,7 @@ const warnBox = document.getElementById('budgetWarningBox');
     }
     window.trackShipmentClient = trackShipmentClient;
 
-    /* Mini Riquadro ad Alta Enfasi Risoluzione Escrow e Svincolo Fondi (Fase 4 Completata) */
+    /* Mini Riquadro ad Alta Enfasi Risoluzione Escrow e Svincolo Fondi (Solo se Disputa o Consegna + Transfer completato) */
     function renderEscrowResolutionBanner() {
       const banner = document.getElementById('escrowResolutionBanner');
       if (!banner) return;
@@ -27771,35 +27901,93 @@ const warnBox = document.getElementById('budgetWarningBox');
       const isEs = currentLang === 'es';
 
       const orderId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id) || '';
-      const req = (AppState.broadcastRequests || []).find(r => r && r.id === orderId) || AppState.activeEscrowOrder || {};
+      const rfp = (AppState.broadcastRequests || []).find(r => r && r.id === orderId);
+      const ord = AppState.activeEscrowOrder || rfp || {};
+      const req = { ...(ord || {}), ...(rfp || {}) };
+
+      const isDisputed = Boolean(
+        req.isDisputed === true ||
+        req.shippingStatus === 'disputed' ||
+        String(req.status || '').toLowerCase() === 'disputed' ||
+        String(req.status || '').toUpperCase().includes('CONTESTAZION')
+      );
+      const shippingStatus = isDisputed
+        ? 'disputed'
+        : (req.shippingStatus || (req.isDelivered || req.isCompleted ? 'delivered' : req.isShipped ? 'in_transit' : 'pending'));
+      const transferId = req.stripeTransferId || null;
+      const isTransferCompleted = !isDisputed && shippingStatus === 'delivered' && Boolean(
+        transferId ||
+        req.escrowReleased === true ||
+        req.releasedAt ||
+        String(req.status || '').toLowerCase() === 'completed' ||
+        String(req.status || '').toUpperCase().includes('SVINCOLAT')
+      );
+
+      if (isDisputed) {
+        const reason = req.disputeReason || (isEn ? 'Order under dispute inspection' : 'Segnalazione non conformità aperta');
+        banner.className = 'w-full p-4 rounded-2xl bg-rose-500/10 border border-rose-500/35 text-left space-y-2 font-mono text-xs';
+        banner.innerHTML = `
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-400 shrink-0"></i>
+              <span class="font-cyber font-bold text-xs uppercase text-rose-300 tracking-wider">
+                ${isEn ? 'Escrow Dispute Open · Release Locked' : isEs ? 'Disputa Escrow Abierta · Liberación Bloqueada' : 'Contestazione Escrow Aperta · Sblocco Bloccato'}
+              </span>
+            </div>
+            <span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-200 font-bold border border-rose-400/30">
+              STATUS: DISPUTED
+            </span>
+          </div>
+          <p class="text-xs text-zinc-200 font-sans leading-relaxed">
+            <strong class="text-white">${isEn ? 'Reason:' : isEs ? 'Motivo:' : 'Motivo:'}</strong> ${escapeHtml(reason)}.<br>
+            ${isEn
+              ? 'Automatic Stripe Connect transfer on delivery is strictly locked until this dispute is resolved.'
+              : isEs
+              ? 'La transferencia automática en Stripe Connect queda bloqueada hasta resolver la disputa.'
+              : 'Lo sblocco automatico dei fondi su Stripe Connect alla consegna è bloccato dal server finché la contestazione resta aperta.'}
+          </p>
+        `;
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+        return;
+      }
+
+      if (!isTransferCompleted) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        return;
+      }
+
       const makerName = req.maker || req.acceptedBy || req.maker_name || (AppState.user && AppState.user.role === 'creator' ? AppState.user.name : 'Maker Certificato');
       const makerUid = req.makerUserId || req.assigned_creator_id || (AppState.user && AppState.user.role === 'creator' ? (AppState.user.userId || AppState.user.id) : 'maker_milano_hub');
       const isClient = AppState.user && AppState.user.role === 'client';
+      const payoutLabel = typeof req.makerPayoutAmount === 'number' && req.makerPayoutAmount > 0
+        ? ` · ${formatEuroClean(req.makerPayoutAmount)}`
+        : '';
 
       const titleText = isEn 
-        ? 'Affare concluso · Fondi svincolati' 
+        ? 'Delivery Certified · Funds Released to Maker' 
         : isEs 
-        ? 'Acuerdo completado · Fondos liberados' 
-        : 'Affare concluso · Fondi Escrow svincolati';
+        ? 'Entrega Certificada · Fondos Liberados al Maker' 
+        : 'Consegna Certificata · Fondi Sbloccati al Maker';
 
       const badgeText = isEn 
-        ? 'STAGE 4 COMPLETE ✓' 
+        ? 'DELIVERED & RELEASED ✓' 
         : isEs 
-        ? 'FASE 4 COMPLETATA ✓' 
-        : 'FASE 4 COMPLETATA ✓';
+        ? 'ENTREGADO Y LIBERADO ✓' 
+        : 'DELIVERED · SVINCOLATO ✓';
 
       const bodyHtml = isEn 
-        ? 'The courier certified delivery with barcode scan. Escrow fiduciary funds were automatically released to Maker\'s account via instant Stripe Connect transfer. Locked funds: <strong class="text-white font-mono font-bold">€ 0,00</strong>. All 4 pipeline stages were completed successfully!' 
+        ? `Shipping status reached <strong class="text-emerald-300 font-mono">delivered</strong> and Stripe Connect transfer${transferId ? ` (<code class="text-emerald-300 font-mono">${escapeHtml(transferId)}</code>)` : ''} released the net payout${payoutLabel} to the verified Maker. Locked funds: <strong class="text-white font-mono font-bold">€ 0,00</strong>.`
         : isEs 
-        ? 'El transportista certificó la entrega con escaneo de código de barras. Los fondos en custodia fiduciaria Escrow fueron liberados automáticamente al Maker vía Stripe Connect. Fondos retenidos: <strong class="text-white font-mono font-bold">€ 0,00</strong>. ¡Las 4 fases del proceso se completaron con éxito!' 
-        : 'Il corriere ha registrato la consegna al destinatario con scansione barcode. I fondi in custodia fiduciaria Escrow sono stati svincolati automaticamente sul conto del Maker tramite bonifico istantaneo Stripe Connect. Fondi bloccati: <strong class="text-white font-mono font-bold">€ 0,00</strong>. Tutte le 4 fasi della pipeline sono state completate con successo!';
+        ? `El envío alcanzó el estado <strong class="text-emerald-300 font-mono">delivered</strong> y Stripe Connect transfirió${transferId ? ` (<code class="text-emerald-300 font-mono">${escapeHtml(transferId)}</code>)` : ''} el pago neto${payoutLabel} al Maker. Fondos retenidos: <strong class="text-white font-mono font-bold">€ 0,00</strong>.`
+        : `La spedizione ha raggiunto lo stato <strong class="text-emerald-300 font-mono">delivered</strong> e il trasferimento Stripe Connect${transferId ? ` (<code class="text-emerald-300 font-mono">${escapeHtml(transferId)}</code>)` : ''} ha sbloccato il netto${payoutLabel} sul conto verificato del Maker. Fondi residui bloccati: <strong class="text-white font-mono font-bold">€ 0,00</strong>.`;
 
       banner.classList.remove('hidden');
-      banner.className = 'w-full max-w-xl mx-auto p-5 sm:p-7 rounded-3xl bg-[#0E0E12] border border-white/15 shadow-2xl space-y-4 text-left relative overflow-hidden backdrop-blur-md transition-all my-4';
+      banner.className = 'w-full max-w-xl mx-auto p-5 sm:p-7 rounded-3xl bg-[#0E0E12] border border-emerald-500/35 shadow-2xl space-y-4 text-left relative overflow-hidden backdrop-blur-md transition-all my-4';
       banner.innerHTML = `
         <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"></div>
 
-        <div class="flex items-center justify-between border-b border-white/[0.08] pb-3 relative z-10">
+        <div class="flex items-center justify-between border-b border-white/[0.08] pb-3 relative z-10 flex-wrap gap-2">
           <div class="flex items-center gap-2">
             <h3 class="font-cyber font-bold text-xs sm:text-sm text-white uppercase tracking-wider">
               ${titleText}
@@ -27810,19 +27998,16 @@ const warnBox = document.getElementById('budgetWarningBox');
           </span>
         </div>
 
-        <!-- Riquadro Stile Recensioni con Valutazione & Svincolo Fondi -->
-        <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between relative z-10">
+        <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between relative z-10 flex-wrap gap-2">
           <div class="flex items-center gap-3">
             <div class="text-2xl sm:text-3xl font-bold font-mono text-emerald-400">€ 0,00</div>
             <div>
-              <div class="text-base sm:text-lg flex items-center gap-0.5 text-amber-400 font-bold">
-                <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
-              </div>
-              <span class="text-[9.5px] font-mono text-zinc-400 block">${isEn ? 'QC 3/3 Photos & Tracked Delivery 100% Certified' : isEs ? 'Control 3/3 Fotos & Entrega 100% Certificada' : 'Collaudo 3/3 Foto & Consegna 100% Verificata'}</span>
+              <span class="text-xs font-mono text-white font-bold block">${isEn ? 'Escrow Released via Stripe Connect' : isEs ? 'Escrow Liberado vía Stripe Connect' : 'Escrow Sbloccato via Stripe Connect'}</span>
+              <span class="text-[10px] font-mono text-zinc-400 block">${transferId ? `Transfer ID: ${escapeHtml(transferId)}` : (isEn ? 'Transfer verified' : 'Trasferimento completato')}${payoutLabel}</span>
             </div>
           </div>
           <div class="text-right">
-            <span class="text-xs font-mono font-bold text-white block">${isEn ? 'Funds Released' : isEs ? 'Fondos Liberados' : 'Fondi Svincolati'}</span>
+            <span class="text-xs font-mono font-bold text-white block">${isEn ? 'Funds Released' : isEs ? 'Fondos Liberados' : 'Fondi Sbloccati al Maker'}</span>
             <span class="text-[10px] font-mono text-emerald-400 font-semibold">${isEn ? 'Stripe Transfer Sent ✓' : isEs ? 'Transferencia Stripe Enviada ✓' : 'Bonifico Stripe Eseguito ✓'}</span>
           </div>
         </div>
@@ -27831,7 +28016,6 @@ const warnBox = document.getElementById('budgetWarningBox');
           ${bodyHtml}
         </p>
 
-        <!-- Azioni: Recensioni e Chiusura Escrow Room -->
         <div class="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5 relative z-10">
           <div class="flex items-center gap-2">
             <button type="button" onclick="openCreatorReviewsModal('${escapeHtml(makerUid)}', '${escapeHtml(makerName)}')" class="btn-kowalski-primary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 shadow-md">
@@ -27924,18 +28108,38 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       const isStage2Done = (AppState.cadQcFiles && AppState.cadQcFiles.length >= 3) || AppState.stage2Completed;
 
-      // Sincronizza visibilità pulsante Non Conforme (Richiedi ristampa) (visibile al cliente solo dopo il collaudo 3 foto)
+      const activePipelineReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r && r.id === AppState.activeDealRfpId)) || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r && r.isAccepted));
+      const activeOrd = { ...(activePipelineReq || {}), ...(AppState.activeEscrowOrder || {}) };
+      const isDisputedOrd = Boolean(
+        activeOrd.isDisputed === true ||
+        activeOrd.shippingStatus === 'disputed' ||
+        String(activeOrd.status || '').toLowerCase() === 'disputed' ||
+        String(activeOrd.status || '').toUpperCase().includes('CONTESTAZION')
+      );
+      const shippingStOrd = isDisputedOrd
+        ? 'disputed'
+        : (activeOrd.shippingStatus || (activeOrd.isDelivered ? 'delivered' : (AppState.isShipped || activeOrd.isShipped) ? 'in_transit' : 'pending'));
+      const isStep1Paid = Boolean(
+        activeOrd.escrowPaid === true ||
+        activeOrd.paymentStatus === 'paid_in_escrow' ||
+        activeOrd.paymentStatus === 'released_to_maker' ||
+        (activeOrd.id && typeof getPaidEscrowIds === 'function' && getPaidEscrowIds().has(activeOrd.id))
+      );
+      const isReleasedOrd = !isDisputedOrd && shippingStOrd === 'delivered' && Boolean(
+        activeOrd.stripeTransferId ||
+        activeOrd.escrowReleased === true ||
+        activeOrd.releasedAt ||
+        String(activeOrd.status || '').toLowerCase() === 'completed' ||
+        String(activeOrd.status || '').toUpperCase().includes('SVINCOLAT')
+      );
+
+      // Pulsante Contestazione visibile al Cliente durante tutta la custodia Escrow (attesa, QC, in_transit, delivered pre-rilascio)
       const clientShippingCardSync = document.getElementById('clientShippingInfoCard');
       if (clientShippingCardSync) {
         const isUserLoggedIn = !!(AppState.user && AppState.user.isLoggedIn);
         const isCreatorRole = isUserLoggedIn && AppState.user.role === 'creator';
-        const hasQcCollaudoDone = Boolean(
-          isStage2Done ||
-          (AppState.cadQcFiles && AppState.cadQcFiles.length >= 3) ||
-          AppState.stage2Completed ||
-          (AppState.activeEscrowOrder && (AppState.activeEscrowOrder.qcPhotosDelivered || AppState.activeEscrowOrder.hasQcPhotos || AppState.activeEscrowOrder.isShipped || AppState.activeEscrowOrder.isDelivered || AppState.activeEscrowOrder.qcApproved))
-        );
-        if (!isCreatorRole && hasQcCollaudoDone && AppState.activeEscrowOrder) {
+        const canDisputeClient = Boolean(!isCreatorRole && AppState.activeEscrowOrder && isStep1Paid && !isReleasedOrd && !isDisputedOrd);
+        if (canDisputeClient) {
           clientShippingCardSync.classList.remove('hidden');
           clientShippingCardSync.style.removeProperty('display');
           clientShippingCardSync.style.display = 'block';
@@ -27944,16 +28148,89 @@ const warnBox = document.getElementById('budgetWarningBox');
           clientShippingCardSync.style.setProperty('display', 'none', 'important');
         }
       }
-      const isStage3Done = AppState.isShipped || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.isShipped);
-      const isStage4Done = AppState.isDelivered || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.isDelivered);
+
+      const isStage3Done = !isDisputedOrd && Boolean(
+        shippingStOrd === 'in_transit' ||
+        shippingStOrd === 'out_for_delivery' ||
+        shippingStOrd === 'delivered' ||
+        AppState.isShipped ||
+        activeOrd.isShipped
+      );
+      const isStage4Done = isReleasedOrd;
+
+      // Render Escrow Custody Live Banner (separazione chiara tra in_transit, disputed e delivered + transfer)
+      const custodyBanner = document.getElementById('escrowCustodyLiveBanner');
+      if (custodyBanner) {
+        const payoutStr = typeof activeOrd.makerPayoutAmount === 'number' && activeOrd.makerPayoutAmount > 0
+          ? formatEuroClean(activeOrd.makerPayoutAmount)
+          : null;
+        if (isDisputedOrd) {
+          custodyBanner.className = 'p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-rose-500/10 border border-rose-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left transition-all';
+          custodyBanner.innerHTML = `
+            <div class="flex items-start gap-2.5 min-w-0">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+              <div class="space-y-0.5 min-w-0">
+                <div class="text-xs font-cyber font-bold text-rose-200 uppercase tracking-wider">${isEn ? 'Dispute Active · Escrow Release Frozen' : 'Contestazione Aperta · Rilascio Fondi Bloccato'}</div>
+                <p class="text-[11px] text-zinc-200 font-sans leading-snug">${isEn ? 'Order status is disputed: automatic transfer upon delivery is blocked server-side until dispute resolution.' : 'Ordine in stato contestazione (disputed): qualsiasi sblocco automatico verso il Maker resta bloccato lato server fino a risoluzione.'}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/35 text-rose-200 font-mono text-[10px] font-bold shrink-0">DISPUTED · LOCKED</span>
+          `;
+        } else if (isStage4Done) {
+          custodyBanner.className = 'p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-emerald-500/10 border border-emerald-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left transition-all';
+          custodyBanner.innerHTML = `
+            <div class="flex items-start gap-2.5 min-w-0">
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+              <div class="space-y-0.5 min-w-0">
+                <div class="text-xs font-cyber font-bold text-emerald-200 uppercase tracking-wider">${isEn ? 'Delivered · Funds Released to Maker' : 'Consegna Certificata · Fondi Sbloccati al Maker'}</div>
+                <p class="text-[11px] text-zinc-200 font-sans leading-snug">${isEn ? 'Shipping status is delivered and Stripe Connect transfer has been completed' : 'Stato spedizione delivered verificato: trasferimento Stripe Connect completato'}${payoutStr ? ` (${payoutStr})` : ''}${activeOrd.stripeTransferId ? ` · <span class="font-mono text-emerald-300">${escapeHtml(activeOrd.stripeTransferId)}</span>` : ''}.</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-mono text-[10px] font-bold shrink-0">DELIVERED · RELEASED</span>
+          `;
+        } else if (isStep1Paid && shippingStOrd === 'delivered') {
+          custodyBanner.className = 'p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left transition-all';
+          custodyBanner.innerHTML = `
+            <div class="flex items-start gap-2.5 min-w-0">
+              <i data-lucide="clock" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+              <div class="space-y-0.5 min-w-0">
+                <div class="text-xs font-cyber font-bold text-amber-200 uppercase tracking-wider">${isEn ? 'Delivered · Finalizing Stripe Connect Transfer' : 'Consegnato · Finalizzazione Trasferimento Stripe'}</div>
+                <p class="text-[11px] text-zinc-200 font-sans leading-snug">${isEn ? 'Delivery confirmed. Transfer to Maker executes as soon as Maker Stripe Connect payouts_enabled is verified.' : 'Consegna registrata (delivered). Lo sblocco fondi viene completato non appena il conto Stripe Connect del Maker risulta abilitato.'}</p>
+              </div>
+            </div>
+            <button type="button" onclick="scanCourierDelivery()" class="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 font-mono text-[10px] font-bold shrink-0 cursor-pointer">${isEn ? 'VERIFY RELEASE' : 'VERIFICA SBLOCCO'}</button>
+          `;
+        } else if (isStep1Paid && (shippingStOrd === 'in_transit' || shippingStOrd === 'out_for_delivery')) {
+          custodyBanner.className = 'p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left transition-all';
+          custodyBanner.innerHTML = `
+            <div class="flex items-start gap-2.5 min-w-0">
+              <i data-lucide="lock" class="w-4 h-4 text-cyan-300 shrink-0 mt-0.5"></i>
+              <div class="space-y-0.5 min-w-0">
+                <div class="text-xs font-cyber font-bold text-cyan-200 uppercase tracking-wider">${isEn ? 'Parcel In Transit · Funds Held Until Delivery' : 'Spedizione In Transito · Fondi in Custodia fino alla Consegna'}</div>
+                <p class="text-[11px] text-zinc-200 font-sans leading-snug">${isEn ? 'Funds remain securely held on the PrintForge platform account (Separate Charges & Transfers). Release to Maker runs automatically only on delivered.' : 'I fondi restano trattenuti in custodia sull\'account piattaforma PrintForge fino alla consegna certificata del corriere (stato delivered).'}${payoutStr ? ` ${isEn ? 'Maker net payout:' : 'Netto spettante al Maker:'} <strong class="text-white font-mono">${payoutStr}</strong>.` : ''}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-mono text-[10px] font-bold shrink-0">${shippingStOrd.toUpperCase()} · ESCROW HOLD</span>
+          `;
+        } else if (isStep1Paid) {
+          custodyBanner.className = 'p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-emerald-500/[0.07] border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left transition-all';
+          custodyBanner.innerHTML = `
+            <div class="flex items-start gap-2.5 min-w-0">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+              <div class="space-y-0.5 min-w-0">
+                <div class="text-xs font-cyber font-bold text-white uppercase tracking-wider">${isEn ? 'Escrow Funded · Held Until Delivery' : 'Fondi in Custodia Stripe Escrow (Svincolo solo a Consegna)'}</div>
+                <p class="text-[11px] text-zinc-300 font-sans leading-snug">${isEn ? 'Payment collected on PrintForge platform account. Automatic payout to Maker unlocks exclusively when courier marks parcel delivered.' : 'Pagamento incassato su conto piattaforma PrintForge (transfer_group collegato all\'ordine). Il bonifico al Maker avverrà solo a consegna certificata (delivered).'}${payoutStr ? ` ${isEn ? 'Net Maker:' : 'Netto Maker:'} <strong class="text-white font-mono">${payoutStr}</strong>.` : ''}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-mono text-[10px] font-bold shrink-0">ESCROW HOLD</span>
+          `;
+        } else {
+          custodyBanner.classList.add('hidden');
+          custodyBanner.innerHTML = '';
+        }
+      }
 
       // 1. Fase 1: Deposito Escrow (Attesa Checkout Cliente finché non pagato su Stripe Escrow)
-      const activeOrd = AppState.activeEscrowOrder || {};
-      const isStep1Paid = Boolean(
-        activeOrd.escrowPaid === true ||
-        activeOrd.paymentStatus === 'paid_in_escrow' ||
-        (activeOrd.id && typeof getPaidEscrowIds === 'function' && getPaidEscrowIds().has(activeOrd.id))
-      );
       const isCreatorRoleStep1 = Boolean(AppState.user && AppState.user.role === 'creator');
       const step1Card = document.getElementById('step1Card');
       const step1Title = document.getElementById('step1Title');
@@ -28046,11 +28323,24 @@ const warnBox = document.getElementById('budgetWarningBox');
         }
       }
 
-      // 4. Fase 4: Consegna & Svincolo
+      // 4. Fase 4: Consegna & Svincolo (Sbloccato SOLO se shipping_status === 'delivered' && transfer completato && !disputed)
       const step6Card = document.getElementById('step6Card');
       const step6Title = document.getElementById('step6Title');
       const step6Desc = document.getElementById('step6Desc');
-      if (isStage4Done) {
+      if (isDisputedOrd) {
+        if (step6Card) {
+          step6Card.className = 'p-3 rounded-xl bg-rose-500/10 border-2 border-rose-500/60 space-y-1 shadow-md transition cursor-default';
+        }
+        if (step6Title) {
+          step6Title.className = 'flex items-center gap-1.5 text-rose-300 font-bold';
+          step6Title.innerHTML = `<i data-lucide="alert-octagon" class="w-3.5 h-3.5 text-rose-400 shrink-0"></i> <span id="step6TitleText">${isEn ? '4. DISPUTE LOCKED' : isEs ? '4. DISPUTA ACTIVA' : '4. CONTESTAZIONE ATTIVA'}</span>`;
+        }
+        if (step6Desc) {
+          step6Desc.innerText = isEn ? 'Release locked pending resolution' : isEs ? 'Liberación bloqueada hasta resolución' : 'Rilascio bloccato fino a risoluzione';
+          step6Desc.className = 'text-rose-300 text-[9.5px] leading-tight font-bold';
+        }
+        renderEscrowResolutionBanner();
+      } else if (isStage4Done) {
         if (step6Card) {
           step6Card.className = 'p-3 rounded-xl bg-[#161720] border-2 border-emerald-400/80 space-y-1 shadow-md transition cursor-default';
         }
@@ -28059,23 +28349,41 @@ const warnBox = document.getElementById('budgetWarningBox');
           step6Title.innerHTML = `<i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i> <span id="step6TitleText">✓ ${isEn ? '4. DELIVERED & RELEASED' : isEs ? '4. ENTREGADO & LIBERADO' : '4. CONSEGNATO & SVINCOLATO'}</span>`;
         }
         if (step6Desc) {
-          step6Desc.innerText = isEn ? 'Delivered · Escrow funds released' : isEs ? 'Entregado · Fondos liberados' : 'Consegnato · Fondi svincolati al Maker';
+          step6Desc.innerText = isEn ? 'Delivered · Funds unlocked to Maker' : isEs ? 'Entregado · Fondos liberados' : 'Consegnato · Fondi sbloccati al Maker';
           step6Desc.className = 'text-emerald-400 text-[9.5px] leading-tight font-bold';
         }
         renderEscrowResolutionBanner();
+      } else if (shippingStOrd === 'delivered') {
+        if (step6Card) {
+          step6Card.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-400/60 space-y-1 transition cursor-default';
+          step6Card.onclick = null;
+        }
+        if (step6Title) {
+          step6Title.className = 'flex items-center gap-1.5 text-amber-300 font-bold';
+          step6Title.innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i> <span id="step6TitleText">${isEn ? '4. DELIVERED · PENDING TRANSFER' : isEs ? '4. ENTREGADO · TRANSF. PENDIENTE' : '4. CONSEGNATO · ATTESA TRANSFER'}</span>`;
+        }
+        if (step6Desc) {
+          step6Desc.innerText = isEn ? 'Awaiting Stripe Connect payout verification' : isEs ? 'Verificando transferencia Stripe Connect' : 'Verifica sblocco Stripe Connect in corso';
+          step6Desc.className = 'text-amber-300 text-[9.5px] leading-tight font-bold';
+        }
+        const banner = document.getElementById('escrowResolutionBanner');
+        if (banner) {
+          banner.classList.add('hidden');
+          banner.innerHTML = '';
+        }
       } else {
         if (isStage3Done) {
           if (step6Card) {
-            step6Card.className = 'p-3 rounded-xl bg-[#121319] border border-white/10 space-y-1 transition cursor-default';
+            step6Card.className = 'p-3 rounded-xl bg-[#121319] border border-cyan-500/35 space-y-1 transition cursor-default';
             step6Card.onclick = null;
           }
           if (step6Title) {
-            step6Title.className = 'flex items-center gap-1.5 text-zinc-300 font-bold';
-            step6Title.innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i> <span id="step6TitleText">${isEn ? '4. DELIVERY & RELEASE' : isEs ? '4. ENTREGA & LIBERACIÓN' : '4. CONSEGNA & SVINCOLO'}</span>`;
+            step6Title.className = 'flex items-center gap-1.5 text-cyan-200 font-bold';
+            step6Title.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i> <span id="step6TitleText">${isEn ? '4. HELD UNTIL DELIVERY' : isEs ? '4. EN CUSTODIA HASTA ENTREGA' : '4. CUSTODIA FINO A CONSEGNA'}</span>`;
           }
           if (step6Desc) {
-            step6Desc.innerText = isEn ? 'Awaiting courier delivery scan for automatic fund release' : isEs ? 'En espera del transportista para liberación automática' : 'In attesa della scansione del corriere per lo svincolo automatico';
-            step6Desc.className = 'text-zinc-400 text-[9.5px] leading-tight font-normal';
+            step6Desc.innerText = isEn ? 'Funds held on platform until courier delivers' : isEs ? 'Fondos retenidos hasta entrega del mensajero' : 'Fondi in custodia fino a consegna certificata';
+            step6Desc.className = 'text-cyan-300 text-[9.5px] leading-tight font-semibold';
           }
         } else {
           if (step6Card) {
@@ -28100,7 +28408,6 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       // Sincronizzazione Bottoni Azione Venditore (sellerShippingActionCard)
       // Sincronizzazione Tasto Etichetta PDF per il Creator (Bloccato finché Escrow non è pagato e finché il cliente non conferma)
-      const activePipelineReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r && r.id === AppState.activeDealRfpId)) || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r && r.isAccepted));
       const isEscrowFundedPipeline = Boolean(
         (AppState.activeEscrowOrder && AppState.activeEscrowOrder.escrowPaid === true) ||
         (activePipelineReq && activePipelineReq.escrowPaid === true)
@@ -28126,15 +28433,25 @@ const warnBox = document.getElementById('budgetWarningBox');
       const btnShip = document.getElementById('btnEscrowShipParcel');
 
       if (btnShip) {
-        if (isStage4Done) {
+        if (isDisputedOrd) {
+          btnShip.classList.remove('hidden');
+          btnShip.className = 'w-full py-3 px-4 rounded-xl bg-rose-500/15 text-rose-200 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 border border-rose-400/35 cursor-not-allowed';
+          btnShip.innerHTML = `<i data-lucide="shield-alert" class="w-4 h-4 text-rose-400"></i> <span>${isEn ? 'DISPUTED · RELEASE LOCKED' : 'CONTESTAZIONE APERTA · BLOCCATO'}</span>`;
+          btnShip.onclick = null;
+        } else if (isStage4Done) {
           btnShip.classList.remove('hidden');
           btnShip.className = 'w-full py-3 px-4 rounded-xl bg-emerald-500/15 text-emerald-300 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 border border-emerald-400/30 cursor-default';
           btnShip.innerHTML = `<i data-lucide="check-check" class="w-4 h-4 text-emerald-400"></i> <span>${isEn ? '✓ PARCEL Delivered · Funds released' : isEs ? '✓ PAQUETE Entregado · Fondos liberados' : '✓ PACCO Consegnato · Fondi svincolati'}</span>`;
           btnShip.onclick = null;
+        } else if (shippingStOrd === 'delivered') {
+          btnShip.classList.remove('hidden');
+          btnShip.className = 'w-full py-3 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-cyber font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-amber-400/40 shadow-sm cursor-pointer';
+          btnShip.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-amber-300 shrink-0"></i> <span>${isEn ? 'DELIVERED · VERIFY STRIPE RELEASE' : 'CONSEGNATO · VERIFICA SBLOCCO'}</span>`;
+          btnShip.onclick = scanCourierDelivery;
         } else if (isStage3Done) {
           btnShip.classList.remove('hidden');
-          btnShip.className = 'w-full py-3 px-4 rounded-xl bg-white/[0.04] text-zinc-200 font-cyber font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-white/15 shadow-sm cursor-default select-none';
-          btnShip.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> <i data-lucide="clock" class="w-4 h-4 text-amber-400 shrink-0"></i> <span id="labelScanCourierDelivery">${isEn ? 'AWAITING COURIER' : isEs ? 'EN ESPERA DEL TRANSPORTISTA' : 'ATTESA DEL CORRIERE'}</span>`;
+          btnShip.className = 'w-full py-3 px-4 rounded-xl bg-cyan-500/10 text-cyan-200 font-cyber font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-cyan-400/30 shadow-sm cursor-default select-none';
+          btnShip.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> <i data-lucide="truck" class="w-4 h-4 text-cyan-300 shrink-0"></i> <span id="labelScanCourierDelivery">${isEn ? 'IN TRANSIT · HELD UNTIL DELIVERY' : isEs ? 'EN TRÁNSITO · EN CUSTODIA' : 'IN TRANSITO · CUSTODIA ATTIVA'}</span>`;
           btnShip.onclick = null;
         } else {
           btnShip.classList.remove('hidden');
@@ -28150,8 +28467,8 @@ const warnBox = document.getElementById('budgetWarningBox');
     }
     window.syncPipelineUI = syncPipelineUI;
 
-    /* Spedizione del pacco e avanzamento automatico alla Fase 3 (Spedito) */
-    function shipParcelAndCloseActivity() {
+    /* Spedizione del pacco e avanzamento alla Fase 3 (In Transito - fondi restano in custodia fino a delivered) */
+    async function shipParcelAndCloseActivity() {
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
@@ -28175,10 +28492,50 @@ const warnBox = document.getElementById('budgetWarningBox');
         );
         return;
       }
+      if ((activeReq && (activeReq.isDisputed || activeReq.shippingStatus === 'disputed')) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.isDisputed)) {
+        showToast(isEn ? 'Shipment/release paused: active dispute on this order.' : 'Operazione bloccata: contestazione attiva su questo ordine.', 'warning');
+        return;
+      }
+
+      const orderId = (activeReq && activeReq.id) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || '';
       const trackingCode = (activeReq && activeReq.trackingNumber) || `PF-UPS-${Math.floor(100000 + Math.random() * 900000)}`;
+      const carrierName = (activeReq && activeReq.shippingCarrier) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.carrier) || 'UPS Standard';
+
+      try {
+        const authCtx = (typeof getSupabaseAuthContext === 'function')
+          ? await getSupabaseAuthContext({ ensureFresh: true })
+          : {};
+        if (orderId && authCtx && authCtx.isAuthenticated && authCtx.accessToken) {
+          const shipRes = await fetch('/api/shipping/packlink', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + authCtx.accessToken
+            },
+            body: JSON.stringify({
+              action: 'confirm_shipped',
+              orderId,
+              trackingNumber: trackingCode,
+              carrier: carrierName,
+              accessToken: authCtx.accessToken
+            })
+          });
+          if (!shipRes.ok) {
+            const shipErrData = await shipRes.json().catch(() => ({}));
+            if (shipErrData && shipErrData.error) {
+              showToast(shipErrData.error, 'warning');
+              if (shipRes.status === 409) return;
+            }
+          }
+        }
+      } catch (shipErr) {
+        console.warn('Errore confirm_shipped backend:', shipErr);
+      }
 
       if (activeReq) {
         activeReq.isShipped = true;
+        activeReq.isDelivered = false;
+        activeReq.shippingStatus = 'in_transit';
         activeReq.shippedAt = new Date().toISOString();
         activeReq.status = isEn ? 'Spedito · In transito' : isEs ? 'Enviado · En tránsito' : 'Spedito (In transito al corriere)';
         activeReq.trackingNumber = trackingCode;
@@ -28192,8 +28549,8 @@ const warnBox = document.getElementById('budgetWarningBox');
           createdAt: new Date().toISOString(),
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           text: isEn 
-            ? `📦 Package shipped and handed over to courier (${activeReq.shippingCarrier || 'UPS Standard'}, Tracking: ${trackingCode}). Escrow release active upon courier transit scan.` 
-            : `📦 Pacco sigillato e affidato al corriere (${activeReq.shippingCarrier || 'UPS Standard'}, Tracking: ${trackingCode}). Protocollo svincolo fondi Escrow attivato alla presa in carico.`
+            ? `📦 Package shipped and handed over to courier (${carrierName}, Tracking: ${trackingCode}). Funds remain held in PrintForge Stripe Escrow until courier confirms delivery (delivered).` 
+            : `📦 Pacco sigillato e affidato al corriere (${carrierName}, Tracking: ${trackingCode}). I fondi restano custoditi in Stripe Escrow fino alla consegna certificata del corriere (stato delivered).`
         };
         activeReq.messages.push(shipMsg);
 
@@ -28204,7 +28561,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           updateRequestInSupabase(activeReq.id, {
             status: activeReq.status,
             notes: typeof buildNotesPayload === 'function'
-              ? buildNotesPayload(activeReq, { isShipped: true, shippedAt: activeReq.shippedAt, trackingNumber: trackingCode })
+              ? buildNotesPayload(activeReq, { isShipped: true, isDelivered: false, shippingStatus: 'in_transit', shippedAt: activeReq.shippedAt, trackingNumber: trackingCode })
               : undefined
           });
         }
@@ -28212,33 +28569,37 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       if (AppState.activeEscrowOrder) {
         AppState.activeEscrowOrder.trackingNumber = trackingCode;
-        AppState.activeEscrowOrder.carrier = (activeReq && activeReq.shippingCarrier) || 'UPS Standard';
+        AppState.activeEscrowOrder.carrier = carrierName;
         AppState.activeEscrowOrder.isShipped = true;
-        AppState.activeEscrowOrder.timestamp = isEn ? 'In Transit with Courier' : isEs ? 'En Tránsito con el Transportista' : 'In Transito con il Corriere';
+        AppState.activeEscrowOrder.isDelivered = false;
+        AppState.activeEscrowOrder.shippingStatus = 'in_transit';
+        AppState.activeEscrowOrder.timestamp = isEn ? 'In Transit · Escrow Held' : isEs ? 'En Tránsito · Escrow Retenido' : 'In Transito · Fondi in Custodia';
       }
 
       AppState.isShipped = true;
+      AppState.isDelivered = false;
+      AppState.stage4Completed = false;
 
       const liveTrackingNumDisplay = document.getElementById('liveTrackingNumDisplay');
       if (liveTrackingNumDisplay) {
-        liveTrackingNumDisplay.innerHTML = `<span class="text-emerald-400 font-bold">${trackingCode}</span>`;
+        liveTrackingNumDisplay.innerHTML = `<span class="text-cyan-300 font-bold">${escapeHtml(trackingCode)}</span>`;
       }
       const liveCarrierBadge = document.getElementById('liveCarrierBadge');
       if (liveCarrierBadge) {
-        liveCarrierBadge.innerText = ((activeReq && activeReq.shippingCarrier) || 'UPS Standard').toUpperCase();
+        liveCarrierBadge.innerText = String(carrierName).toUpperCase();
       }
 
-      // Sincronizza stepper 4 fasi & bottoni seller
+      // Sincronizza stepper 4 fasi & banner custodia Escrow
       syncPipelineUI();
+      if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
 
       const toastShip = isEn 
-        ? '✓ Parcel handed over to courier! Stage 3 complete. Package in transit.' 
+        ? '✓ Parcel marked In Transit! Funds remain held in Escrow until courier confirms delivery (delivered).' 
         : isEs 
-        ? '✓ ¡Paquete entregado al transportista! Fase 3 completada.' 
-        : '✓ Pacco affidato al corriere! Fase 3 completata: spedizione in transito.';
+        ? '✓ ¡Paquete en tránsito! Los fondos siguen en custodia Escrow hasta la entrega certificada.' 
+        : '✓ Pacco affidato al corriere (In transito)! I fondi restano in custodia Escrow fino alla consegna certificata.';
       showToast(toastShip, 'success');
 
-      // 1. Invia email di conferma spedizione con tracking al cliente
       try {
         if (typeof sendParcelShippedEmailToClient === 'function') {
           sendParcelShippedEmailToClient(activeReq || AppState.activeEscrowOrder);
@@ -28247,12 +28608,12 @@ const warnBox = document.getElementById('budgetWarningBox');
         console.warn('Errore invio email spedizione cliente:', e);
       }
 
-      // 2. Notifica Realtime a tutti i dispositivi (sincronizzazione Fase 3)
       try {
         broadcastRealtimeEvent('parcel_shipped', {
-          rfpId: (activeReq && activeReq.id) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id),
+          rfpId: orderId,
           trackingNumber: trackingCode,
-          carrier: (activeReq && activeReq.shippingCarrier) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.carrier) || 'UPS Standard',
+          carrier: carrierName,
+          shippingStatus: 'in_transit',
           shippedAt: new Date().toISOString()
         });
       } catch(e) {}
@@ -28260,20 +28621,6 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }
-
-      // DEMO ONLY: Auto-completamento del 4° passaggio (Consegna & Svincolo fondi) dopo 4.5 secondi
-      setTimeout(() => {
-        try {
-          if (AppState.isShipped || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.isShipped)) {
-            console.log('[PrintForge Demo] Auto-completing Stage 4 (Courier Delivery & Escrow Release)...');
-            if (typeof scanCourierDelivery === 'function') {
-              scanCourierDelivery();
-            }
-          }
-        } catch(e) {
-          console.warn('[PrintForge Demo] Auto-complete error:', e);
-        }
-      }, 4500);
     }
     window.shipParcelAndCloseActivity = shipParcelAndCloseActivity;
     
@@ -28360,166 +28707,102 @@ const warnBox = document.getElementById('budgetWarningBox');
     }
     window.concludeAndResetAfterDelivery = concludeAndResetAfterDelivery;
 
-    /* Scansione pacco corriere e avanzamento alla Fase 4 (Consegna & Svincolo) */
-    function scanCourierDelivery() {
+    /* Verifica consegna certificata e sblocco fondi Escrow solo tramite endpoint server-side */
+    async function scanCourierDelivery() {
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
+      const activeOrder = AppState.activeEscrowOrder || AppState.loadedRequestInStudio;
+      const orderId = (activeOrder && activeOrder.id) || AppState.activeDealRfpId || '';
 
-      if (!AppState.isShipped && !(AppState.activeEscrowOrder && AppState.activeEscrowOrder.isShipped)) {
-        showToast(isEn ? 'Please ship the parcel (Stage 3) before scanning delivery!' : isEs ? '¡Por favor envíe el paquete (Fase 3) antes de escanear la entrega!' : 'Affida prima il pacco al corriere (Fase 3) prima di scansionare la consegna!', 'warning');
+      if (!orderId) {
+        showToast(isEn ? 'No active Escrow order selected.' : 'Nessuna commessa Escrow attiva selezionata.', 'warning');
         return;
       }
 
-      AppState.isDelivered = true;
-      if (AppState.activeEscrowOrder) {
-        AppState.activeEscrowOrder.isDelivered = true;
-        AppState.activeEscrowOrder.budget = AppState.activeEscrowOrder.budget || (AppState.activeEscrowOrder.escrowTotal ? formatEuroClean(AppState.activeEscrowOrder.escrowTotal) : '€ 0,00');
+      const activeReq = (AppState.broadcastRequests || []).find(r => r && r.id === orderId) || activeOrder;
+      if (activeReq && (activeReq.isDisputed || activeReq.shippingStatus === 'disputed' || String(activeReq.status || '').toLowerCase() === 'disputed')) {
+        showToast(isEn ? 'Escrow release locked: active dispute on this order.' : 'Sblocco fondi bloccato: ordine in contestazione aperta.', 'warning');
+        return;
       }
 
-      // Imposta immediatamente i fondi bloccati in Escrow a € 0,00
-      const budgetEl = document.getElementById('escrowOrderBudget');
-      if (budgetEl) {
-        budgetEl.innerText = '€ 0,00';
-      }
-
-      // Aggiorna tracking display
-      const liveTrackingNumDisplay = document.getElementById('liveTrackingNumDisplay');
-      if (liveTrackingNumDisplay) {
-        const trackingNum = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.trackingNumber) || 'PF-UPS-884219';
-        liveTrackingNumDisplay.innerHTML = `<span class="text-emerald-400 font-bold">${trackingNum} (✓ CONSEGNATO)</span>`;
-      }
-
-      // Arresta timer escrow e aggiorna stato
-      stopEscrow72hTimer();
-      const countdownEl = document.getElementById('escrowCountdown');
-      if (countdownEl) {
-        countdownEl.innerText = isEn ? '✓ Delivered · Funds released' : isEs ? '✓ Entregado · Fondos liberados' : '✓ Consegnato · Fondi svincolati';
-        countdownEl.className = 'font-display text-emerald-400 text-base tracking-wider font-mono';
-      }
-
-      // Mostra Mini Riquadro ad Alta Enfasi Risoluzione Escrow e Svincolo Fondi (Fase 4 Completata)
-      renderEscrowResolutionBanner();
-      syncPipelineUI();
-
-      // REQUISITO: Registrazione matematica incassi per il Creator assegnato
-      const completedOrderId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id);
-      const completedOrderAmount = (AppState.activeEscrowOrder && (AppState.activeEscrowOrder.originalBudget || AppState.activeEscrowOrder.itemBudget || AppState.activeEscrowOrder.budget)) || '€ 48,00';
-      const completedMakerEmail = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.makerEmail) || (AppState.user && AppState.user.role === 'creator' ? AppState.user.email : '');
-      const completedMakerUid = (AppState.activeEscrowOrder && (AppState.activeEscrowOrder.makerUserId || AppState.activeEscrowOrder.maker)) || (AppState.user && AppState.user.role === 'creator' ? (AppState.user.userId || AppState.user.id) : '');
-      const completedTitle = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.title) || 'Componente 3D Personalizzato';
-      const completedClient = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.clientName) || 'Cliente';
-
-      if (typeof recordCreatorEarningsPayout === 'function') {
-        recordCreatorEarningsPayout(completedOrderId, completedOrderAmount, completedMakerEmail, completedMakerUid, completedTitle, completedClient);
-      }
-      if (typeof updateCreatorEarningsUI === 'function') {
-        updateCreatorEarningsUI();
-      }
-
-      // MODULO 5: TRIGGER STRIPE TRANSFER CON TAKE-RATE & RECENSIONE CERTIFICATA
       try {
-        const orderId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id) || '';
-        const rawBudget = (AppState.activeEscrowOrder && (AppState.activeEscrowOrder.itemBudget || AppState.activeEscrowOrder.budget)) || '€ 46.00';
-        const numEur = parseFloat(String(rawBudget).replace(/[^0-9.]/g, '')) || 46.0;
-        const makerId = (AppState.activeEscrowOrder && (AppState.activeEscrowOrder.makerUserId || AppState.activeEscrowOrder.maker)) || 'maker_certified';
-
-        const makerStripeAcct = (AppState.activeEscrowOrder && (AppState.activeEscrowOrder.makerStripeAccountId || AppState.activeEscrowOrder.stripeAccountId)) || '';
-
-        if (typeof executeStripeEscrowTransfer === 'function') {
-          executeStripeEscrowTransfer(orderId, numEur, makerStripeAcct);
+        const authCtx = await getSupabaseAuthContext({ ensureFresh: true });
+        if (!authCtx.isAuthenticated || !authCtx.accessToken) {
+          showToast(isEn ? 'Sign in required to verify Escrow release.' : 'Accedi per verificare lo sblocco dei fondi Escrow.', 'warning');
+          return;
         }
 
-        if (AppState.user && AppState.user.role === 'client' && typeof openLeaveReviewModal === 'function') {
-          setTimeout(() => {
-            openLeaveReviewModal(orderId, makerId);
-          }, 800);
-        }
-      } catch(e) {
-        console.warn('Errore trigger Step 4 Modulo 5:', e);
-      }
-
-      // 1. Elimina recensioni REV- e imposta la specifica commessa come COMPLETATO (preservando altri lavori multipli)
-      const completedReqId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id);
-      AppState.broadcastRequests = (AppState.broadcastRequests || []).filter(r => r && !String(r.id).startsWith('REV-') && !(r.title && String(r.title).startsWith('CREATOR_REVIEW:')));
-      let completedReqObj = null;
-      AppState.broadcastRequests.forEach(r => {
-        if (r && completedReqId && r.id === completedReqId) {
-          r.status = 'COMPLETATO';
-          r.isCompleted = true;
-          r.isDelivered = true;
-          r.isClosed = true;
-          r.isAccepted = false;
-          if (!r.budget || r.budget === '€ 0,00' || r.budget === '€ 0') { r.budget = r.itemBudget || r.escrowTotal || '€ 0,00'; }
-          completedReqObj = r;
-        }
-      });
-
-      if (completedReqId && typeof updateRequestInSupabase === 'function') {
-        updateRequestInSupabase(completedReqId, {
-          status: 'COMPLETATO',
-          notes: completedReqObj && typeof buildNotesPayload === 'function'
-            ? buildNotesPayload(completedReqObj, { isCompleted: true, isDelivered: true, isClosed: true, isAccepted: false })
-            : undefined
+        const res = await fetch('/api/escrow/release-on-delivery', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + authCtx.accessToken
+          },
+          body: JSON.stringify({
+            orderId,
+            accessToken: authCtx.accessToken
+          })
         });
-      }
+        const data = await res.json().catch(() => ({}));
 
-      renderBroadcastTable();
-      renderCreatorRequestsFeed();
-      if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
-
-      AppState.stage4Completed = true;
-      AppState.isDelivered = true;
-      updateNavigationTabs();
-
-      // REGOLA RICHIESTA UTENTE: la pagina di affare concluso (Affare concluso · Fondi svincolati)
-      // DEVE RIMANERE VISIBILE AL CREATOR finché non cambia pagina manualmente con il cursore o con il dito!
-      // Nessun reindirizzamento automatico via setTimeout!
-
-      const toastDelivery = isEn 
-        ? '✓ Courier scan verified! Stage 4 complete: parcel delivered and Escrow funds released (€ 0,00)!' 
-        : isEs 
-        ? '✓ ¡Escáner verificado! Fase 4 completada: fondos liberados (€ 0,00).' 
-        : '✓ Scansione corriere verificata! Fase 4 completata: pacco consegnato e fondi Escrow svincolati (€ 0,00)!';
-      showToast(toastDelivery, 'success');
-
-      // REQUISITO: Ripristino di ogni chat e blocco fino al prossimo contratto con un creator
-      if (typeof resetAndLockAllDealChatsAfterStage4 === 'function') {
-        resetAndLockAllDealChatsAfterStage4(completedReqId);
-      }
-
-      // Notifica Realtime di completamento Fase 4 e rilascio Escrow tra dispositivi
-      try {
-        broadcastRealtimeEvent('order_completed_stage4', {
-          rfpId: completedReqId,
-          amount: (AppState.activeEscrowOrder && (AppState.activeEscrowOrder.itemBudget || AppState.activeEscrowOrder.budget)) || '€ 48,00',
-          makerId: (AppState.activeEscrowOrder && (AppState.activeEscrowOrder.makerUserId || AppState.activeEscrowOrder.maker)) || 'maker_certified',
-          makerName: (AppState.activeEscrowOrder && AppState.activeEscrowOrder.maker) || 'Maker Certificato PrintForge',
-          completedAt: new Date().toISOString()
-        });
-      } catch(e) {}
-
-      // STATO COMPLETAMENTO CONSEGNA: Aggiorna memoria applicativa (fonte di verità unica su Supabase)
-      AppState.activeEscrowOrder = null;
-      AppState.loadedRequestInStudio = null;
-      AppState.activeDealRfpId = null;
-      AppState.cadQcFiles = [];
-      AppState.stage2Completed = false;
-      AppState.isShipped = false;
-      AppState.isDelivered = true;
-      AppState.stage4Completed = true;
-
-      if (AppState.user && AppState.user.role === 'creator') {
-        if (typeof showStage4CompletionModal === 'function') {
-          showStage4CompletionModal({
-            rfpId: completedReqId,
-            amount: '€ 0,00'
-          });
+        if (!res.ok || !data.success) {
+          const isWarning = res.status === 409 || res.status === 403;
+          showToast(
+            data?.error || (isEn ? 'Delivery not yet confirmed for Escrow release.' : 'Consegna non ancora certificata per lo sblocco fondi.'),
+            isWarning ? 'warning' : 'error'
+          );
+          return;
         }
-        navigateTo('creator-requests');
-      }
 
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
+        AppState.isDelivered = true;
+        AppState.stage4Completed = true;
+
+        if (activeReq) {
+          activeReq.shippingStatus = 'delivered';
+          activeReq.isDelivered = true;
+          activeReq.isCompleted = true;
+          activeReq.escrowReleased = true;
+          activeReq.stripeTransferId = data.transferId || activeReq.stripeTransferId;
+          activeReq.releasedAt = data.releasedAt || new Date().toISOString();
+          if (typeof data.makerPayoutAmount === 'number') activeReq.makerPayoutAmount = data.makerPayoutAmount;
+          activeReq.status = 'completed';
+        }
+
+        if (AppState.activeEscrowOrder) {
+          AppState.activeEscrowOrder.shippingStatus = 'delivered';
+          AppState.activeEscrowOrder.isDelivered = true;
+          AppState.activeEscrowOrder.isCompleted = true;
+          AppState.activeEscrowOrder.escrowReleased = true;
+          AppState.activeEscrowOrder.stripeTransferId = data.transferId || AppState.activeEscrowOrder.stripeTransferId;
+          AppState.activeEscrowOrder.releasedAt = data.releasedAt || new Date().toISOString();
+          if (typeof data.makerPayoutAmount === 'number') AppState.activeEscrowOrder.makerPayoutAmount = data.makerPayoutAmount;
+        }
+
+        const budgetEl = document.getElementById('escrowOrderBudget');
+        if (budgetEl) budgetEl.innerText = '€ 0,00';
+
+        const liveTrackingNumDisplay = document.getElementById('liveTrackingNumDisplay');
+        if (liveTrackingNumDisplay) {
+          const trackingNum = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.trackingNumber) || 'TRACKED';
+          liveTrackingNumDisplay.innerHTML = `<span class="text-emerald-400 font-bold">${escapeHtml(trackingNum)} (✓ CONSEGNATO)</span>`;
+        }
+
+        stopEscrow72hTimer();
+        renderEscrowResolutionBanner();
+        syncPipelineUI();
+        if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+        if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+        if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
+
+        showToast(
+          isEn
+            ? '✓ Delivery confirmed (delivered): Escrow funds unlocked to Maker via Stripe Connect!'
+            : '✓ Consegna certificata (delivered): fondi Escrow sbloccati al Maker via Stripe Connect!',
+          'success'
+        );
+      } catch (err) {
+        console.warn('scanCourierDelivery server check error:', err);
+        showToast(isEn ? 'Network error verifying delivery release.' : 'Errore di rete nella verifica sblocco Escrow.', 'error');
       }
     }
     window.scanCourierDelivery = scanCourierDelivery;
@@ -29514,10 +29797,23 @@ const warnBox = document.getElementById('budgetWarningBox');
           AppState.clientApprovedQc = true;
           AppState.stage2Completed = true;
         }
-        if (activeReq.isShipped || (activeReq.status && activeReq.status.includes('SPEDIT'))) {
+        if (activeReq.isShipped || activeReq.shippingStatus === 'in_transit' || activeReq.shippingStatus === 'out_for_delivery' || (activeReq.status && activeReq.status.toUpperCase().includes('SPEDIT'))) {
           AppState.isShipped = true;
         }
-        if (activeReq.isDelivered || activeReq.isCompleted || (activeReq.status && (activeReq.status.includes('CONSEGNAT') || activeReq.status.includes('COMPLETAT')))) {
+        const isReqDisputed = Boolean(
+          activeReq.isDisputed === true ||
+          activeReq.shippingStatus === 'disputed' ||
+          String(activeReq.status || '').toLowerCase() === 'disputed' ||
+          String(activeReq.status || '').toUpperCase().includes('CONTESTAZION')
+        );
+        const isReqReleased = !isReqDisputed && Boolean(
+          activeReq.stripeTransferId ||
+          activeReq.escrowReleased === true ||
+          activeReq.releasedAt ||
+          String(activeReq.status || '').toLowerCase() === 'completed' ||
+          String(activeReq.status || '').toUpperCase().includes('SVINCOLAT')
+        );
+        if (!isReqDisputed && isReqReleased && (activeReq.isDelivered || activeReq.isCompleted)) {
           AppState.isDelivered = true;
           AppState.stage4Completed = true;
           AppState.activeEscrowOrder = null;
@@ -29529,32 +29825,42 @@ const warnBox = document.getElementById('budgetWarningBox');
         const isEn = currentLang === 'en';
         const isEs = currentLang === 'es';
 
-        AppState.activeEscrowOrder = {
-          id: activeReq.id,
-          title: activeReq.title,
-          budget: activeReq.budget,
-          itemBudget: activeReq.itemBudget || activeReq.budget,
-          shippingCost: isEn ? 'Included (UPS / Poste)' : isEs ? 'Incluido (UPS / Correos)' : 'Inclusa (UPS / Poste)',
-          maker: activeReq.maker || activeReq.acceptedBy || 'Maker Certificato PrintForge',
-          makerEmail: activeReq.makerEmail || '',
-          makerUserId: activeReq.makerUserId || '',
-          clientName: activeReq.clientName || 'Cliente',
-          clientEmail: activeReq.clientEmail || '',
-          userId: activeReq.userId || '',
-          trackingNumber: activeReq.trackingNumber || 'PF-UPS-892104',
-          carrier: activeReq.shippingCarrier || 'UPS Standard',
-          timestamp: isEn ? 'In Production' : isEs ? 'En Producción' : 'In Lavorazione',
-          shippingStreet: activeReq.shippingStreet || '',
-          shippingCity: activeReq.shippingCity || 'Milano',
-          shippingCap: activeReq.shippingCap || '20121',
-          shippingProv: activeReq.shippingProv || 'MI',
-          shippingFull: activeReq.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
-          isAccepted: true,
-          isShipped: AppState.isShipped,
-          isDelivered: AppState.isDelivered,
-          clientApprovedQc: AppState.clientApprovedQc,
-          qcPhotos: photos || []
-        };
+        AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+          ? buildActiveEscrowOrderFromRequest(activeReq)
+          : {
+              id: activeReq.id,
+              title: activeReq.title,
+              budget: activeReq.budget,
+              itemBudget: activeReq.itemBudget || activeReq.budget,
+              shippingCost: isEn ? 'Included (UPS / Poste)' : isEs ? 'Incluido (UPS / Correos)' : 'Inclusa (UPS / Poste)',
+              maker: activeReq.maker || activeReq.acceptedBy || 'Maker Certificato PrintForge',
+              makerEmail: activeReq.makerEmail || '',
+              makerUserId: activeReq.makerUserId || '',
+              clientName: activeReq.clientName || 'Cliente',
+              clientEmail: activeReq.clientEmail || '',
+              userId: activeReq.userId || '',
+              trackingNumber: activeReq.trackingNumber || 'PF-UPS-892104',
+              carrier: activeReq.shippingCarrier || 'UPS Standard',
+              shippingStatus: activeReq.shippingStatus || 'pending',
+              makerPayoutAmount: activeReq.makerPayoutAmount,
+              stripeTransferId: activeReq.stripeTransferId || null,
+              releasedAt: activeReq.releasedAt || null,
+              escrowReleased: Boolean(activeReq.escrowReleased || activeReq.stripeTransferId),
+              isDisputed: isReqDisputed,
+              disputeReason: activeReq.disputeReason || null,
+              escrowPaid: Boolean(activeReq.escrowPaid),
+              timestamp: isEn ? 'In Production' : isEs ? 'En Producción' : 'In Lavorazione',
+              shippingStreet: activeReq.shippingStreet || '',
+              shippingCity: activeReq.shippingCity || 'Milano',
+              shippingCap: activeReq.shippingCap || '20121',
+              shippingProv: activeReq.shippingProv || 'MI',
+              shippingFull: activeReq.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
+              isAccepted: true,
+              isShipped: AppState.isShipped,
+              isDelivered: false,
+              clientApprovedQc: AppState.clientApprovedQc,
+              qcPhotos: photos || []
+            };
 
         if (typeof updateCadQcStatusUI === 'function') updateCadQcStatusUI();
         if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
@@ -33590,8 +33896,17 @@ const warnBox = document.getElementById('budgetWarningBox');
               shippingProv: req.shippingProv || 'MI',
               shippingFull: req.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
               isAccepted: Boolean(req.isAccepted),
+              isDelivered: Boolean(req.isDelivered),
+              isCompleted: Boolean(req.isCompleted),
+              shippingStatus: req.shippingStatus || (req.isDisputed ? 'disputed' : req.isDelivered ? 'delivered' : req.isShipped ? 'in_transit' : 'pending'),
+              makerPayoutAmount: req.makerPayoutAmount,
+              stripeTransferId: req.stripeTransferId || null,
+              releasedAt: req.releasedAt || null,
+              escrowReleased: Boolean(req.escrowReleased || req.stripeTransferId),
+              isDisputed: Boolean(req.isDisputed),
+              disputeReason: req.disputeReason || null,
               escrowPaid: Boolean(req.escrowPaid),
-              paymentStatus: req.paymentStatus || (req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout')
+              paymentStatus: req.escrowReleased ? 'released_to_maker' : (req.isDisputed ? 'disputed' : (req.paymentStatus || (req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout')))
             };
       }
       navigateTo('order-room');
@@ -34700,11 +35015,11 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (s.includes('SIGLATI') || s.includes('SEALED') || s.includes('FIRMADO')) {
         return lang === 'en' ? 'Accordi siglati · In produzione' : lang === 'es' ? 'Acuerdo firmado · En producción' : 'Accordi siglati · In produzione';
       }
-      if (s.includes('COMPLETATA') || s.includes('FUNDS RELEASED') || s.includes('FONDOS LIBERADOS') || s.includes('SVINCOLATI')) {
-        return lang === 'en' ? 'Conforme · Fondi svincolati' : lang === 'es' ? 'Conforme · Fondos liberados' : 'Completata · Fondi svincolati';
+      if (s === 'COMPLETED' || s.includes('COMPLETAT') || s.includes('FUNDS RELEASED') || s.includes('FONDOS LIBERADOS') || s.includes('SVINCOLATI')) {
+        return lang === 'en' ? 'Delivered · Funds Released' : lang === 'es' ? 'Conforme · Fondos liberados' : 'Completata · Fondi svincolati';
       }
-      if (s.includes('CONTESTAZIONE') || s.includes('DISPUTE') || s.includes('DISPUTA')) {
-        return lang === 'en' ? 'Disputa attiva · Arbitrato aperto' : lang === 'es' ? 'Disputa activa · Arbitraje' : 'In contestazione · Arbitrato aperto';
+      if (s === 'DISPUTED' || s.includes('CONTESTAZION') || s.includes('DISPUTE') || s.includes('DISPUTA')) {
+        return lang === 'en' ? 'Disputed · Release Locked' : lang === 'es' ? 'Disputa activa · Bloqueada' : 'In contestazione · Sblocco bloccato';
       }
       if (s.includes('LAVORAZIONE') || s.includes('APPROVATA') || s.includes('PRODUCTION') || s.includes('PRODUCCIÓN')) {
         return lang === 'en' ? 'IN PRODUCTION (CREATOR APPROVED)' : lang === 'es' ? 'EN PRODUCCIÓN (APROBADA POR EL CREADOR)' : 'IN LAVORAZIONE (APPROVATA DAL CREATOR)';
@@ -35019,13 +35334,20 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
 
       const cardsHtml = visibleRequests.map((r, idx) => {
-        const isCompleted = Boolean(
+        const isDisputedRow = Boolean(
+          r.isDisputed === true ||
+          r.shippingStatus === 'disputed' ||
+          String(r.status || '').toLowerCase() === 'disputed' ||
+          String(r.status || '').toUpperCase().includes('CONTESTAZION')
+        );
+        const isCompleted = !isDisputedRow && Boolean(
+          r.escrowReleased === true ||
+          r.stripeTransferId ||
           r.isCompleted === true ||
-          r.isDelivered === true ||
           r.isClosed === true ||
+          String(r.status || '').toUpperCase() === 'COMPLETED' ||
           (typeof r.status === 'string' && (
             r.status.toUpperCase().includes('COMPLETAT') ||
-            r.status.toUpperCase().includes('CONSEGNAT') ||
             r.status.toUpperCase().includes('SVINCOLAT')
           ))
         );
@@ -35035,15 +35357,22 @@ const warnBox = document.getElementById('budgetWarningBox');
         const isEscrowPaid = !isRefunded && Boolean(
           r.escrowPaid === true ||
           r.paymentStatus === 'paid_in_escrow' ||
+          r.paymentStatus === 'released_to_maker' ||
+          r.paymentStatus === 'disputed' ||
           (typeof r.status === 'string' && r.status.toUpperCase().includes('PAGATA IN ESCROW')) ||
           (r.stripePaymentIntentId && String(r.stripePaymentIntentId).startsWith('pi_')) ||
           paidSetRef.has(r.id)
         );
+        const isInTransitRow = !isDisputedRow && !isCompleted && (r.shippingStatus === 'in_transit' || r.shippingStatus === 'out_for_delivery' || r.isShipped === true);
         const isAcc = Boolean(r.isAccepted === true || isEscrowPaid);
-        const isPendingTakingCharge = !isCompleted && !isAcc;
+        const isPendingTakingCharge = !isDisputedRow && !isCompleted && !isAcc;
 
-        if (isCompleted) {
-          statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold flex items-center gap-1.5 border border-emerald-500/30 shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ' + (isEn ? 'COMPLETED' : isEs ? 'COMPLETADO' : 'COMPLETATO') + '</span>';
+        if (isDisputedRow) {
+          statusBadge = '<span class="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-mono font-bold flex items-center gap-1.5 border border-rose-500/35 shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> ' + (isEn ? 'DISPUTED · RELEASE LOCKED' : isEs ? 'EN DISPUTA · BLOQUEADO' : 'CONTESTAZIONE · BLOCCATO') + '</span>';
+        } else if (isCompleted) {
+          statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold flex items-center gap-1.5 border border-emerald-500/30 shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ' + (isEn ? 'COMPLETED · RELEASED' : isEs ? 'COMPLETADO · LIBERADO' : 'COMPLETATO · SVINCOLATO') + '</span>';
+        } else if (isInTransitRow) {
+          statusBadge = '<span class="px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-[10px] font-mono font-bold flex items-center gap-1.5 border border-cyan-400/35 shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span> ' + (isEn ? 'IN TRANSIT · ESCROW HELD' : isEs ? 'EN TRÁNSITO · ESCROW' : 'IN TRANSITO · CUSTODIA ATTIVA') + '</span>';
         } else if (isPendingTakingCharge) {
           const isTargetedShowcase = Boolean((r.isDirectShowcase || r.isShowcaseOrder) && r.targetCreatorName);
           const safeTargetCreator = isTargetedShowcase ? escapeHtml(r.targetCreatorName) : '';
@@ -35279,7 +35608,9 @@ const warnBox = document.getElementById('budgetWarningBox');
         `;
       }
       let activeJobBannerHtml = activeCreatorJobs.map(activeCreatorJob => {
-        const isJobEscrowPaid = Boolean(activeCreatorJob.escrowPaid === true || activeCreatorJob.paymentStatus === 'paid_in_escrow');
+        const isJobDisputed = Boolean(activeCreatorJob.isDisputed === true || activeCreatorJob.shippingStatus === 'disputed' || String(activeCreatorJob.status || '').toLowerCase() === 'disputed');
+        const isJobInTransit = !isJobDisputed && (activeCreatorJob.shippingStatus === 'in_transit' || activeCreatorJob.shippingStatus === 'out_for_delivery' || activeCreatorJob.isShipped === true);
+        const isJobEscrowPaid = Boolean(activeCreatorJob.escrowPaid === true || activeCreatorJob.paymentStatus === 'paid_in_escrow' || activeCreatorJob.paymentStatus === 'disputed');
         const jobSafeId = escapeHtml(activeCreatorJob.id);
         const jobMat = typeof getLocalizedMaterial === 'function' ? getLocalizedMaterial(activeCreatorJob.material || 'PETG') : (activeCreatorJob.material || 'PETG');
         const jobCol = typeof getLocalizedColor === 'function' ? getLocalizedColor(activeCreatorJob.color || 'Nero') : (activeCreatorJob.color || 'Nero');
@@ -35291,7 +35622,7 @@ const warnBox = document.getElementById('budgetWarningBox');
               <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-emerald-400 uppercase">${isEn ? 'Accepted Job' : 'Commessa presa in carico'} · #${jobSafeId}</span>
               </div>
-              <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${isJobEscrowPaid ? 'cyber-lime-badge' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">${isJobEscrowPaid ? (isEn ? '● PAID IN STRIPE ESCROW' : '● PAGATA IN STRIPE ESCROW') : (isEn ? '● AWAITING CLIENT CHECKOUT' : '● ATTESA CHECKOUT CLIENTE')}</span>
+              <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${isJobDisputed ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40' : isJobInTransit ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40' : isJobEscrowPaid ? 'cyber-lime-badge' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">${isJobDisputed ? (isEn ? '● DISPUTED · RELEASE LOCKED' : '● CONTESTAZIONE · BLOCCATO') : isJobInTransit ? (isEn ? '● IN TRANSIT · HELD UNTIL DELIVERY' : '● IN TRANSITO · CUSTODIA ATTIVA') : isJobEscrowPaid ? (isEn ? '● PAID IN STRIPE ESCROW' : '● PAGATA IN STRIPE ESCROW') : (isEn ? '● AWAITING CLIENT CHECKOUT' : '● ATTESA CHECKOUT CLIENTE')}</span>
             </div>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <div class="min-w-0 flex-1 space-y-1 text-center sm:text-left">
@@ -36548,14 +36879,56 @@ function renderDealChat(rfpId) {
         const trackingDisp = document.getElementById('liveTrackingNumDisplay');
         const carrierBadge = document.getElementById('liveCarrierBadge');
 
+        const linkedRfp = (AppState.broadcastRequests || []).find(r => r && r.id === order.id);
+        const mergedOrd = { ...(linkedRfp || {}), ...(order || {}) };
+        const isDisputedOrd = Boolean(
+          mergedOrd.isDisputed === true ||
+          mergedOrd.shippingStatus === 'disputed' ||
+          String(mergedOrd.status || '').toLowerCase() === 'disputed' ||
+          String(mergedOrd.status || '').toUpperCase().includes('CONTESTAZION')
+        );
+        const shippingStOrd = isDisputedOrd
+          ? 'disputed'
+          : (mergedOrd.shippingStatus || (mergedOrd.isDelivered ? 'delivered' : mergedOrd.isShipped ? 'in_transit' : 'pending'));
+        const isReleasedOrd = !isDisputedOrd && shippingStOrd === 'delivered' && Boolean(
+          mergedOrd.stripeTransferId ||
+          mergedOrd.escrowReleased === true ||
+          mergedOrd.releasedAt ||
+          String(mergedOrd.status || '').toLowerCase() === 'completed' ||
+          String(mergedOrd.status || '').toUpperCase().includes('SVINCOLAT')
+        );
         const isOrderPaidEscrow = Boolean(
-          order.escrowPaid === true ||
-          order.paymentStatus === 'paid_in_escrow' ||
+          mergedOrd.escrowPaid === true ||
+          mergedOrd.paymentStatus === 'paid_in_escrow' ||
+          mergedOrd.paymentStatus === 'released_to_maker' ||
           (typeof getPaidEscrowIds === 'function' && getPaidEscrowIds().has(order.id))
         );
-        const prefix = isOrderPaidEscrow
-          ? (isEn ? `JOB #${order.id} · Paid in Stripe Escrow` : isEs ? `PEDIDO #${order.id} · Pagado en Stripe Escrow` : `RICHIESTA #${order.id} · Pagata in Stripe Escrow`)
-          : (isEn ? `JOB #${order.id} · Accepted by Maker` : isEs ? `PEDIDO #${order.id} · Aceptada por Maker` : `RICHIESTA #${order.id} · Accettata dal Maker`);
+        let prefix = '';
+        if (isDisputedOrd) {
+          prefix = isEn
+            ? `JOB #${order.id} · Disputed (Release Locked)`
+            : isEs
+            ? `PEDIDO #${order.id} · En Disputa (Bloqueado)`
+            : `RICHIESTA #${order.id} · Contestazione Aperta (Sblocco Bloccato)`;
+        } else if (isReleasedOrd) {
+          prefix = isEn
+            ? `JOB #${order.id} · Delivered & Funds Released`
+            : isEs
+            ? `PEDIDO #${order.id} · Entregado y Fondos Liberados`
+            : `RICHIESTA #${order.id} · Consegnato & Fondi Sbloccati`;
+        } else if (shippingStOrd === 'delivered') {
+          prefix = isEn
+            ? `JOB #${order.id} · Delivered (Transfer Pending)`
+            : `RICHIESTA #${order.id} · Consegnato (Verifica Transfer)`;
+        } else if (shippingStOrd === 'in_transit' || shippingStOrd === 'out_for_delivery') {
+          prefix = isEn
+            ? `JOB #${order.id} · In Transit (Escrow Held)`
+            : `RICHIESTA #${order.id} · In Transito (Fondi in Custodia)`;
+        } else if (isOrderPaidEscrow) {
+          prefix = isEn ? `JOB #${order.id} · Paid in Stripe Escrow` : isEs ? `PEDIDO #${order.id} · Pagado en Stripe Escrow` : `RICHIESTA #${order.id} · Pagata in Stripe Escrow`;
+        } else {
+          prefix = isEn ? `JOB #${order.id} · Accepted by Maker` : isEs ? `PEDIDO #${order.id} · Aceptada por Maker` : `RICHIESTA #${order.id} · Accettata dal Maker`;
+        }
         if (rfpEl) rfpEl.innerText = prefix;
         if (titleEl) titleEl.innerText = order.title || (isEn ? 'Custom Component' : isEs ? 'Pieza Personalizada' : 'Componente Personalizzato');
         if (makerEl) makerEl.innerText = `Maker: ${order.maker || (isEn ? 'Verified Maker' : isEs ? 'Maker Verificado' : 'Maker Certificato')}`;
@@ -36563,12 +36936,18 @@ function renderDealChat(rfpId) {
         if (clientDisp) clientDisp.innerText = order.clientName || (AppState.user && AppState.user.name) || 'Cliente Verificato';
         const fundsLabelEl = document.getElementById('i18n-escrowFundsLabel');
         if (fundsLabelEl) {
-          fundsLabelEl.innerText = isOrderPaidEscrow
-            ? (isEn ? 'FUNDS HELD IN ESCROW' : isEs ? 'FONDOS EN ESCROW' : 'FONDI BLOCCATI IN ESCROW')
-            : (isEn ? 'BUDGET' : isEs ? 'PRESUPUESTO' : 'BUDGET');
+          if (isDisputedOrd) {
+            fundsLabelEl.innerText = isEn ? 'FUNDS FROZEN (DISPUTE)' : 'FONDI CONGELATI (DISPUTA)';
+          } else if (isReleasedOrd) {
+            fundsLabelEl.innerText = isEn ? 'FUNDS RELEASED TO MAKER' : 'FONDI SBLOCCATI AL MAKER';
+          } else if (isOrderPaidEscrow) {
+            fundsLabelEl.innerText = isEn ? 'FUNDS HELD UNTIL DELIVERY' : isEs ? 'FONDOS EN CUSTODIA' : 'FONDI IN CUSTODIA ESCROW';
+          } else {
+            fundsLabelEl.innerText = isEn ? 'BUDGET' : isEs ? 'PRESUPUESTO' : 'BUDGET';
+          }
         }
         if (budgetEl) {
-          if (order.isDelivered || AppState.isDelivered || order.budget === '€ 0,00' || order.budget === 0) {
+          if (isReleasedOrd) {
             budgetEl.innerText = '€ 0,00';
           } else {
             budgetEl.innerText = formatEuroClean(order.budget);
@@ -37234,8 +37613,8 @@ function renderDealChat(rfpId) {
     window.toggleFaqAccordion = toggleFaqAccordion;
 
 
-    /* MANCANZA 4: Escrow Room Operations & Dispute Resolution */
-    function approveEscrowDelivery() {
+    /* Verifica consegna certificata lato server: delega a /api/escrow/release-on-delivery */
+    async function approveEscrowDelivery() {
       if (AppState.user && AppState.user.role === 'creator') {
         const isEn = currentLang === 'en';
         const isEs = currentLang === 'es';
@@ -37244,81 +37623,11 @@ function renderDealChat(rfpId) {
           : isEs 
           ? "¡Acceso restringido: los Creadores no pueden aprobar sus propias piezas!" 
           : "Accesso riservato al committente: il Creator non può auto-approvarsi il pezzo né svincolarsi i fondi!";
-        showToast(msg);
+        showToast(msg, 'warning');
         return;
       }
-      stopEscrow72hTimer();
-      const isEn = currentLang === 'en';
-      const isEs = currentLang === 'es';
-      const toastApprove = isEn 
-        ? 'Part approved by client! Stripe Escrow funds released to Creator IBAN.' 
-        : isEs 
-        ? '¡Pieza aprobada por el cliente! Fondos de Stripe Escrow liberados al IBAN del Creador.' 
-        : 'Pezzo approvato dal cliente! Fondi Escrow Stripe svincolati su IBAN del Creator.';
-      showToast(toastApprove);
-
-      const countdownEl = document.getElementById('escrowCountdown');
-      if (countdownEl) {
-        countdownEl.innerText = isEn 
-          ? "Conforme · Fondi svincolati" 
-          : isEs 
-          ? "Conforme · Fondos liberados" 
-          : "CONFORME · FONDI SVINCOLATI";
-        countdownEl.className = "font-display text-emerald-400 text-base tracking-wider";
-      }
-
-      // Update resolution banner with audit details
-      const banner = document.getElementById('escrowResolutionBanner');
-      if (banner) {
-        banner.className = "p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#12131C] via-[#0E0F16] to-[#08090C] border border-white/20 shadow-[0_0_25px_rgba(255,255,255,0.06)] text-left space-y-2 font-mono text-xs";
-        banner.innerHTML = `
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <i data-lucide="check-circle-2" class="w-4 h-4 text-white"></i>
-              <span class="font-cyber font-bold text-xs uppercase text-white tracking-wider">
-                ${isEn ? 'Stripe Escrow svincolato · Bonifico PO_LIVE_9821X' : isEs ? 'Fondos Escrow liberados · Pago PO_LIVE_9821X' : 'Fondi Escrow svincolati · Bonifico PO_LIVE_9821X'}
-              </span>
-            </div>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white font-bold border border-white/20">
-              ${isEn ? 'Conforme · Consegnato' : isEs ? 'Conforme · Entregado' : 'Conforme · Archiviato'}
-            </span>
-          </div>
-          <p class="text-xs text-zinc-300 font-sans leading-relaxed">
-            ${isEn 
-              ? 'Order delivery confirmed at Step 4. Stripe Connect transfer initiated toward the verified Maker account.' 
-              : isEs 
-              ? 'Entrega del pedido confirmada en el Paso 4. Transferencia Stripe Connect iniciada hacia la cuenta verificada del Maker.' 
-              : 'Consegna ordine confermata allo Step 4. Trasferimento Stripe Connect avviato verso il conto verificato del Maker.'}
-          </p>
-        `;
-        lucide.createIcons();
-      }
-
-      // Update matching RFP status and audit trail in state and persistence
-      const activeOrderId = AppState.activeEscrowOrder?.id || AppState.activeDealRfpId;
-      if (activeOrderId) {
-        const rfp = AppState.broadcastRequests.find(r => r && r.id === activeOrderId);
-        if (rfp) {
-          rfp.status = isEn ? 'Conforme · Fondi svincolati' : isEs ? 'Conforme · Fondos liberados' : 'Completata · Fondi svincolati';
-          if (!rfp.messages) rfp.messages = [];
-          rfp.messages.push({
-            id: 'm-escrow-' + Date.now(),
-            requestId: rfp.id,
-            senderRole: 'system',
-            senderName: 'PrintForge Escrow Audit',
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            text: isEn 
-              ? 'System Audit: Client approved dimensional caliper inspection. Escrow funds transferred to Creator IBAN (Stripe Payout ID: po_live_9821x). Deal closed successfully.' 
-              : isEs 
-              ? 'Auditoría del Sistema: El cliente aprobó la inspección con calibre. Fondos de Escrow transferidos al IBAN del Creador (ID de Pago Stripe: po_live_9821x). Pedido cerrado con éxito.' 
-              : 'Audit di Sistema: Il cliente ha approvato il collaudo centesimale con calibro. Fondi di garanzia Stripe Escrow svincolati su conto Creator (ID Bonifico Stripe: po_live_9821x). Richiesta completata con successo.'
-          });
-          if (typeof updateRequestInSupabase === 'function') {
-            updateRequestInSupabase(rfp.id, { status: rfp.status, notes: buildNotesPayload(rfp) });
-          }
-          renderBroadcastTable();
-          renderCreatorRequestsFeed();
-        }
+      if (typeof scanCourierDelivery === 'function') {
+        await scanCourierDelivery();
       }
     }
 
@@ -37341,7 +37650,7 @@ function renderDealChat(rfpId) {
       document.getElementById('modalDispute').classList.add('hidden');
     }
 
-    function submitDispute() {
+    async function submitDispute() {
       stopEscrow72hTimer();
       closeDisputeModal();
       const isEn = currentLang === 'en';
@@ -37349,94 +37658,108 @@ function renderDealChat(rfpId) {
 
       const select = document.getElementById('disputeReason');
       const disputeReason = select ? select.value : (isEn ? 'Dimensional tolerance deviation' : isEs ? 'Desviación de tolerancia dimensional' : 'Tolleranze dimensionali errate');
+      const activeOrderId = AppState.activeEscrowOrder?.id || AppState.activeDealRfpId;
+      if (!activeOrderId) return;
 
-      const countdownEl = document.getElementById('escrowCountdown');
-      if (countdownEl) {
-        countdownEl.innerText = isEn 
-          ? "Contestazione aperta · Timer congelato" 
-          : isEs 
-          ? "Disputa abierta · Temporizador congelado" 
-          : "Contestazione aperta · Timer congelato";
-        countdownEl.className = "font-display text-amber-400 text-base tracking-wider";
+      let serverDisputeRow = null;
+      try {
+        const authCtx = (typeof getSupabaseAuthContext === 'function')
+          ? await getSupabaseAuthContext({ ensureFresh: true })
+          : {};
+        if (authCtx && authCtx.isAuthenticated && authCtx.accessToken) {
+          const dispRes = await fetch('/api/escrow/dispute', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + authCtx.accessToken
+            },
+            body: JSON.stringify({
+              orderId: activeOrderId,
+              reason: disputeReason,
+              accessToken: authCtx.accessToken
+            })
+          });
+          const dispData = await dispRes.json().catch(() => ({}));
+          if (!dispRes.ok && dispData && dispData.error) {
+            showToast(dispData.error, dispRes.status === 409 ? 'warning' : 'error');
+            if (dispRes.status === 403 || dispRes.status === 409 || dispRes.status === 400) {
+              return;
+            }
+          } else if (dispData && dispData.row) {
+            serverDisputeRow = dispData.row;
+          }
+        }
+      } catch (dispErr) {
+        console.warn('Dispute API fallback warning:', dispErr);
       }
 
       const toastDispute = isEn 
-        ? 'Dispute filed: Escrow release paused and mediation log opened.' 
+        ? 'Dispute filed: automatic Escrow release is strictly locked until resolved.' 
         : isEs 
-        ? 'Disputa registrada: liberación Escrow pausada y registro de mediación abierto.' 
-        : 'Contestazione registrata: rilascio Escrow sospeso e mediazione documentata avviata.';
-      showToast(toastDispute);
+        ? 'Disputa registrada: liberación Escrow bloqueada hasta resolver la disputa.' 
+        : 'Contestazione registrata: lo sblocco automatico dei fondi Escrow è bloccato fino a risoluzione.';
+      showToast(toastDispute, 'warning');
 
-      // Update resolution banner with dispute status
-      const banner = document.getElementById('escrowResolutionBanner');
-      if (banner) {
-        banner.className = "p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-left space-y-2 font-mono text-xs";
-        banner.innerHTML = `
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <i data-lucide="alert-octagon" class="w-4 h-4 text-amber-400"></i>
-              <span class="font-cyber font-bold text-xs uppercase text-amber-300 tracking-wider">
-                ${isEn ? 'Escrow Dispute Active · Release Paused' : isEs ? 'Disputa Escrow Activa · Liberación Pausada' : 'Contestazione Escrow attiva · Rilascio sospeso'}
-              </span>
-            </div>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">
-              ${isEn ? 'UNDER REVIEW' : isEs ? 'EN REVISIÓN' : 'IN REVISIONE'}
-            </span>
-          </div>
-          <p class="text-xs text-zinc-300 font-sans leading-relaxed">
-            <strong class="text-white">${isEn ? 'Claim Reason:' : isEs ? 'Motivo del Reclamo:' : 'Motivo del Reclamo:'}</strong> ${escapeHtml(disputeReason)}.<br>
-            ${isEn 
-              ? 'Escrow release to the Maker is suspended while Client and Maker review documented evidence (photos and 1-on-1 chat). Unresolved disputes follow Stripe dispute/refund procedures.' 
-              : isEs 
-              ? 'La liberación de fondos queda suspendida mientras Cliente y Maker revisan las pruebas documentadas (fotos y chat 1-a-1). Si no hay acuerdo, se gestiona mediante reembolso o disputa en Stripe.' 
-              : 'Lo svincolo al Maker resta sospeso mentre Cliente e Maker esaminano le evidenze documentate (foto e chat 1-a-1). In caso di mancato accordo si procede con storno/rimborso o disputa Stripe.'}
-          </p>
-        `;
-        lucide.createIcons();
-      }
-
-      // Update matching RFP status and persist dispute directly to Supabase
-      const activeOrderId = AppState.activeEscrowOrder?.id || AppState.activeDealRfpId;
-      if (activeOrderId) {
-        const rfp = AppState.broadcastRequests.find(r => r && r.id === activeOrderId);
-        if (rfp) {
-          rfp.isDisputed = true;
-          rfp.disputeReason = disputeReason;
-          rfp.status = isEn ? 'Disputa attiva · Mediazione' : isEs ? 'Disputa activa · Mediación' : 'In contestazione · Mediazione attiva';
-          if (!rfp.messages) rfp.messages = [];
-          const disputeMsg = {
-            id: 'm-dispute-' + Date.now(),
-            requestId: rfp.id,
-            senderRole: 'system',
-            senderName: 'PrintForge Escrow Notice',
-            createdAt: new Date().toISOString(),
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            text: isEn 
-              ? `System Notice: Client opened a dispute for "${escapeHtml(disputeReason)}". Escrow payout paused pending documented resolution.` 
-              : isEs 
-              ? `Aviso del Sistema: El cliente abrió una disputa por "${escapeHtml(disputeReason)}". Liberación Escrow en pausa pendiente de revisión.` 
-              : `Avviso di Sistema: Il cliente ha aperto una contestazione per "${escapeHtml(disputeReason)}". Rilascio Escrow sospeso in attesa di accordo documentato.`
-          };
-          rfp.messages.push(disputeMsg);
+      // Update matching RFP & activeEscrowOrder state cleanly
+      const rfp = AppState.broadcastRequests.find(r => r && r.id === activeOrderId);
+      if (rfp) {
+        rfp.isDisputed = true;
+        rfp.disputeReason = disputeReason;
+        rfp.disputedAt = new Date().toISOString();
+        rfp.shippingStatus = 'disputed';
+        rfp.paymentStatus = 'disputed';
+        rfp.isDelivered = false;
+        rfp.isCompleted = false;
+        rfp.status = 'disputed';
+        if (!rfp.messages) rfp.messages = [];
+        const disputeMsg = {
+          id: 'm-dispute-' + Date.now(),
+          requestId: rfp.id,
+          senderRole: 'system',
+          senderName: 'PrintForge Escrow Notice',
+          createdAt: new Date().toISOString(),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          text: isEn 
+            ? `System Notice: Client opened a dispute for "${escapeHtml(disputeReason)}". Automatic Escrow payout is locked pending resolution.` 
+            : isEs 
+            ? `Aviso del Sistema: El cliente abrió una disputa por "${escapeHtml(disputeReason)}". Liberación Escrow bloqueada pendiente de resolución.` 
+            : `Avviso di Sistema: Il cliente ha aperto una contestazione per "${escapeHtml(disputeReason)}". Rilascio Escrow bloccato fino a risoluzione.`
+        };
+        rfp.messages.push(disputeMsg);
+        if (!serverDisputeRow) {
           if (typeof persistDealChatMessage === 'function') {
             persistDealChatMessage(rfp, disputeMsg);
           }
           if (typeof updateRequestInSupabase === 'function') {
             updateRequestInSupabase(rfp.id, {
-              status: rfp.status,
+              status: 'disputed',
               notes: typeof buildNotesPayload === 'function'
-                ? buildNotesPayload(rfp, { isDisputed: true, disputeReason: disputeReason })
+                ? buildNotesPayload(rfp, { isDisputed: true, disputeReason: disputeReason, shippingStatus: 'disputed', paymentStatus: 'disputed' })
                 : undefined
             });
           }
-          if (typeof broadcastRealtimeEvent === 'function') {
-            broadcastRealtimeEvent('deal_chat_msg', { rfpId: rfp.id, requestId: rfp.id, message: disputeMsg });
-            broadcastRealtimeEvent('request_status_change', { requestId: rfp.id, status: rfp.status, isDisputed: true });
-          }
-          renderBroadcastTable();
-          renderCreatorRequestsFeed();
+        }
+        if (typeof broadcastRealtimeEvent === 'function') {
+          broadcastRealtimeEvent('deal_chat_msg', { rfpId: rfp.id, requestId: rfp.id, message: disputeMsg });
+          broadcastRealtimeEvent('request_status_change', { requestId: rfp.id, status: 'disputed', shippingStatus: 'disputed', isDisputed: true });
         }
       }
+
+      if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === activeOrderId) {
+        AppState.activeEscrowOrder.isDisputed = true;
+        AppState.activeEscrowOrder.disputeReason = disputeReason;
+        AppState.activeEscrowOrder.shippingStatus = 'disputed';
+        AppState.activeEscrowOrder.isDelivered = false;
+        AppState.activeEscrowOrder.isCompleted = false;
+      }
+      AppState.isDelivered = false;
+      AppState.stage4Completed = false;
+
+      renderEscrowResolutionBanner();
+      if (typeof syncPipelineUI === 'function') syncPipelineUI();
+      if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+      renderBroadcastTable();
+      renderCreatorRequestsFeed();
     }
 
     /* 7. Advanced Three.js Engine with PBR, Real Shadows & Slicer Clipping */
@@ -41870,36 +42193,47 @@ function renderDealChat(rfpId) {
               }
               const paidReq = (AppState.broadcastRequests || []).find(r => r && r.id === paidId);
               if (paidReq) {
+                const verifiedDbRow = (verifyData && verifyData.row) || {};
                 paidReq.isAccepted = true;
                 paidReq.escrowPaid = true;
                 paidReq.paymentStatus = 'paid_in_escrow';
+                paidReq.shippingStatus = verifiedDbRow.shipping_status || paidReq.shippingStatus || 'pending';
+                if (typeof verifiedDbRow.maker_payout_amount === 'number') paidReq.makerPayoutAmount = verifiedDbRow.maker_payout_amount;
+                if (verifiedDbRow.transfer_group) paidReq.transferGroup = verifiedDbRow.transfer_group;
+                if (verifiedDbRow.escrow_room_id) paidReq.escrowRoomId = verifiedDbRow.escrow_room_id;
                 paidReq.status = 'PAGATA IN ESCROW';
                 if (verifyData.paymentIntentId) paidReq.stripePaymentIntentId = verifyData.paymentIntentId;
                 AppState.activeDealRfpId = paidReq.id;
                 AppState.loadedRequestInStudio = paidReq;
-                AppState.activeEscrowOrder = {
-                  id: paidReq.id,
-                  title: paidReq.title,
-                  budget: paidReq.budget,
-                  itemBudget: paidReq.budget,
-                  shippingPrice: paidReq.shippingPrice || 6.05,
-                  maker: paidReq.maker || 'Maker Certificato PrintForge',
-                  makerEmail: paidReq.makerEmail || '',
-                  makerUserId: paidReq.makerUserId || '',
-                  clientName: paidReq.clientName,
-                  clientEmail: paidReq.clientEmail,
-                  trackingNumber: paidReq.trackingNumber || 'PF-UPS-892104',
-                  carrier: paidReq.shippingCarrier || 'UPS Standard',
-                  timestamp: 'Pagata in Stripe Escrow',
-                  shippingStreet: paidReq.shippingStreet || '',
-                  shippingCity: paidReq.shippingCity || 'Milano',
-                  shippingCap: paidReq.shippingCap || '20121',
-                  shippingProv: paidReq.shippingProv || 'MI',
-                  shippingFull: paidReq.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
-                  isAccepted: true,
-                  escrowPaid: true,
-                  paymentStatus: 'paid_in_escrow'
-                };
+                AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+                  ? buildActiveEscrowOrderFromRequest(paidReq)
+                  : {
+                      id: paidReq.id,
+                      title: paidReq.title,
+                      budget: paidReq.budget,
+                      itemBudget: paidReq.budget,
+                      shippingPrice: paidReq.shippingPrice || 6.05,
+                      maker: paidReq.maker || 'Maker Certificato PrintForge',
+                      makerEmail: paidReq.makerEmail || '',
+                      makerUserId: paidReq.makerUserId || '',
+                      clientName: paidReq.clientName,
+                      clientEmail: paidReq.clientEmail,
+                      trackingNumber: paidReq.trackingNumber || 'PF-UPS-892104',
+                      carrier: paidReq.shippingCarrier || 'UPS Standard',
+                      shippingStatus: paidReq.shippingStatus || 'pending',
+                      makerPayoutAmount: paidReq.makerPayoutAmount,
+                      escrowRoomId: paidReq.escrowRoomId || paidReq.id,
+                      transferGroup: paidReq.transferGroup || ('ESCROW_ORDER_' + paidReq.id),
+                      timestamp: 'Pagata in Stripe Escrow',
+                      shippingStreet: paidReq.shippingStreet || '',
+                      shippingCity: paidReq.shippingCity || 'Milano',
+                      shippingCap: paidReq.shippingCap || '20121',
+                      shippingProv: paidReq.shippingProv || 'MI',
+                      shippingFull: paidReq.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
+                      isAccepted: true,
+                      escrowPaid: true,
+                      paymentStatus: 'paid_in_escrow'
+                    };
               }
 
               if (AppState.pendingOrderDraft && AppState.pendingOrderDraft.rfpId === paidId && typeof closeOrderReviewModal === 'function') {

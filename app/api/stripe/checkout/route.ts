@@ -7,13 +7,14 @@ import {
   getSupabasePublicConfig,
 } from '@/lib/supabase/serverAuth';
 import {
-  calculatePlatformFeeRate,
-  findMakerStripeAccount,
+  buildOrderTransferGroup,
+  computeEscrowFinancialSplit,
   isUuid,
   isValidEmail,
   markBroadcastRequestPaidInEscrow,
   parseBroadcastNotes,
   parseMoney,
+  updateOrderRowResilient,
   serializeMergedBroadcastNotes,
 } from '@/lib/stripe/escrowState';
 import {
@@ -407,47 +408,44 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      const { stripeAccountId, transfersActive } = await findMakerStripeAccount({
-        makerUserId: effectiveMakerUserId,
-        makerEmail: effectiveMakerEmail,
-        makerName: effectiveMakerName,
-        meta,
+      const escrowRoomId = String(orderId);
+      const transferGroup = buildOrderTransferGroup(orderId);
+      const escrowSplit = computeEscrowFinancialSplit({
+        manufacturingEur: mfgEur > 0 ? mfgEur : finalTotalCents / 100,
+        shippingEur: shipEur,
+        stripeFeeEur: feeEur,
+        grossPaidCents: finalTotalCents,
       });
 
       const sharedMetadata: Record<string, string> = {
         orderId: String(orderId),
         rfpId: String(orderId),
+        escrowRoomId,
+        transferGroup,
+        escrowTransferGroup: transferGroup,
         tableSource: 'broadcast_requests',
         clientId: String(clientId || meta.userId || ''),
         clientEmail: String(effectiveClientEmail || ''),
         makerName: String(effectiveMakerName || ''),
         makerEmail: String(effectiveMakerEmail || ''),
         makerUserId: String(effectiveMakerUserId || ''),
-        manufacturingEur: (mfgEur > 0 ? mfgEur : finalTotalCents / 100).toFixed(2),
-        shippingEur: shipEur.toFixed(2),
-        stripeFeeEur: feeEur.toFixed(2),
+        manufacturingEur: escrowSplit.manufacturingEur.toFixed(2),
+        shippingEur: escrowSplit.shippingEur.toFixed(2),
+        stripeFeeEur: escrowSplit.stripeFeeEur.toFixed(2),
+        platformFeeEur: escrowSplit.platformFeeEur.toFixed(2),
+        makerPayoutAmountEur: escrowSplit.makerPayoutEur.toFixed(2),
+        makerPayoutAmountCents: String(escrowSplit.makerPayoutCents),
         totalEur: (finalTotalCents / 100).toFixed(2),
-        escrowTransferGroup: `ESCROW_ORDER_${orderId}`,
       };
 
+      // Separate Charges and Transfers: collect 100% on PrintForge platform account
+      // with `transfer_group` linked to order / escrow_room_id. Transfer to Maker executes
+      // exclusively via server-side release once shipping_status === 'delivered'.
       const paymentIntentData: Stripe.Checkout.SessionCreateParams.PaymentIntentData =
         {
-          transfer_group: `ESCROW_ORDER_${orderId}`,
+          transfer_group: transferGroup,
           metadata: sharedMetadata,
         };
-
-      if (stripeAccountId && transfersActive) {
-        const feeRate = calculatePlatformFeeRate(mfgEur > 0 ? mfgEur : finalTotalCents / 100);
-        const platformCutCents =
-          Math.round((mfgEur > 0 ? mfgEur : finalTotalCents / 100) * feeRate * 100) +
-          feeCents;
-        const safeAppFeeCents = Math.min(
-          finalTotalCents - 1,
-          Math.max(0, platformCutCents)
-        );
-        paymentIntentData.application_fee_amount = safeAppFeeCents;
-        paymentIntentData.transfer_data = { destination: stripeAccountId };
-      }
 
       const sessionParams: Stripe.Checkout.SessionCreateParams = {
         mode: 'payment',
@@ -469,14 +467,18 @@ export async function POST(req: NextRequest) {
 
       const session = await createSessionWithSafePaymentMethods(sessionParams);
 
-      // Persist pending checkout & verified shipping metadata without marking request as paid yet
+      // Persist pending checkout, transfer_group, maker_payout_amount & shipping metadata (not paid yet)
       const pendingNotes = serializeMergedBroadcastNotes(broadcastReq.notes, {
         paymentStatus: 'checkout_pending',
         stripeCheckoutSessionId: session.id,
-        pendingManufacturingEur:
-          mfgEur > 0 ? Number(mfgEur.toFixed(2)) : undefined,
-        pendingShippingEur: Number(shipEur.toFixed(2)),
-        pendingStripeFeeEur: Number(feeEur.toFixed(2)),
+        escrowRoomId,
+        transferGroup,
+        pendingManufacturingEur: escrowSplit.manufacturingEur,
+        pendingShippingEur: escrowSplit.shippingEur,
+        pendingStripeFeeEur: escrowSplit.stripeFeeEur,
+        pendingMakerPayoutEur: escrowSplit.makerPayoutEur,
+        makerPayoutAmount: escrowSplit.makerPayoutEur,
+        makerPayoutCents: escrowSplit.makerPayoutCents,
         pendingTotalEur: Number((finalTotalCents / 100).toFixed(2)),
         paymentMethod: paymentMethod ? String(paymentMethod) : undefined,
         shippingName: verifiedShip.name,
@@ -490,13 +492,17 @@ export async function POST(req: NextRequest) {
         shippingFull: verifiedShip.full,
       });
 
-      await db
-        .from('broadcast_requests')
-        .update({
+      await updateOrderRowResilient({
+        table: 'broadcast_requests',
+        orderId,
+        payload: {
           notes: pendingNotes,
           client_city: `${verifiedShip.city} (${verifiedShip.prov})`,
-        })
-        .eq('id', orderId);
+          escrow_room_id: escrowRoomId,
+          transfer_group: transferGroup,
+          maker_payout_amount: escrowSplit.makerPayoutEur,
+        },
+      });
 
       return NextResponse.json({
         success: true,
@@ -573,28 +579,32 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const makerAcct = (order as any).maker?.stripe_account_id || null;
-      const { stripeAccountId, transfersActive } = makerAcct
-        ? await findMakerStripeAccount({ meta: { makerStripeAccountId: makerAcct } })
-        : { stripeAccountId: null, transfersActive: false };
+      const legacyTransferGroup = buildOrderTransferGroup(order.id);
+      const legacyMakerCents =
+        Number((order as any).price_maker_cents) > 0
+          ? Number((order as any).price_maker_cents)
+          : Math.max(
+              1,
+              totalCents -
+                (Number((order as any).application_fee_cents) ||
+                  Math.round(totalCents * 0.15))
+            );
+      const legacyMakerPayoutEur = Number((legacyMakerCents / 100).toFixed(2));
 
+      // Separate Charges and Transfers: hold full payment on PrintForge platform account
       const paymentIntentData: Stripe.Checkout.SessionCreateParams.PaymentIntentData =
         {
-          transfer_group: `ESCROW_ORDER_${order.id}`,
+          transfer_group: legacyTransferGroup,
           metadata: {
             orderId: order.id,
+            escrowRoomId: order.id,
+            transferGroup: legacyTransferGroup,
             tableSource: 'orders',
             clientId: clientId || order.client_id || '',
+            makerPayoutAmountEur: legacyMakerPayoutEur.toFixed(2),
+            makerPayoutAmountCents: String(legacyMakerCents),
           },
         };
-
-      if (stripeAccountId && transfersActive) {
-        paymentIntentData.application_fee_amount = Math.min(
-          totalCents - 1,
-          Math.max(0, Number(order.application_fee_cents) || Math.round(totalCents * 0.15))
-        );
-        paymentIntentData.transfer_data = { destination: stripeAccountId };
-      }
 
       const session = await stripe.checkout.sessions.create({
         mode: 'payment',
@@ -711,6 +721,7 @@ export async function GET(req: NextRequest) {
       const mfgEur = parseMoney(session.metadata?.manufacturingEur);
       const shipEur = parseMoney(session.metadata?.shippingEur);
       const feeEur = parseMoney(session.metadata?.stripeFeeEur);
+      const makerPayoutMeta = parseMoney(session.metadata?.makerPayoutAmountEur);
 
       const res = await markBroadcastRequestPaidInEscrow({
         orderId: resolvedOrderId,
@@ -720,6 +731,12 @@ export async function GET(req: NextRequest) {
         manufacturingEur: mfgEur > 0 ? mfgEur : null,
         shippingEur: session.metadata?.shippingEur !== undefined ? shipEur : null,
         stripeFeeEur: session.metadata?.stripeFeeEur !== undefined ? feeEur : null,
+        makerPayoutAmount: makerPayoutMeta > 0 ? makerPayoutMeta : null,
+        transferGroup:
+          session.metadata?.transferGroup ||
+          paymentIntentObj?.transfer_group ||
+          buildOrderTransferGroup(resolvedOrderId),
+        escrowRoomId: session.metadata?.escrowRoomId || resolvedOrderId,
         clientEmail: session.metadata?.clientEmail || session.customer_details?.email,
         makerName: session.metadata?.makerName,
         makerEmail: session.metadata?.makerEmail,
@@ -734,22 +751,48 @@ export async function GET(req: NextRequest) {
         .maybeSingle();
 
       if (broadcastFallback) {
+        const mfgEur = parseMoney(session.metadata?.manufacturingEur);
+        const shipEur = parseMoney(session.metadata?.shippingEur);
+        const feeEur = parseMoney(session.metadata?.stripeFeeEur);
+        const makerPayoutMeta = parseMoney(session.metadata?.makerPayoutAmountEur);
         const res = await markBroadcastRequestPaidInEscrow({
           orderId: resolvedOrderId,
           sessionId: session.id,
           paymentIntentId,
           amountTotalCents: session.amount_total,
+          manufacturingEur: mfgEur > 0 ? mfgEur : null,
+          shippingEur: session.metadata?.shippingEur !== undefined ? shipEur : null,
+          stripeFeeEur: session.metadata?.stripeFeeEur !== undefined ? feeEur : null,
+          makerPayoutAmount: makerPayoutMeta > 0 ? makerPayoutMeta : null,
+          transferGroup:
+            session.metadata?.transferGroup ||
+            paymentIntentObj?.transfer_group ||
+            buildOrderTransferGroup(resolvedOrderId),
+          escrowRoomId: session.metadata?.escrowRoomId || resolvedOrderId,
+          clientEmail: session.metadata?.clientEmail || session.customer_details?.email,
+          makerName: session.metadata?.makerName,
+          makerEmail: session.metadata?.makerEmail,
+          makerUserId: session.metadata?.makerUserId,
         });
         updatedRow = res.row || null;
       } else {
-        await supabaseAdmin
-          .from('orders')
-          .update({
+        const legacyMakerPayoutEur = parseMoney(session.metadata?.makerPayoutAmountEur);
+        await updateOrderRowResilient({
+          table: 'orders',
+          orderId: resolvedOrderId,
+          payload: {
             status: 'queued',
+            escrow_paid: true,
             stripe_payment_intent_id: paymentIntentId,
+            transfer_group:
+              session.metadata?.transferGroup ||
+              paymentIntentObj?.transfer_group ||
+              buildOrderTransferGroup(resolvedOrderId),
+            escrow_room_id: session.metadata?.escrowRoomId || resolvedOrderId,
+            ...(legacyMakerPayoutEur > 0 ? { maker_payout_amount: legacyMakerPayoutEur } : {}),
             updated_at: new Date().toISOString(),
-          })
-          .eq('id', resolvedOrderId);
+          },
+        });
       }
     }
 

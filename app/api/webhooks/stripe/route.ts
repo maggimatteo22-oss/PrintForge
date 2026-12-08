@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import { stripe } from '@/lib/stripe/stripeClient';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import {
+  buildOrderTransferGroup,
   isUuid,
   markBroadcastRequestPaidInEscrow,
   markBroadcastRequestRefunded,
@@ -10,6 +11,7 @@ import {
   persistCreatorStripeConnectState,
   serializeMergedBroadcastNotes,
   summarizeStripeConnectAccount,
+  updateOrderRowResilient,
 } from '@/lib/stripe/escrowState';
 
 async function handleCheckoutPaidEvent(session: Stripe.Checkout.Session) {
@@ -22,13 +24,18 @@ async function handleCheckoutPaidEvent(session: Stripe.Checkout.Session) {
       : session.payment_intent?.id || null;
 
   const tableSource = session.metadata?.tableSource;
+  const mfgEur = parseMoney(session.metadata?.manufacturingEur);
+  const shipEur = parseMoney(session.metadata?.shippingEur);
+  const feeEur = parseMoney(session.metadata?.stripeFeeEur);
+  const makerPayoutEur = parseMoney(session.metadata?.makerPayoutAmountEur);
+  const transferGroup =
+    session.metadata?.transferGroup ||
+    session.metadata?.escrowTransferGroup ||
+    buildOrderTransferGroup(orderId);
+  const escrowRoomId = session.metadata?.escrowRoomId || orderId;
 
   // 1. Update public.broadcast_requests (Canonical SPA table with Realtime sync)
   if (tableSource === 'broadcast_requests' || !isUuid(orderId)) {
-    const mfgEur = parseMoney(session.metadata?.manufacturingEur);
-    const shipEur = parseMoney(session.metadata?.shippingEur);
-    const feeEur = parseMoney(session.metadata?.stripeFeeEur);
-
     await markBroadcastRequestPaidInEscrow({
       orderId,
       sessionId: session.id,
@@ -40,6 +47,9 @@ async function handleCheckoutPaidEvent(session: Stripe.Checkout.Session) {
       manufacturingEur: mfgEur > 0 ? mfgEur : null,
       shippingEur: session.metadata?.shippingEur !== undefined ? shipEur : null,
       stripeFeeEur: session.metadata?.stripeFeeEur !== undefined ? feeEur : null,
+      makerPayoutAmount: makerPayoutEur > 0 ? makerPayoutEur : null,
+      transferGroup,
+      escrowRoomId,
       clientEmail:
         session.metadata?.clientEmail || session.customer_details?.email || null,
       makerName: session.metadata?.makerName || null,
@@ -62,18 +72,29 @@ async function handleCheckoutPaidEvent(session: Stripe.Checkout.Session) {
       sessionId: session.id,
       paymentIntentId,
       amountTotalCents: session.amount_total,
+      manufacturingEur: mfgEur > 0 ? mfgEur : null,
+      shippingEur: session.metadata?.shippingEur !== undefined ? shipEur : null,
+      stripeFeeEur: session.metadata?.stripeFeeEur !== undefined ? feeEur : null,
+      makerPayoutAmount: makerPayoutEur > 0 ? makerPayoutEur : null,
+      transferGroup,
+      escrowRoomId,
     });
     return;
   }
 
-  await supabaseAdmin
-    .from('orders')
-    .update({
+  await updateOrderRowResilient({
+    table: 'orders',
+    orderId,
+    payload: {
       status: 'queued',
+      escrow_paid: true,
       stripe_payment_intent_id: paymentIntentId,
+      transfer_group: transferGroup,
+      escrow_room_id: escrowRoomId,
+      ...(makerPayoutEur > 0 ? { maker_payout_amount: makerPayoutEur } : {}),
       updated_at: new Date().toISOString(),
-    })
-    .eq('id', orderId);
+    },
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -120,6 +141,7 @@ export async function POST(req: NextRequest) {
           const mfgEur = parseMoney(pi.metadata?.manufacturingEur);
           const shipEur = parseMoney(pi.metadata?.shippingEur);
           const feeEur = parseMoney(pi.metadata?.stripeFeeEur);
+          const makerPayoutEur = parseMoney(pi.metadata?.makerPayoutAmountEur);
 
           await markBroadcastRequestPaidInEscrow({
             orderId,
@@ -128,11 +150,56 @@ export async function POST(req: NextRequest) {
             manufacturingEur: mfgEur > 0 ? mfgEur : null,
             shippingEur: pi.metadata?.shippingEur !== undefined ? shipEur : null,
             stripeFeeEur: pi.metadata?.stripeFeeEur !== undefined ? feeEur : null,
+            makerPayoutAmount: makerPayoutEur > 0 ? makerPayoutEur : null,
+            transferGroup:
+              pi.transfer_group ||
+              pi.metadata?.transferGroup ||
+              buildOrderTransferGroup(orderId),
+            escrowRoomId: pi.metadata?.escrowRoomId || orderId,
             clientEmail: pi.metadata?.clientEmail || pi.receipt_email || null,
             makerName: pi.metadata?.makerName || null,
             makerEmail: pi.metadata?.makerEmail || null,
             makerUserId: pi.metadata?.makerUserId || null,
           });
+        }
+        break;
+      }
+
+      case 'charge.dispute.created': {
+        const dispute = event.data.object as Stripe.Dispute;
+        const piId =
+          typeof dispute.payment_intent === 'string'
+            ? dispute.payment_intent
+            : dispute.payment_intent?.id || null;
+        if (piId) {
+          const { data: row } = await supabaseAdmin
+            .from('broadcast_requests')
+            .select('*')
+            .eq('stripe_payment_intent_id', piId)
+            .maybeSingle();
+          if (row && !row.stripe_transfer_id) {
+            const disputedAtIso = new Date().toISOString();
+            const reason = `Stripe Dispute (${dispute.reason || 'general'})`;
+            const mergedNotes = serializeMergedBroadcastNotes(row.notes, {
+              isDisputed: true,
+              shippingStatus: 'disputed',
+              paymentStatus: 'disputed',
+              disputeReason: reason,
+              disputedAt: disputedAtIso,
+            });
+            await updateOrderRowResilient({
+              table: 'broadcast_requests',
+              orderId: row.id,
+              payload: {
+                status: 'disputed',
+                shipping_status: 'disputed',
+                payment_status: 'disputed',
+                disputed_at: disputedAtIso,
+                dispute_reason: reason,
+                notes: mergedNotes,
+              },
+            });
+          }
         }
         break;
       }

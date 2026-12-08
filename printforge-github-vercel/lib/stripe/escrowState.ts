@@ -685,19 +685,10 @@ export async function findMakerStripeAccount(params: {
   }
 }
 
-async function broadcastEscrowPaidRealtime(payload: {
-  rfpId: string;
-  paymentIntentId?: string | null;
-  amountTotalCents?: number | null;
-  paidAt: string;
-  makerName?: string;
-  makerEmail?: string;
-  makerUserId?: string;
-  clientId?: string;
-  clientEmail?: string;
-  manufacturingEur?: number;
-  shippingEur?: number;
-}): Promise<void> {
+export async function broadcastEscrowRealtimeEvent(
+  event: string,
+  payload: Record<string, any>
+): Promise<void> {
   try {
     const supabaseUrl = normalizeSupabaseBaseUrl(
       process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
@@ -716,16 +707,303 @@ async function broadcastEscrowPaidRealtime(payload: {
         messages: [
           {
             topic: 'printforge_global_sync',
-            event: 'escrow_payment_completed',
+            event,
             payload,
           },
         ],
       }),
-      signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(2500) : undefined,
+      signal:
+        typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+          ? AbortSignal.timeout(2500)
+          : undefined,
     });
   } catch {
     // Non-blocking best-effort broadcast alongside Postgres Changes
   }
+}
+
+async function broadcastEscrowPaidRealtime(payload: {
+  rfpId: string;
+  paymentIntentId?: string | null;
+  amountTotalCents?: number | null;
+  paidAt: string;
+  makerName?: string;
+  makerEmail?: string;
+  makerUserId?: string;
+  clientId?: string;
+  clientEmail?: string;
+  manufacturingEur?: number;
+  shippingEur?: number;
+  makerPayoutAmount?: number;
+  transferGroup?: string;
+  escrowRoomId?: string;
+  shippingStatus?: CanonicalShippingStatus;
+}): Promise<void> {
+  await broadcastEscrowRealtimeEvent('escrow_payment_completed', payload);
+}
+
+export function buildOrderTransferGroup(orderId: string): string {
+  return `ESCROW_ORDER_${String(orderId || '').trim()}`;
+}
+
+export interface EscrowFinancialSplit {
+  manufacturingEur: number;
+  shippingEur: number;
+  stripeFeeEur: number;
+  platformFeeRate: number;
+  platformFeeCents: number;
+  platformFeeEur: number;
+  makerPayoutCents: number;
+  makerPayoutEur: number;
+}
+
+/**
+ * Computes canonical Separate-Charges-and-Transfers split:
+ * - PrintForge collects total (manufacturing + Packlink shipping + Stripe fee) on platform account.
+ * - Platform retains tiered commission on manufacturing + shipping/processing allocations.
+ * - Maker receives net `makerPayoutCents` (`maker_payout_amount` in EUR) strictly after delivery.
+ */
+export function computeEscrowFinancialSplit(params: {
+  manufacturingEur?: number | null;
+  shippingEur?: number | null;
+  stripeFeeEur?: number | null;
+  grossPaidCents?: number | null;
+  overrideMakerPayoutEur?: number | null;
+}): EscrowFinancialSplit {
+  const shipEur = Math.max(0, Number(params.shippingEur || 0) || 0);
+  const feeEur = Math.max(0, Number(params.stripeFeeEur || 0) || 0);
+  const grossCents =
+    params.grossPaidCents && Number.isFinite(Number(params.grossPaidCents)) && Number(params.grossPaidCents) > 0
+      ? Math.round(Number(params.grossPaidCents))
+      : 0;
+
+  let mfgEur = Math.max(0, Number(params.manufacturingEur || 0) || 0);
+  if (mfgEur <= 0 && grossCents > 0) {
+    const inferredMfgCents = Math.max(
+      0,
+      grossCents - Math.round(shipEur * 100) - Math.round(feeEur * 100)
+    );
+    mfgEur = Number(((inferredMfgCents > 0 ? inferredMfgCents : grossCents) / 100).toFixed(2));
+  }
+
+  const mfgCents = Math.round(mfgEur * 100);
+  const platformFeeRate = calculatePlatformFeeRate(mfgEur);
+
+  let platformFeeCents = Math.round(mfgCents * platformFeeRate);
+  let makerPayoutCents = Math.max(0, mfgCents - platformFeeCents);
+
+  if (
+    params.overrideMakerPayoutEur !== undefined &&
+    params.overrideMakerPayoutEur !== null &&
+    Number(params.overrideMakerPayoutEur) > 0
+  ) {
+    const overrideCents = Math.round(Number(params.overrideMakerPayoutEur) * 100);
+    if (overrideCents > 0) {
+      makerPayoutCents = mfgCents > 0 ? Math.min(overrideCents, mfgCents) : overrideCents;
+      platformFeeCents = Math.max(0, mfgCents - makerPayoutCents);
+    }
+  }
+
+  if (grossCents > 0 && makerPayoutCents > grossCents) {
+    makerPayoutCents = grossCents;
+  }
+
+  return {
+    manufacturingEur: Number((mfgCents / 100).toFixed(2)),
+    shippingEur: Number(shipEur.toFixed(2)),
+    stripeFeeEur: Number(feeEur.toFixed(2)),
+    platformFeeRate,
+    platformFeeCents,
+    platformFeeEur: Number((platformFeeCents / 100).toFixed(2)),
+    makerPayoutCents,
+    makerPayoutEur: Number((makerPayoutCents / 100).toFixed(2)),
+  };
+}
+
+export type CanonicalShippingStatus =
+  | 'pending'
+  | 'in_transit'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'disputed';
+
+export function extractEscrowShippingAndDisputeState(row: Record<string, any> | null | undefined): {
+  isDisputed: boolean;
+  isEscrowPaid: boolean;
+  isReleased: boolean;
+  shippingStatus: CanonicalShippingStatus;
+  stripeTransferId: string | null;
+  releasedAt: string | null;
+  stripePaymentIntentId: string | null;
+  transferGroup: string;
+  escrowRoomId: string;
+  meta: Record<string, any>;
+} {
+  const safeRow = row || {};
+  const meta = parseBroadcastNotes(safeRow.notes).meta || {};
+  const stUpper = String(safeRow.status || '').toUpperCase().trim();
+  const stLower = stUpper.toLowerCase();
+  const rawShipLower = String(
+    safeRow.shipping_status || meta.shippingStatus || ''
+  )
+    .toLowerCase()
+    .trim();
+
+  const isDisputed = Boolean(
+    stLower === 'disputed' ||
+      stUpper.includes('DISPUT') ||
+      stUpper.includes('CONTESTAZION') ||
+      stUpper.includes('ARBITRAT') ||
+      rawShipLower === 'disputed' ||
+      meta.isDisputed === true ||
+      meta.shippingStatus === 'disputed' ||
+      meta.paymentStatus === 'disputed' ||
+      safeRow.disputed_at
+  );
+
+  const isRefunded = Boolean(
+    safeRow.payment_status === 'refunded' ||
+      meta.paymentStatus === 'refunded' ||
+      stUpper.includes('RIMBORSAT')
+  );
+
+  const stripeTransferId =
+    (typeof safeRow.stripe_transfer_id === 'string' && safeRow.stripe_transfer_id.trim()) ||
+    (typeof meta.stripeTransferId === 'string' && meta.stripeTransferId.trim()) ||
+    null;
+
+  const releasedAt =
+    (typeof safeRow.released_at === 'string' && safeRow.released_at.trim()) ||
+    (typeof meta.releasedAt === 'string' && meta.releasedAt.trim()) ||
+    (typeof meta.escrowReleasedAt === 'string' && meta.escrowReleasedAt.trim()) ||
+    null;
+
+  const stripePaymentIntentId =
+    (typeof safeRow.stripe_payment_intent_id === 'string' && safeRow.stripe_payment_intent_id.trim()) ||
+    (typeof meta.stripePaymentIntentId === 'string' && meta.stripePaymentIntentId.trim()) ||
+    null;
+
+  const isEscrowPaid =
+    !isRefunded &&
+    Boolean(
+      safeRow.escrow_paid === true ||
+        safeRow.payment_status === 'paid_in_escrow' ||
+        safeRow.payment_status === 'released_to_maker' ||
+        stLower === 'escrow_paid' ||
+        meta.escrowPaid === true ||
+        meta.paymentStatus === 'paid_in_escrow' ||
+        meta.paymentStatus === 'released_to_maker' ||
+        stUpper.includes('PAGATA IN ESCROW') ||
+        (stripePaymentIntentId && stripePaymentIntentId.startsWith('pi_'))
+    );
+
+  let shippingStatus: CanonicalShippingStatus = 'pending';
+  if (isDisputed) {
+    shippingStatus = 'disputed';
+  } else if (
+    rawShipLower === 'delivered' ||
+    meta.isDelivered === true ||
+    stLower === 'completed' ||
+    stUpper.includes('CONSEGNAT') ||
+    stUpper === 'COMPLETATO' ||
+    stUpper.includes('COMPLETAT') ||
+    stUpper.includes('SVINCOLAT')
+  ) {
+    shippingStatus = 'delivered';
+  } else if (rawShipLower === 'out_for_delivery' || stUpper.includes('IN CONSEGNA')) {
+    shippingStatus = 'out_for_delivery';
+  } else if (
+    rawShipLower === 'in_transit' ||
+    meta.isShipped === true ||
+    stUpper.includes('SPEDIT') ||
+    stUpper.includes('TRANSIT')
+  ) {
+    shippingStatus = 'in_transit';
+  }
+
+  const orderId = String(safeRow.id || safeRow.request_id || '').trim();
+  const transferGroup =
+    (typeof safeRow.transfer_group === 'string' && safeRow.transfer_group.trim()) ||
+    (typeof meta.transferGroup === 'string' && meta.transferGroup.trim()) ||
+    (orderId ? buildOrderTransferGroup(orderId) : '');
+  const escrowRoomId =
+    (typeof safeRow.escrow_room_id === 'string' && safeRow.escrow_room_id.trim()) ||
+    (typeof meta.escrowRoomId === 'string' && meta.escrowRoomId.trim()) ||
+    orderId;
+
+  return {
+    isDisputed,
+    isEscrowPaid,
+    isReleased: Boolean(stripeTransferId),
+    shippingStatus,
+    stripeTransferId,
+    releasedAt,
+    stripePaymentIntentId,
+    transferGroup,
+    escrowRoomId,
+    meta,
+  };
+}
+
+function extractMissingSchemaColumn(err: any): string | null {
+  const code = String(err?.code || '');
+  const msg = String(err?.message || '');
+  if (
+    code !== 'PGRST204' &&
+    code !== '42703' &&
+    !msg.includes('Could not find the') &&
+    !msg.includes('does not exist')
+  ) {
+    return null;
+  }
+  const pgrstMatch = msg.match(/Could not find the ['"]([a-zA-Z0-9_]+)['"] column/i);
+  if (pgrstMatch?.[1]) return pgrstMatch[1];
+  const pgMatch = msg.match(/column\s+["']?([a-zA-Z0-9_]+)["']?\s+(?:of relation|does not exist)/i);
+  if (pgMatch?.[1]) return pgMatch[1];
+  return null;
+}
+
+/**
+ * Updates `broadcast_requests` (or `orders`) safely, iteratively stripping optional columns
+ * that may not exist on unmigrated databases without ever losing `notes` metadata.
+ */
+export async function updateOrderRowResilient(params: {
+  table?: 'broadcast_requests' | 'orders';
+  orderId: string;
+  payload: Record<string, any>;
+  requireNullStripeTransferId?: boolean;
+}): Promise<{ data: any | null; error: any | null }> {
+  const table = params.table || 'broadcast_requests';
+  const candidate = { ...params.payload };
+
+  for (let attempt = 0; attempt < 14; attempt++) {
+    let query = supabaseAdmin
+      .from(table)
+      .update(candidate)
+      .eq('id', params.orderId);
+
+    if (
+      params.requireNullStripeTransferId &&
+      Object.prototype.hasOwnProperty.call(candidate, 'stripe_transfer_id')
+    ) {
+      // No-op here: handled explicitly by caller or below when column exists
+    }
+
+    const { data, error } = await query.select('*').maybeSingle();
+    if (!error) {
+      return { data: data || null, error: null };
+    }
+
+    const missingCol = extractMissingSchemaColumn(error);
+    if (missingCol && Object.prototype.hasOwnProperty.call(candidate, missingCol)) {
+      delete candidate[missingCol];
+      continue;
+    }
+
+    return { data: null, error };
+  }
+
+  return { data: null, error: { message: 'Max schema fallback retries exceeded.' } };
 }
 
 export async function markBroadcastRequestPaidInEscrow(params: {
@@ -737,6 +1015,9 @@ export async function markBroadcastRequestPaidInEscrow(params: {
   manufacturingEur?: number | null;
   shippingEur?: number | null;
   stripeFeeEur?: number | null;
+  makerPayoutAmount?: number | null;
+  transferGroup?: string | null;
+  escrowRoomId?: string | null;
   clientEmail?: string | null;
   makerName?: string | null;
   makerEmail?: string | null;
@@ -760,6 +1041,7 @@ export async function markBroadcastRequestPaidInEscrow(params: {
 
   const parsed = parseBroadcastNotes(row.notes);
   const existingMeta = parsed.meta || {};
+  const existingState = extractEscrowShippingAndDisputeState(row);
 
   const mfgEur =
     params.manufacturingEur && params.manufacturingEur > 0
@@ -786,6 +1068,39 @@ export async function markBroadcastRequestPaidInEscrow(params: {
       : parseMoney(existingMeta.pendingTotalEur) ||
         Number((mfgEur + shipEur + feeEur).toFixed(2));
 
+  const split = computeEscrowFinancialSplit({
+    manufacturingEur: mfgEur > 0 ? mfgEur : null,
+    shippingEur: shipEur,
+    stripeFeeEur: feeEur,
+    grossPaidCents:
+      params.amountTotalCents && params.amountTotalCents > 0
+        ? params.amountTotalCents
+        : Math.round(paidTotalEur * 100),
+    overrideMakerPayoutEur:
+      params.makerPayoutAmount && params.makerPayoutAmount > 0
+        ? params.makerPayoutAmount
+        : row.maker_payout_amount > 0
+        ? Number(row.maker_payout_amount)
+        : existingMeta.makerPayoutAmount > 0
+        ? Number(existingMeta.makerPayoutAmount)
+        : existingMeta.pendingMakerPayoutEur > 0
+        ? Number(existingMeta.pendingMakerPayoutEur)
+        : null,
+  });
+
+  const transferGroup =
+    (typeof params.transferGroup === 'string' && params.transferGroup.trim()) ||
+    existingState.transferGroup ||
+    buildOrderTransferGroup(orderId);
+  const escrowRoomId =
+    (typeof params.escrowRoomId === 'string' && params.escrowRoomId.trim()) ||
+    existingState.escrowRoomId ||
+    orderId;
+  const effectivePaymentIntentId =
+    params.paymentIntentId ||
+    existingState.stripePaymentIntentId ||
+    undefined;
+
   const effectiveMakerName =
     row.maker_name || existingMeta.makerName || params.makerName || undefined;
   const effectiveMakerEmail =
@@ -794,25 +1109,43 @@ export async function markBroadcastRequestPaidInEscrow(params: {
     row.maker_id || existingMeta.maker_id || existingMeta.makerUserId || params.makerUserId || undefined;
   const paidAtIso = existingMeta.paidAt || row.paid_at || new Date().toISOString();
 
+  // Preserve higher-order states (disputed, completed/released, in_transit) if webhook runs out-of-order
+  const preservedStatus = existingState.isDisputed
+    ? row.status || 'disputed'
+    : existingState.isReleased || String(row.status || '').toLowerCase() === 'completed'
+    ? row.status || 'completed'
+    : existingState.shippingStatus === 'in_transit' || existingState.shippingStatus === 'out_for_delivery'
+    ? row.status || 'Spedito (In transito al corriere)'
+    : 'PAGATA IN ESCROW';
+
+  const resolvedPaymentStatus = existingState.isReleased
+    ? 'released_to_maker'
+    : existingState.isDisputed
+    ? 'disputed'
+    : 'paid_in_escrow';
+
   const mergedNotes = serializeMergedBroadcastNotes(row.notes, {
     requestId: row.request_id || row.id,
-    isAccepted: true,
+    escrowRoomId,
+    transferGroup,
+    isAccepted: existingState.isReleased ? false : true,
     escrowPaid: true,
-    paymentStatus: 'paid_in_escrow',
+    paymentStatus: resolvedPaymentStatus,
+    shippingStatus: existingState.shippingStatus,
     paidAt: paidAtIso,
     stripeCheckoutSessionId:
       params.sessionId || existingMeta.stripeCheckoutSessionId || undefined,
-    stripePaymentIntentId:
-      params.paymentIntentId ||
-      row.stripe_payment_intent_id ||
-      existingMeta.stripePaymentIntentId ||
-      undefined,
+    stripePaymentIntentId: effectivePaymentIntentId,
     paymentMethod:
       params.paymentMethod || existingMeta.paymentMethod || 'stripe_card',
     manufacturingEur:
-      mfgEur > 0 ? Number(mfgEur.toFixed(2)) : existingMeta.manufacturingEur,
-    shippingEur: Number(shipEur.toFixed(2)),
-    stripeFeeEur: Number(feeEur.toFixed(2)),
+      split.manufacturingEur > 0 ? split.manufacturingEur : existingMeta.manufacturingEur,
+    shippingEur: split.shippingEur,
+    stripeFeeEur: split.stripeFeeEur,
+    platformFeeRate: split.platformFeeRate,
+    platformFeeEur: split.platformFeeEur,
+    makerPayoutAmount: split.makerPayoutEur,
+    makerPayoutCents: split.makerPayoutCents,
     totalPaidEur:
       paidTotalEur > 0 ? Number(paidTotalEur.toFixed(2)) : undefined,
     makerName: effectiveMakerName,
@@ -821,58 +1154,36 @@ export async function markBroadcastRequestPaidInEscrow(params: {
     maker_id: isUuid(effectiveMakerUserId) ? effectiveMakerUserId : undefined,
   });
 
-  const baseUpdatePayload: Record<string, any> = {
-    status: 'PAGATA IN ESCROW',
+  const updatePayload: Record<string, any> = {
+    status: preservedStatus,
     notes: mergedNotes,
+    escrow_paid: true,
+    payment_status: resolvedPaymentStatus,
+    paid_at: paidAtIso,
+    escrow_room_id: escrowRoomId,
+    transfer_group: transferGroup,
+    maker_payout_amount: split.makerPayoutEur,
+    shipping_status: existingState.shippingStatus,
   };
 
-  if (params.paymentIntentId) {
-    baseUpdatePayload.stripe_payment_intent_id = params.paymentIntentId;
+  if (effectivePaymentIntentId) {
+    updatePayload.stripe_payment_intent_id = effectivePaymentIntentId;
   }
   if (effectiveMakerName && !row.maker_name) {
-    baseUpdatePayload.maker_name = effectiveMakerName;
+    updatePayload.maker_name = effectiveMakerName;
   }
   if (isUuid(effectiveMakerUserId) && !row.maker_id) {
-    baseUpdatePayload.maker_id = effectiveMakerUserId;
+    updatePayload.maker_id = effectiveMakerUserId;
   }
-  if (mfgEur > 0) {
-    baseUpdatePayload.budget = '€ ' + mfgEur.toFixed(2).replace('.', ',');
+  if (split.manufacturingEur > 0) {
+    updatePayload.budget = '€ ' + split.manufacturingEur.toFixed(2).replace('.', ',');
   }
 
-  const strictUpdatePayload: Record<string, any> = {
-    ...baseUpdatePayload,
-    escrow_paid: true,
-    payment_status: 'paid_in_escrow',
-    paid_at: paidAtIso,
-  };
-
-  let { data: updatedRow, error: updateErr } = await supabaseAdmin
-    .from('broadcast_requests')
-    .update(strictUpdatePayload)
-    .eq('id', orderId)
-    .select('*')
-    .maybeSingle();
-
-  if (updateErr) {
-    const errMsg = String(updateErr.message || '');
-    if (
-      errMsg.includes('escrow_paid') ||
-      errMsg.includes('payment_status') ||
-      errMsg.includes('paid_at') ||
-      errMsg.includes('maker_id') ||
-      String(updateErr.code || '') === 'PGRST204' ||
-      String(updateErr.code || '') === '42703'
-    ) {
-      const legacyPayload = { ...baseUpdatePayload };
-      if (errMsg.includes('maker_id')) delete legacyPayload.maker_id;
-      ({ data: updatedRow, error: updateErr } = await supabaseAdmin
-        .from('broadcast_requests')
-        .update(legacyPayload)
-        .eq('id', orderId)
-        .select('*')
-        .maybeSingle());
-    }
-  }
+  const { data: updatedRow, error: updateErr } = await updateOrderRowResilient({
+    table: 'broadcast_requests',
+    orderId,
+    payload: updatePayload,
+  });
 
   if (updateErr) {
     return { found: true, updated: false, error: updateErr.message };
@@ -880,7 +1191,7 @@ export async function markBroadcastRequestPaidInEscrow(params: {
 
   await broadcastEscrowPaidRealtime({
     rfpId: orderId,
-    paymentIntentId: params.paymentIntentId || row.stripe_payment_intent_id || null,
+    paymentIntentId: effectivePaymentIntentId || null,
     amountTotalCents: params.amountTotalCents || null,
     paidAt: paidAtIso,
     makerName: effectiveMakerName || '',
@@ -888,8 +1199,12 @@ export async function markBroadcastRequestPaidInEscrow(params: {
     makerUserId: effectiveMakerUserId ? String(effectiveMakerUserId) : '',
     clientId: String(row.client_id || existingMeta.client_id || existingMeta.userId || ''),
     clientEmail: String(row.client_email || existingMeta.clientEmail || params.clientEmail || ''),
-    manufacturingEur: mfgEur > 0 ? Number(mfgEur.toFixed(2)) : undefined,
-    shippingEur: Number(shipEur.toFixed(2)),
+    manufacturingEur: split.manufacturingEur > 0 ? split.manufacturingEur : undefined,
+    shippingEur: split.shippingEur,
+    makerPayoutAmount: split.makerPayoutEur,
+    transferGroup,
+    escrowRoomId,
+    shippingStatus: existingState.shippingStatus,
   });
 
   if (updatedRow) {
