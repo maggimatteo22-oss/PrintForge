@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { authenticateSupabaseRequest } from '@/lib/supabase/serverAuth';
+import { authenticateSupabaseRequest, createUserScopedSupabaseClient } from '@/lib/supabase/serverAuth';
 import {
   isValidEmail,
   isValidLiveStripeAccountId,
@@ -143,6 +143,38 @@ async function upsertUserRoleBestEffort(params: {
   }
 }
 
+function sanitizeCreatorAddress(
+  rawAddress: unknown,
+  existingAddress: any
+): Record<string, any> | null {
+  const existing =
+    existingAddress && typeof existingAddress === 'object' ? existingAddress : null;
+  if (!rawAddress || typeof rawAddress !== 'object') {
+    return existing;
+  }
+  const src = rawAddress as Record<string, any>;
+  const makerName = String(src.makerName || '').trim();
+  const street = String(src.street || '').trim();
+  const city = String(src.city || '').trim();
+  const cap = String(src.cap || '').trim();
+  const prov = String(src.prov || '').toUpperCase().trim();
+  const phone = String(src.phone || '').trim();
+
+  if (!street || !city || !cap) {
+    return existing;
+  }
+
+  return {
+    makerName: makerName || existing?.makerName || 'Officina Maker 3D',
+    street,
+    city,
+    cap,
+    prov,
+    phone,
+    updatedAt: src.updatedAt ? String(src.updatedAt) : new Date().toISOString(),
+  };
+}
+
 async function upsertSafeCloudProfile(params: {
   userId: string;
   email: string;
@@ -150,9 +182,19 @@ async function upsertSafeCloudProfile(params: {
   role: 'client' | 'creator';
   creatorData?: Record<string, any> | null;
   payoutConfig?: Record<string, any> | null;
+  creatorAddress?: Record<string, any> | null;
+  userAccessToken?: string | null;
 }) {
   const cleanId = toProfileRowId(params.email);
-  const { data: existing } = await supabaseAdmin
+  const hasServiceKey = Boolean(
+    process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      !process.env.SUPABASE_SERVICE_ROLE_KEY.includes('placeholder-service-key')
+  );
+  const dbClient = hasServiceKey
+    ? supabaseAdmin
+    : createUserScopedSupabaseClient(params.userAccessToken) || supabaseAdmin;
+
+  const { data: existing } = await dbClient
     .from('broadcast_requests')
     .select('notes')
     .eq('id', cleanId)
@@ -177,6 +219,8 @@ async function upsertSafeCloudProfile(params: {
     verifiedStripeAccountId && existingMeta?.chargesEnabled === true
   );
   const payoutVerified = Boolean(verifiedStripeAccountId && payoutsEnabled && detailsSubmitted);
+  const resolvedCreatorAddress =
+    params.creatorAddress ?? existingMeta.creatorAddress ?? null;
 
   const sanitizedNotesObj: Record<string, any> = {
     ...existingMeta,
@@ -195,6 +239,7 @@ async function upsertSafeCloudProfile(params: {
     detailsSubmitted,
     creatorData: params.creatorData ?? existingMeta.creatorData ?? null,
     payoutConfig: params.payoutConfig ?? existingMeta.payoutConfig ?? null,
+    ...(resolvedCreatorAddress ? { creatorAddress: resolvedCreatorAddress } : {}),
     syncedAt: new Date().toISOString(),
   };
   delete sanitizedNotesObj.password;
@@ -215,13 +260,13 @@ async function upsertSafeCloudProfile(params: {
     client_id: params.userId,
   };
 
-  const { error } = await supabaseAdmin
+  const { error } = await dbClient
     .from('broadcast_requests')
     .upsert(withIsolationCols, { onConflict: 'id' });
 
   if (error) {
     // Fallback gracefully if optional isolation columns are missing or mismatching
-    const { error: fallbackErr } = await supabaseAdmin
+    const { error: fallbackErr } = await dbClient
       .from('broadcast_requests')
       .upsert(basePayload, { onConflict: 'id' });
     if (fallbackErr) {
@@ -376,8 +421,9 @@ export async function POST(req: NextRequest) {
     }
 
     if (mode === 'sync_role' || mode === 'profile_lookup') {
+      const headerFallbackToken = req.headers.get('x-supabase-auth') || undefined;
       const authRes = await authenticateSupabaseRequest(req, {
-        fallbackToken: body?.accessToken,
+        fallbackToken: body?.accessToken || headerFallbackToken,
         missingTokenMessage: 'Token sessione mancante.',
       });
       const authUser = authRes.user;
@@ -390,7 +436,14 @@ export async function POST(req: NextRequest) {
 
       const email = authUser.email.toLowerCase().trim();
       const profileId = toProfileRowId(email);
-      const { data: existing } = await supabaseAdmin
+      const hasServiceKey = Boolean(
+        process.env.SUPABASE_SERVICE_ROLE_KEY &&
+          !process.env.SUPABASE_SERVICE_ROLE_KEY.includes('placeholder-service-key')
+      );
+      const dbClient = hasServiceKey
+        ? supabaseAdmin
+        : createUserScopedSupabaseClient(authRes.accessToken) || supabaseAdmin;
+      const { data: existing } = await dbClient
         .from('broadcast_requests')
         .select('notes')
         .eq('id', profileId)
@@ -398,6 +451,14 @@ export async function POST(req: NextRequest) {
 
       const existingMeta = existing?.notes ? parseBroadcastNotes(existing.notes).meta : {};
       delete existingMeta.password;
+      const fallbackMetaAddress = sanitizeCreatorAddress(
+        authUser.user_metadata?.creatorAddress,
+        null
+      );
+      const storedCreatorAddress = sanitizeCreatorAddress(
+        existingMeta?.creatorAddress,
+        fallbackMetaAddress
+      );
 
       if (mode === 'profile_lookup') {
         const metaRole =
@@ -424,7 +485,7 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({
           success: true,
-          profile: existing
+          profile: existing || storedCreatorAddress
             ? {
                 ...existingMeta,
                 id: authUser.id,
@@ -437,6 +498,7 @@ export async function POST(req: NextRequest) {
                 chargesEnabled,
                 detailsSubmitted,
                 stripeConnected: payoutVerified,
+                ...(storedCreatorAddress ? { creatorAddress: storedCreatorAddress } : {}),
                 payoutConfig: existingMeta?.payoutConfig
                   ? {
                       ...existingMeta.payoutConfig,
@@ -485,6 +547,11 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const finalCreatorAddress = sanitizeCreatorAddress(
+        body?.creatorAddress,
+        storedCreatorAddress
+      );
+
       const finalCreatorData =
         sanitizedPayoutRes.payoutConfig?.iban
           ? {
@@ -502,6 +569,7 @@ export async function POST(req: NextRequest) {
             role,
             full_name: name,
             name,
+            ...(finalCreatorAddress ? { creatorAddress: finalCreatorAddress } : {}),
           },
         });
       } catch {
@@ -522,6 +590,8 @@ export async function POST(req: NextRequest) {
         role,
         creatorData: finalCreatorData,
         payoutConfig: sanitizedPayoutRes.payoutConfig,
+        creatorAddress: finalCreatorAddress,
+        userAccessToken: authRes.accessToken,
       });
 
       return NextResponse.json({
@@ -532,6 +602,7 @@ export async function POST(req: NextRequest) {
           name,
           role,
           payoutConfig: sanitizedPayoutRes.payoutConfig,
+          creatorAddress: finalCreatorAddress,
           stripeAccountId: sanitizedPayoutRes.payoutConfig?.stripeAccountId || existingMeta?.stripeAccountId || null,
         },
       });

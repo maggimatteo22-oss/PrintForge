@@ -9492,7 +9492,8 @@
         chargesEnabled: false,
         detailsSubmitted: false,
         stripeConnected: false,
-        creatorData: null
+        creatorData: null,
+        creatorAddress: null
       },
       // Cloud database sync status
       cloudSynced: true,
@@ -10007,7 +10008,8 @@
           detailsSubmitted: false,
           stripeConnected: false,
           creatorData: null,
-          payoutConfig: null
+          payoutConfig: null,
+          creatorAddress: null
         };
         AppState.broadcastRequests = [];
         AppState.loadedRequestInStudio = null;
@@ -10294,6 +10296,9 @@
                     if (freshProfile.creatorData) {
                       AppState.user.creatorData = Object.assign({}, AppState.user.creatorData || {}, freshProfile.creatorData);
                     }
+                    if (freshProfile.creatorAddress && freshProfile.creatorAddress.street && typeof hydrateCreatorAddressLocally === 'function') {
+                      hydrateCreatorAddressLocally(freshProfile.creatorAddress);
+                    }
                     const acct = freshProfile.stripeAccountId || AppState.user.stripeAccountId || null;
                     AppState.user.stripeAccountId = (typeof isValidLiveStripeAccountIdClient === 'function' && isValidLiveStripeAccountIdClient(acct)) ? acct : null;
                     AppState.user.payoutsEnabled = Boolean(AppState.user.stripeAccountId && freshProfile.payoutsEnabled === true);
@@ -10360,7 +10365,7 @@
     /* 1.2. CROSS-DEVICE CLOUD PROFILE SYNC (PC <-> SMARTPHONE)                  */
     /* ========================================================================= */
     async function syncUserProfileToCloud(userObj, pass) {
-      if (!userObj || !userObj.email) return;
+      if (!userObj || !userObj.email) return false;
       try {
         const cleanEmail = userObj.email.toLowerCase().trim();
         const cleanId = 'USER-PROFILE-' + cleanEmail.replace(/[^a-z0-9]/g, '_');
@@ -10368,38 +10373,49 @@
         const resolvedUid = isUuidString(authCtx.authUid)
           ? authCtx.authUid
           : (isUuidString(userObj.id) ? userObj.id : (isUuidString(userObj.userId) ? userObj.userId : null));
+        const activeUserJwt = (authCtx && authCtx.isAuthenticated && (authCtx.userToken || authCtx.accessToken))
+          ? String(authCtx.userToken || authCtx.accessToken).trim()
+          : '';
 
         let serverProfileSynced = false;
-        if (authCtx.isAuthenticated && authCtx.accessToken) {
+        let restSynced = false;
+        if (authCtx.isAuthenticated && activeUserJwt) {
           try {
-            const payloadBody = JSON.stringify({
+            const makePayload = (jwtToken) => JSON.stringify({
               mode: 'sync_role',
+              accessToken: jwtToken,
               role: userObj.role || 'client',
               name: userObj.name || '',
               creatorData: userObj.creatorData || null,
-              payoutConfig: userObj.payoutConfig || null
+              payoutConfig: userObj.payoutConfig || null,
+              creatorAddress: userObj.creatorAddress || null
             });
             let syncRes = await fetch('/api/auth/supabase-session', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + authCtx.accessToken
+                'Authorization': 'Bearer ' + activeUserJwt,
+                'X-Supabase-Auth': activeUserJwt
               },
               credentials: 'same-origin',
-              body: payloadBody
+              body: makePayload(activeUserJwt)
             });
             if (syncRes.status === 401) {
               const refreshedCtx = await getSupabaseAuthContext({ forceRefresh: true });
-              if (refreshedCtx.isAuthenticated && refreshedCtx.accessToken) {
+              const refreshedJwt = (refreshedCtx && refreshedCtx.isAuthenticated && (refreshedCtx.userToken || refreshedCtx.accessToken))
+                ? String(refreshedCtx.userToken || refreshedCtx.accessToken).trim()
+                : '';
+              if (refreshedJwt) {
                 authCtx = refreshedCtx;
                 syncRes = await fetch('/api/auth/supabase-session', {
                   method: 'POST',
                   headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + refreshedCtx.accessToken
+                    'Authorization': 'Bearer ' + refreshedJwt,
+                    'X-Supabase-Auth': refreshedJwt
                   },
                   credentials: 'same-origin',
-                  body: payloadBody
+                  body: makePayload(refreshedJwt)
                 });
               }
             }
@@ -10434,6 +10450,7 @@
               stripeConnected: Boolean(userObj.payoutVerified && userObj.payoutsEnabled && userObj.stripeAccountId),
               creatorData: userObj.creatorData || null,
               payoutConfig: userObj.payoutConfig || null,
+              creatorAddress: userObj.creatorAddress || null,
               syncedAt: new Date().toISOString()
             })
           };
@@ -10442,12 +10459,13 @@
             profilePayload.client_id = resolvedUid;
           }
 
-          const res = await rawSupabaseRest('broadcast_requests', 'POST', profilePayload, { 'Prefer': 'resolution=merge-duplicates' });
+          let res = await rawSupabaseRest('broadcast_requests', 'POST', profilePayload, { 'Prefer': 'resolution=merge-duplicates' });
           if (res && res.error && res.status === 400 && profilePayload.client_id) {
             delete profilePayload.client_id;
             delete profilePayload.request_id;
-            await rawSupabaseRest('broadcast_requests', 'POST', profilePayload, { 'Prefer': 'resolution=merge-duplicates' });
+            res = await rawSupabaseRest('broadcast_requests', 'POST', profilePayload, { 'Prefer': 'resolution=merge-duplicates' });
           }
+          restSynced = Boolean(res && !res.error);
         }
 
         console.log('☁️ [Supabase Cloud] Profilo utente salvato nel cloud:', cleanId);
@@ -10458,6 +10476,7 @@
             role: userObj.role || 'client',
             creatorData: userObj.creatorData || null,
             payoutConfig: userObj.payoutConfig || null,
+            creatorAddress: userObj.creatorAddress || null,
             stripeAccountId: userObj.stripeAccountId || null,
             payoutVerified: Boolean(userObj.payoutVerified && userObj.payoutsEnabled && userObj.stripeAccountId),
             payoutsEnabled: Boolean(userObj.payoutsEnabled && userObj.stripeAccountId),
@@ -10466,8 +10485,10 @@
             stripeConnected: Boolean(userObj.payoutVerified && userObj.payoutsEnabled && userObj.stripeAccountId)
           });
         }
+        return Boolean(serverProfileSynced || restSynced);
       } catch(e) {
         console.warn('Errore syncUserProfileToCloud:', e);
+        return false;
       }
     }
     window.syncUserProfileToCloud = syncUserProfileToCloud;
@@ -10476,16 +10497,21 @@
       if (!email) return null;
       try {
         const cleanEmail = email.toLowerCase().trim();
-        const authCtx = await getSupabaseAuthContext();
-        if (authCtx.isAuthenticated && authCtx.accessToken && authCtx.email === cleanEmail) {
+        const authCtx = await getSupabaseAuthContext({ ensureFresh: true });
+        const activeUserJwt = (authCtx && authCtx.isAuthenticated && (authCtx.userToken || authCtx.accessToken))
+          ? String(authCtx.userToken || authCtx.accessToken).trim()
+          : '';
+        if (authCtx.isAuthenticated && activeUserJwt && (!authCtx.email || authCtx.email === cleanEmail)) {
           try {
             const apiRes = await fetch('/api/auth/supabase-session', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + authCtx.accessToken
+                'Authorization': 'Bearer ' + activeUserJwt,
+                'X-Supabase-Auth': activeUserJwt
               },
-              body: JSON.stringify({ mode: 'profile_lookup' })
+              credentials: 'same-origin',
+              body: JSON.stringify({ mode: 'profile_lookup', accessToken: activeUserJwt })
             });
             const apiJson = await apiRes.json().catch(() => null);
             if (apiRes.ok && apiJson && apiJson.profile) {
@@ -10505,6 +10531,16 @@
               return prof;
             } catch(e) {}
           }
+        }
+
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.getUser === 'function' && activeUserJwt) {
+          try {
+            const uRes = await supabaseClient.auth.getUser(activeUserJwt);
+            const metaAddr = uRes && uRes.data && uRes.data.user && uRes.data.user.user_metadata ? uRes.data.user.user_metadata.creatorAddress : null;
+            if (metaAddr && metaAddr.street) {
+              return { email: cleanEmail, creatorAddress: metaAddr };
+            }
+          } catch(uErr) {}
         }
       } catch(e) {
         console.warn('Errore fetchUserProfileFromCloud:', e);
@@ -10822,8 +10858,52 @@
       return 'creator_primary';
     }
 
+    function isValidCreatorAddressObj(addr) {
+      return Boolean(
+        addr &&
+        typeof addr === 'object' &&
+        String(addr.street || '').trim().length >= 3 &&
+        String(addr.city || '').trim().length >= 2 &&
+        String(addr.cap || '').trim().length >= 4
+      );
+    }
+    window.isValidCreatorAddressObj = isValidCreatorAddressObj;
+
+    function hydrateCreatorAddressLocally(addrObj) {
+      if (!isValidCreatorAddressObj(addrObj)) return null;
+      const cleanAddr = {
+        makerName: String(addrObj.makerName || (AppState.user && AppState.user.name) || 'Officina Maker 3D').trim(),
+        street: String(addrObj.street || '').trim(),
+        city: String(addrObj.city || '').trim(),
+        cap: String(addrObj.cap || '').trim(),
+        prov: String(addrObj.prov || '').toUpperCase().trim(),
+        phone: String(addrObj.phone || '').trim(),
+        updatedAt: addrObj.updatedAt || new Date().toISOString()
+      };
+      if (!AppState.user) AppState.user = {};
+      AppState.user.creatorAddress = cleanAddr;
+
+      const accKey = getCreatorAccountKey();
+      try {
+        localStorage.setItem('printforge_creator_address_' + accKey, JSON.stringify(cleanAddr));
+        if (AppState.user.email) {
+          localStorage.setItem('printforge_creator_address_' + AppState.user.email.toLowerCase().trim(), JSON.stringify(cleanAddr));
+        }
+        const sessionStr = localStorage.getItem('printforge_auth_session');
+        if (sessionStr) {
+          const sess = JSON.parse(sessionStr);
+          sess.creatorAddress = cleanAddr;
+          localStorage.setItem('printforge_auth_session', JSON.stringify(sess));
+        }
+      } catch(e) {}
+
+      if (typeof updateCreatorAddressUI === 'function') updateCreatorAddressUI();
+      return cleanAddr;
+    }
+    window.hydrateCreatorAddressLocally = hydrateCreatorAddressLocally;
+
     function getCreatorSavedAddress() {
-      if (AppState.user && AppState.user.creatorAddress && AppState.user.creatorAddress.street) {
+      if (AppState.user && isValidCreatorAddressObj(AppState.user.creatorAddress)) {
         return AppState.user.creatorAddress;
       }
       const accKey = getCreatorAccountKey();
@@ -10834,7 +10914,7 @@
         }
         if (localStr) {
           const parsed = JSON.parse(localStr);
-          if (parsed && parsed.street) {
+          if (isValidCreatorAddressObj(parsed)) {
             if (AppState.user) AppState.user.creatorAddress = parsed;
             return parsed;
           }
@@ -10844,33 +10924,59 @@
     }
     window.getCreatorSavedAddress = getCreatorSavedAddress;
 
-    function saveCreatorAddress(addrObj) {
-      if (!addrObj) return;
-      if (!AppState.user) AppState.user = {};
-      AppState.user.creatorAddress = addrObj;
-
-      const accKey = getCreatorAccountKey();
+    async function fetchCreatorAddressFromCloud() {
+      const localExisting = getCreatorSavedAddress();
+      if (isValidCreatorAddressObj(localExisting)) return localExisting;
       try {
-        localStorage.setItem('printforge_creator_address_' + accKey, JSON.stringify(addrObj));
-        if (AppState.user.email) {
-          localStorage.setItem('printforge_creator_address_' + AppState.user.email.toLowerCase().trim(), JSON.stringify(addrObj));
+        const authCtx = (typeof getSupabaseAuthContext === 'function')
+          ? await getSupabaseAuthContext({ ensureFresh: true })
+          : null;
+        const email = ((AppState.user && AppState.user.email) || (authCtx && authCtx.email) || '').toLowerCase().trim();
+        if (email && typeof fetchUserProfileFromCloud === 'function') {
+          const cloudProf = await fetchUserProfileFromCloud(email).catch(() => null);
+          if (cloudProf && isValidCreatorAddressObj(cloudProf.creatorAddress)) {
+            return hydrateCreatorAddressLocally(cloudProf.creatorAddress);
+          }
         }
-
-        const sessionStr = localStorage.getItem('printforge_auth_session');
-        if (sessionStr) {
-          const sess = JSON.parse(sessionStr);
-          sess.creatorAddress = addrObj;
-          localStorage.setItem('printforge_auth_session', JSON.stringify(sess));
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.getUser === 'function') {
+          const jwt = authCtx && authCtx.isAuthenticated ? (authCtx.userToken || authCtx.accessToken) : undefined;
+          const uRes = await supabaseClient.auth.getUser(jwt).catch(() => null);
+          const metaAddr = uRes && uRes.data && uRes.data.user && uRes.data.user.user_metadata ? uRes.data.user.user_metadata.creatorAddress : null;
+          if (isValidCreatorAddressObj(metaAddr)) {
+            return hydrateCreatorAddressLocally(metaAddr);
+          }
         }
-      } catch(e) {}
+      } catch (e) {
+        console.warn('fetchCreatorAddressFromCloud error:', e);
+      }
+      return null;
+    }
+    window.fetchCreatorAddressFromCloud = fetchCreatorAddressFromCloud;
 
-      if (typeof syncUserProfileToCloud === 'function' && AppState.user.email) {
-        syncUserProfileToCloud({
-          ...AppState.user,
-          creatorAddress: addrObj
-        });
+    async function saveCreatorAddress(addrObj) {
+      if (!addrObj) return false;
+      const cleanAddr = hydrateCreatorAddressLocally(addrObj) || addrObj;
+      let synced = false;
+      try {
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.updateUser === 'function') {
+          await supabaseClient.auth.updateUser({ data: { creatorAddress: cleanAddr } }).catch(() => null);
+        }
+        const authCtx = (typeof getSupabaseAuthContext === 'function')
+          ? await getSupabaseAuthContext({ ensureFresh: true })
+          : null;
+        const targetEmail = ((AppState.user && AppState.user.email) || (authCtx && authCtx.email) || '').toLowerCase().trim();
+        if (typeof syncUserProfileToCloud === 'function' && targetEmail) {
+          synced = await syncUserProfileToCloud({
+            ...(AppState.user || {}),
+            email: targetEmail,
+            creatorAddress: cleanAddr
+          });
+        }
+      } catch (err) {
+        console.warn('saveCreatorAddress cloud sync error:', err);
       }
       updateCreatorAddressUI();
+      return synced;
     }
     window.saveCreatorAddress = saveCreatorAddress;
 
@@ -10937,7 +11043,7 @@
     }
     window.closeCreatorAddressModal = closeCreatorAddressModal;
 
-    function handleCreatorAddressSubmit(e) {
+    async function handleCreatorAddressSubmit(e) {
       if (e) e.preventDefault();
       const addrOk = validateFieldGroup([
         { el: 'creatorAddrMakerName', check: (el) => el.value.trim().length >= 2 },
@@ -10957,15 +11063,33 @@
       const phone = document.getElementById('creatorAddrPhone')?.value.trim() || '';
 
       const addrObj = { makerName, street, city, cap, prov, phone };
-      saveCreatorAddress(addrObj);
-      closeCreatorAddressModal();
-      showToast(currentLang === 'it' ? '✓ Indirizzo officina salvato per la spedizione!' : '✓ Workshop address saved for shipping!', 'success');
+      const saveBtn = document.getElementById('btnSaveCreatorAddress');
+      const saveTxt = document.getElementById('btnSaveCreatorAddressText');
+      const prevBtnHtml = saveTxt ? saveTxt.innerHTML : '';
+      if (saveBtn) saveBtn.disabled = true;
+      if (saveTxt) {
+        saveTxt.innerText = currentLang === 'en' ? 'SAVING TO ACCOUNT...' : 'SALVATAGGIO SU ACCOUNT...';
+      }
 
-      // Entra subito nella Escrow Room se non già presente
-      if (AppState.currentView !== 'order-room') {
-        navigateTo('order-room');
-      } else {
-        updateCreatorAddressUI();
+      try {
+        await saveCreatorAddress(addrObj);
+        closeCreatorAddressModal();
+        showToast(
+          currentLang === 'it'
+            ? '✓ Indirizzo officina salvato sul tuo account Supabase!'
+            : '✓ Workshop address saved to your Supabase account!',
+          'success'
+        );
+
+        // Entra subito nella Seller Room / Escrow Room se non già presente
+        if (AppState.currentView !== 'order-room') {
+          navigateTo('order-room');
+        } else {
+          updateCreatorAddressUI();
+        }
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
+        if (saveTxt && prevBtnHtml) saveTxt.innerHTML = prevBtnHtml;
       }
     }
     window.handleCreatorAddressSubmit = handleCreatorAddressSubmit;
@@ -13071,6 +13195,10 @@
             }
             if (payload.creatorData) {
               AppState.user.creatorData = Object.assign(AppState.user.creatorData || {}, payload.creatorData);
+              changed = true;
+            }
+            if (payload.creatorAddress && payload.creatorAddress.street && typeof hydrateCreatorAddressLocally === 'function') {
+              hydrateCreatorAddressLocally(payload.creatorAddress);
               changed = true;
             }
             if (changed) {
@@ -30905,8 +31033,12 @@ const warnBox = document.getElementById('budgetWarningBox');
         detailsSubmitted: Boolean(oauthStripeAcct && cloudProfile && cloudProfile.detailsSubmitted === true),
         stripeConnected: oauthPayoutVerified,
         payoutConfig: (cloudProfile && cloudProfile.payoutConfig) || null,
-        creatorData: (cloudProfile && cloudProfile.creatorData) || null
+        creatorData: (cloudProfile && cloudProfile.creatorData) || null,
+        creatorAddress: (cloudProfile && cloudProfile.creatorAddress) || (meta && meta.creatorAddress) || null
       };
+      if (AppState.user.creatorAddress && typeof hydrateCreatorAddressLocally === 'function') {
+        hydrateCreatorAddressLocally(AppState.user.creatorAddress);
+      }
 
       try {
         localStorage.setItem('printforge_active_user_scope', userId);
@@ -31090,8 +31222,12 @@ const warnBox = document.getElementById('budgetWarningBox');
           detailsSubmitted: Boolean(authStripeAcct && cloudProfile && cloudProfile.detailsSubmitted === true),
           stripeConnected: authPayoutVerified,
           payoutConfig: (cloudProfile && cloudProfile.payoutConfig) || null,
-          creatorData: (cloudProfile && cloudProfile.creatorData) || (resolvedRole === 'creator' ? { profileType: 'private', piva: '', sdi: '', cf: '', printers: 'Bambu Lab X1-Carbon, Prusa MK4', iban: '' } : null)
+          creatorData: (cloudProfile && cloudProfile.creatorData) || (resolvedRole === 'creator' ? { profileType: 'private', piva: '', sdi: '', cf: '', printers: 'Bambu Lab X1-Carbon, Prusa MK4', iban: '' } : null),
+          creatorAddress: (cloudProfile && cloudProfile.creatorAddress) || (meta && meta.creatorAddress) || null
         };
+        if (AppState.user.creatorAddress && typeof hydrateCreatorAddressLocally === 'function') {
+          hydrateCreatorAddressLocally(AppState.user.creatorAddress);
+        }
         try {
           localStorage.setItem('printforge_active_user_scope', userId);
           const safeSession = { ...AppState.user };
@@ -31393,8 +31529,17 @@ const warnBox = document.getElementById('budgetWarningBox');
         detailsSubmitted: Boolean(loginStripeAcct && cloudProfile && cloudProfile.detailsSubmitted === true),
         stripeConnected: loginPayoutVerified,
         payoutConfig: (cloudProfile && cloudProfile.payoutConfig) || null,
-        creatorData: (cloudProfile && cloudProfile.creatorData) || null
+        creatorData: (cloudProfile && cloudProfile.creatorData) || null,
+        creatorAddress: (cloudProfile && cloudProfile.creatorAddress) || (meta && meta.creatorAddress) || null
       };
+      if (verifiedUser.creatorAddress && typeof hydrateCreatorAddressLocally === 'function') {
+        try {
+          const prevUser = AppState.user;
+          AppState.user = verifiedUser;
+          hydrateCreatorAddressLocally(verifiedUser.creatorAddress);
+          AppState.user = prevUser;
+        } catch(e) {}
+      }
 
       try {
         localStorage.setItem('printforge_active_user_scope', realUserId);
@@ -31638,8 +31783,12 @@ const warnBox = document.getElementById('budgetWarningBox');
         detailsSubmitted: Boolean(cLoginStripeAcct && userProfile && userProfile.detailsSubmitted === true),
         stripeConnected: cLoginPayoutVerified,
         creatorData: null,
-        payoutConfig: (userProfile && userProfile.payoutConfig) || null
+        payoutConfig: (userProfile && userProfile.payoutConfig) || null,
+        creatorAddress: (userProfile && userProfile.creatorAddress) || null
       };
+      if (AppState.user.creatorAddress && typeof hydrateCreatorAddressLocally === 'function') {
+        hydrateCreatorAddressLocally(AppState.user.creatorAddress);
+      }
 
       try {
         localStorage.setItem('printforge_active_user_scope', sessionUserId);
@@ -31983,8 +32132,12 @@ const warnBox = document.getElementById('budgetWarningBox');
           printers,
           iban
         },
-        payoutConfig: (userProfile && userProfile.payoutConfig) || null
+        payoutConfig: (userProfile && userProfile.payoutConfig) || null,
+        creatorAddress: (userProfile && userProfile.creatorAddress) || null
       };
+      if (AppState.user.creatorAddress && typeof hydrateCreatorAddressLocally === 'function') {
+        hydrateCreatorAddressLocally(AppState.user.creatorAddress);
+      }
 
       try {
         localStorage.setItem('printforge_active_user_scope', sessionUserId);
@@ -32594,11 +32747,27 @@ const warnBox = document.getElementById('budgetWarningBox');
           }
 
           // REQUISITO UTENTE:
-          // L'indirizzo per il creator deve essere chiesto solamente UNA volta (la prima volta).
-          // Se l'indirizzo è già stato salvato per questo account, NON richiederlo ogni volta che entra nell'escrow room.
+          // Controlla prima l'indirizzo salvato in locale o sull'account Supabase (su qualsiasi dispositivo).
+          // Se presente sull'account Supabase, sincronizza e non richiederlo di nuovo all'accesso alla Seller Room.
           const savedCreatorAddr = typeof getCreatorSavedAddress === 'function' ? getCreatorSavedAddress() : null;
           const hasSavedAddr = Boolean(savedCreatorAddr && savedCreatorAddr.street && savedCreatorAddr.city && savedCreatorAddr.cap);
           if (!hasSavedAddr) {
+            if (AppState.user && (AppState.user.email || AppState.user.isLoggedIn) && typeof fetchCreatorAddressFromCloud === 'function' && !window.__pfCheckingCloudAddressForOrderRoom) {
+              window.__pfCheckingCloudAddressForOrderRoom = true;
+              (async () => {
+                try {
+                  const cloudAddr = await fetchCreatorAddressFromCloud();
+                  if (cloudAddr && cloudAddr.street && cloudAddr.city && cloudAddr.cap) {
+                    navigateTo('order-room', navOptions);
+                    return;
+                  }
+                } catch (e) {} finally {
+                  window.__pfCheckingCloudAddressForOrderRoom = false;
+                }
+                openCreatorAddressModal();
+              })();
+              return;
+            }
             openCreatorAddressModal();
             return;
           }
@@ -42098,6 +42267,9 @@ function renderDealChat(rfpId) {
                 if (cloudProf.payoutConfig) {
                   AppState.user.payoutConfig = cloudProf.payoutConfig;
                   localStorage.setItem(uKey, JSON.stringify(cloudProf.payoutConfig));
+                }
+                if (cloudProf.creatorAddress && cloudProf.creatorAddress.street && typeof hydrateCreatorAddressLocally === 'function') {
+                  hydrateCreatorAddressLocally(cloudProf.creatorAddress);
                 }
                 const cAcct = isValidLiveStripeAccountIdClient(cloudProf.stripeAccountId) ? cloudProf.stripeAccountId : null;
                 AppState.user.stripeAccountId = cAcct;
