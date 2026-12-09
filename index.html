@@ -7710,7 +7710,7 @@
                 <span id="i18n-cadOpenChatBtn">APRI TRATTATIVA 1-ON-1 CON IL CLIENTE</span>
                 <span id="chatBadgeStudio" class="hidden absolute -top-2 -right-2 min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white font-mono font-bold text-[11px] flex items-center justify-center border-2 border-[#0E0F14] shadow-lg animate-pulse">0</span>
               </button>
-              <button onclick="completeJobAndUploadProof()" class="btn-kowalski-secondary w-full py-3 px-4 rounded-xl text-white font-cyber font-bold text-xs uppercase transition flex items-center justify-center gap-2 border border-white/15 hover:border-emerald-500/40 shadow-md active:scale-95">
+              <button id="btnValidate3QcPhotos" onclick="completeJobAndUploadProof()" class="btn-kowalski-secondary w-full py-3 px-4 rounded-xl text-white font-cyber font-bold text-xs uppercase transition flex items-center justify-center gap-2 border border-white/15 hover:border-emerald-500/40 shadow-md active:scale-95">
                 <i data-lucide="camera" class="w-4 h-4 text-emerald-400"></i>
                 <span id="i18n-cadStartShip">VALIDA 3 FOTO QC</span>
               </button>
@@ -7742,8 +7742,8 @@
         </div>
       </div>
 
-      <!-- Stato Vuoto Iniziale (Azzerato) -->
-      <div id="escrowEmptyState" class="p-10 max-w-xl mx-auto text-center space-y-4 rounded-2xl bg-[#0F1015] border border-white/10 shadow-2xl">
+      <!-- Stato Vuoto Iniziale (Nascosto fino alla validazione 3 foto QC del Creator) -->
+      <div id="escrowEmptyState" class="hidden p-10 max-w-xl mx-auto text-center space-y-4 rounded-2xl bg-[#0F1015] border border-white/10 shadow-2xl">
         <div class="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 mx-auto flex items-center justify-center text-zinc-400">
           <i data-lucide="shield-check" class="w-7 h-7 text-emerald-400"></i>
         </div>
@@ -9630,6 +9630,28 @@
     }
     window.resolveRealShipmentCarrierClient = resolveRealShipmentCarrierClient;
 
+    function isOrderQcValidatedByCreator(req) {
+      if (!req || typeof req !== 'object') return false;
+      if (req.qcValidatedByCreator === true || req.qc_validated_by_creator === true) return true;
+      if (req.clientApprovedQc === true) return true;
+      const qcSt = String(req.qcStatus || req.qc_status || '').toLowerCase().trim();
+      if (qcSt === 'validato_da_creator' || qcSt === 'approvato_dal_cliente') return true;
+      const stUpper = String(req.status || '').toUpperCase();
+      if (
+        stUpper.includes('QC CONVALIDATO') ||
+        stUpper.includes('QC APPROVATO') ||
+        stUpper.includes('SPEDIT') ||
+        stUpper.includes('IN TRANSIT') ||
+        stUpper.includes('CONSEGNAT') ||
+        stUpper.includes('DELIVERED')
+      ) {
+        return true;
+      }
+      if (req.isShipped === true || req.isDelivered === true || req.isCompleted === true) return true;
+      return false;
+    }
+    window.isOrderQcValidatedByCreator = isOrderQcValidatedByCreator;
+
     function getUserStorageScope(userObj) {
       const u = userObj || (typeof AppState !== 'undefined' && AppState.user) || null;
       if (!u || !u.isLoggedIn) return 'anon';
@@ -10804,6 +10826,12 @@
         shippingNotes: extra.shippingNotes !== undefined ? extra.shippingNotes : ((rfp && rfp.shippingNotes) || undefined),
         shippingFull: extra.shippingFull !== undefined ? extra.shippingFull : ((rfp && rfp.shippingFull) || undefined),
         hasQcPhotos: extra.hasQcPhotos !== undefined ? extra.hasQcPhotos : Boolean(rfp && (rfp.hasQcPhotos === true || (Array.isArray(rfp.qcPhotos) && rfp.qcPhotos.length > 0))),
+        qcValidatedByCreator: extra.qcValidatedByCreator !== undefined
+          ? Boolean(extra.qcValidatedByCreator)
+          : Boolean(rfp && isOrderQcValidatedByCreator(rfp)),
+        qcValidatedAt: extra.qcValidatedAt !== undefined
+          ? extra.qcValidatedAt
+          : ((rfp && rfp.qcValidatedAt) || undefined),
         deletedByClient: extra.deletedByClient !== undefined ? extra.deletedByClient : Boolean(rfp && rfp.deletedByClient === true),
         hiddenForClient: extra.hiddenForClient !== undefined ? extra.hiddenForClient : Boolean(rfp && rfp.hiddenForClient === true),
         clientApprovedQc: extra.clientApprovedQc !== undefined 
@@ -10812,7 +10840,7 @@
         deadline: extra.deadline !== undefined ? extra.deadline : ((rfp && rfp.deadline) || (typeof document !== 'undefined' && document.getElementById('reqDeadline')?.value) || 'Standard 3-5 giorni'),
         qcStatus: extra.qcStatus 
           || (rfp && rfp.qcStatus) 
-          || 'in_attesa_collaudo',
+          || (Boolean(extra.qcValidatedByCreator || (rfp && isOrderQcValidatedByCreator(rfp))) ? 'validato_da_creator' : 'in_attesa_collaudo'),
         ...extra,
         ...(alreadyPaidInEscrow ? { escrowPaid: true, paymentStatus: 'paid_in_escrow', isAccepted: true } : {})
       };
@@ -11116,11 +11144,19 @@
           'success'
         );
 
-        // Entra subito nella Seller Room / Escrow Room se non già presente
-        if (AppState.currentView !== 'order-room') {
-          navigateTo('order-room');
+        // Entra nella Escrow Room solo se la validazione 3 foto QC del Creator è avvenuta; altrimenti resta in Attività
+        if (typeof hasActiveEscrowOrder === 'function' && hasActiveEscrowOrder()) {
+          if (AppState.currentView !== 'order-room') {
+            navigateTo('order-room');
+          } else {
+            updateCreatorAddressUI();
+          }
         } else {
           updateCreatorAddressUI();
+          const hasAcceptedJob = Boolean(typeof getCreatorAcceptedActiveJobs === 'function' && getCreatorAcceptedActiveJobs().length > 0);
+          if (hasAcceptedJob && AppState.currentView !== 'activity') {
+            navigateTo('activity');
+          }
         }
       } finally {
         if (saveBtn) saveBtn.disabled = false;
@@ -11764,7 +11800,17 @@
       const parsedAgreements = meta.agreements || { cadVerified: false, toleranceConfirmed: false, qcPhotosAgreed: false, orientationAgreed: false, shippingLocked: false };
       const cleanNotes = meta.userNotes !== undefined ? meta.userNotes : dbR.notes;
       const isQcApproved = Boolean(meta.clientApprovedQc === true || meta.qcStatus === 'approvato_dal_cliente');
-      const resolvedQcStatus = isQcApproved ? 'approvato_dal_cliente' : (meta.qcStatus || 'in_attesa_collaudo');
+      const isCreatorQcValidatedPre = Boolean(
+        meta.qcValidatedByCreator === true ||
+        meta.qc_validated_by_creator === true ||
+        meta.qcStatus === 'validato_da_creator' ||
+        isQcApproved ||
+        stUpperDb.includes('QC CONVALIDATO') ||
+        stUpperDb.includes('QC APPROVATO')
+      );
+      const resolvedQcStatus = isQcApproved
+        ? 'approvato_dal_cliente'
+        : (isCreatorQcValidatedPre ? 'validato_da_creator' : (meta.qcStatus || 'in_attesa_collaudo'));
       const isDisputedReq = isDisputedPre;
       let resolvedShippingStatus = 'pending';
       if (isDisputedReq) {
@@ -11844,7 +11890,11 @@
         maker_id: isUuidString(dbR.maker_id) ? dbR.maker_id : (isUuidString(effectiveMakerId) ? effectiveMakerId : null),
         makerId: effectiveMakerId,
         clientApprovedQc: isQcApproved,
-        qcStatus: resolvedQcStatus,
+        qcValidatedByCreator: Boolean(isCreatorQcValidatedPre || isShippedReq || isDeliveredReq || isCompletedReq),
+        qcValidatedAt: meta.qcValidatedAt || null,
+        qcStatus: (isCreatorQcValidatedPre || isShippedReq || isDeliveredReq || isCompletedReq)
+          ? (isQcApproved ? 'approvato_dal_cliente' : 'validato_da_creator')
+          : resolvedQcStatus,
         hasQcPhotos: Boolean(meta.hasQcPhotos === true || (parsedQcPhotos && parsedQcPhotos.length > 0)),
         isShipped: isShippedReq,
         shippedAt: meta.shippedAt || null,
@@ -11887,7 +11937,7 @@
         notes: cleanNotes,
         rawUserNotes: cleanNotes,
         deadline: meta.deadline || dbR.deadline || 'Standard 3-5 giorni',
-        status: isCompletedReq ? 'COMPLETATO' : (isRefunded ? 'RIMBORSATA' : (isDisputedReq ? (dbR.status || 'In contestazione · Arbitrato aperto') : (isShippedReq ? (dbR.status || 'Spedito (In transito al corriere)') : (isEscrowPaid ? (isQcApproved ? 'IN PRODUZIONE (QC APPROVATO)' : 'PAGATA IN ESCROW') : (isAcc ? (dbR.status || 'IN LAVORAZIONE (PRESA IN CARICO)') : 'APERTA (IN ATTESA CREATOR)'))))),
+        status: isCompletedReq ? 'COMPLETATO' : (isRefunded ? 'RIMBORSATA' : (isDisputedReq ? (dbR.status || 'In contestazione · Arbitrato aperto') : (isShippedReq ? (dbR.status || 'Spedito (In transito al corriere)') : (isEscrowPaid ? (isQcApproved ? 'IN PRODUZIONE (QC APPROVATO)' : (isCreatorQcValidatedPre ? 'IN PRODUZIONE (QC CONVALIDATO)' : 'PAGATA IN ESCROW')) : (isCreatorQcValidatedPre ? 'IN PRODUCTION (QC CONVALIDATO)' : (isAcc ? (dbR.status || 'IN LAVORAZIONE (PRESA IN CARICO)') : 'APERTA (IN ATTESA CREATOR)')))))),
         escrowPaid: isEscrowPaid,
         paymentStatus: isRefunded ? 'refunded' : (isEscrowPaid ? 'paid_in_escrow' : (meta.paymentStatus || (isAcc ? 'awaiting_checkout' : 'awaiting_maker'))),
         paidAt: dbR.paid_at || meta.paidAt || null,
@@ -12038,6 +12088,7 @@
       const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
       const orderIsShipped = Boolean(req.isShipped || (typeof req.status === 'string' && req.status.toUpperCase().includes('SPEDIT')));
       const orderIsApproved = Boolean(req.clientApprovedQc === true || req.qcStatus === 'approvato_dal_cliente');
+      const orderIsQcValidated = isOrderQcValidatedByCreator(req);
       const orderQcPhotos = (Array.isArray(req.qcPhotos) && req.qcPhotos.length > 0) ? req.qcPhotos : [];
       const resolvedCost = (typeof resolveOrderTrueCost === 'function')
         ? (resolveOrderTrueCost(req) || req.budget || req.escrowTotal || '€ 0,00')
@@ -12047,6 +12098,7 @@
         req.paymentStatus === 'paid_in_escrow' ||
         (typeof getPaidEscrowIds === 'function' && getPaidEscrowIds().has(req.id))
       );
+      const isEscrowReleased = Boolean(req.escrowReleased || req.stripeTransferId || req.releasedAt);
 
       return {
         id: req.id,
@@ -12099,7 +12151,9 @@
         escrowPaid: isPaid,
         paymentStatus: isEscrowReleased ? 'released_to_maker' : (req.isDisputed ? 'disputed' : (isPaid ? 'paid_in_escrow' : (req.paymentStatus || 'awaiting_checkout'))),
         clientApprovedQc: orderIsApproved,
-        qcStatus: orderIsApproved ? 'approvato_dal_cliente' : (req.qcStatus || 'in_attesa_collaudo'),
+        qcValidatedByCreator: orderIsQcValidated,
+        qcValidatedAt: req.qcValidatedAt || null,
+        qcStatus: orderIsApproved ? 'approvato_dal_cliente' : (orderIsQcValidated ? 'validato_da_creator' : (req.qcStatus || 'in_attesa_collaudo')),
         hasQcPhotos: orderQcPhotos.length >= 3 || Boolean(req.hasQcPhotos),
         qcPhotos: orderQcPhotos
       };
@@ -12140,7 +12194,8 @@
 
       AppState.activeDealRfpId = rfp.id;
       AppState.loadedRequestInStudio = rfp;
-      AppState.activeEscrowOrder = buildActiveEscrowOrderFromRequest(rfp);
+      const isRfpQcValidated = isOrderQcValidatedByCreator(rfp);
+      AppState.activeEscrowOrder = isRfpQcValidated ? buildActiveEscrowOrderFromRequest(rfp) : null;
 
       const bTableEl = document.getElementById('broadcastTableContainer');
       if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
@@ -12156,11 +12211,17 @@
       const makerLabel = rfp.maker || info.makerName || 'Un Maker';
       if (typeof showToast === 'function') {
         showToast(
-          currentLang === 'en'
-            ? `✓ Request Accepted by Maker (${makerLabel})! Opening Escrow Room for #${rfp.id}...`
-            : currentLang === 'es'
-            ? `✓ ¡Solicitud aceptada por el Maker (${makerLabel})! Abriendo Sala Escrow para #${rfp.id}...`
-            : `✓ Richiesta Accettata dal Maker (${makerLabel})! Apertura Escrow Room (#${rfp.id}) con Chat 1-1 e Checkout...`,
+          isRfpQcValidated
+            ? (currentLang === 'en'
+                ? `✓ Request Accepted & QC Validated (${makerLabel})! Opening Escrow Room for #${rfp.id}...`
+                : currentLang === 'es'
+                ? `✓ ¡Solicitud aceptada y QC validado (${makerLabel})! Abriendo Sala Escrow para #${rfp.id}...`
+                : `✓ Richiesta Accettata e Collaudo Convalidato (${makerLabel})! Apertura Escrow Room (#${rfp.id})...`)
+            : (currentLang === 'en'
+                ? `✓ Request Accepted by Maker (${makerLabel})! 1-on-1 Chat & Checkout ready. Escrow Room unlocks after the Creator validates 3 QC photos.`
+                : currentLang === 'es'
+                ? `✓ ¡Solicitud aceptada por el Maker (${makerLabel})! Chat 1-a-1 y Checkout disponibles. La Sala Escrow se desbloquea tras validar las 3 fotos QC.`
+                : `✓ Richiesta Accettata dal Maker (${makerLabel})! Chat 1-1 e Checkout attivi: la Escrow Room si sbloccherà dopo la validazione delle 3 foto QC da parte del Creator.`),
           'success'
         );
       }
@@ -12168,8 +12229,10 @@
       const reviewOpen = document.getElementById('modalOrderReviewEscrow') && !document.getElementById('modalOrderReviewEscrow').classList.contains('hidden');
       const curView = AppState.currentView || 'client-home';
       const autoOpenViews = ['client-request', 'showcase-order', 'explore', 'client-home'];
-      if (!info.suppressAutoOpen && !reviewOpen && autoOpenViews.includes(curView) && typeof openEscrowForRequest === 'function') {
+      if (isRfpQcValidated && !info.suppressAutoOpen && !reviewOpen && autoOpenViews.includes(curView) && typeof openEscrowForRequest === 'function') {
         openEscrowForRequest(rfp.id);
+      } else if (!info.suppressAutoOpen && !reviewOpen && autoOpenViews.includes(curView) && typeof renderBroadcastTable === 'function') {
+        renderBroadcastTable();
       }
     }
     window.handleClientRequestAcceptedRealtime = handleClientRequestAcceptedRealtime;
@@ -12497,10 +12560,7 @@
           }
 
           // ISOLAMENTO MULTI-TENANT: Imposta activeEscrowOrder e loadedRequestInStudio ESCLUSIVAMENTE dai record Supabase
-          const preferredOrder = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id)
-            ? AppState.broadcastRequests.find(r => r && r.id === AppState.activeEscrowOrder.id && r.isAccepted && !r.isCompleted && !r.isDelivered && !r.isClosed)
-            : null;
-          const activeOrderReq = preferredOrder || AppState.broadcastRequests.find(r => {
+          const isParticipantActiveOrder = (r) => {
             if (!r || !r.isAccepted) return false;
             if (r.isCompleted || r.isDelivered || r.isClosed) return false;
             if (typeof r.status === 'string' && (r.status.toUpperCase().includes('COMPLETAT') || r.status.toUpperCase().includes('CONSEGNAT') || r.status.toUpperCase().includes('SVINCOLAT'))) return false;
@@ -12518,10 +12578,18 @@
                      (!assignedUid && !assignedEmail && myName && assigned === myName);
             }
             return false;
-          });
+          };
+          const preferredOrder = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id)
+            ? AppState.broadcastRequests.find(r => r && r.id === AppState.activeEscrowOrder.id && isParticipantActiveOrder(r))
+            : null;
+          const validatedOrderReq = (preferredOrder && isOrderQcValidatedByCreator(preferredOrder))
+            ? preferredOrder
+            : AppState.broadcastRequests.find(r => isParticipantActiveOrder(r) && isOrderQcValidatedByCreator(r));
+          const activeOrderReq = validatedOrderReq || preferredOrder || AppState.broadcastRequests.find(isParticipantActiveOrder);
 
           if (activeOrderReq) {
             const startupOrderApproved = Boolean(activeOrderReq.clientApprovedQc === true || activeOrderReq.qcStatus === 'approvato_dal_cliente');
+            const startupOrderValidated = isOrderQcValidatedByCreator(activeOrderReq);
             const orderQcPhotos = (Array.isArray(activeOrderReq.qcPhotos) && activeOrderReq.qcPhotos.length > 0) ? activeOrderReq.qcPhotos : [];
             const orderIsShipped = Boolean(activeOrderReq.isShipped || (typeof activeOrderReq.status === 'string' && activeOrderReq.status.toUpperCase().includes('SPEDIT')));
 
@@ -12530,10 +12598,10 @@
             AppState.isShipped = orderIsShipped;
             AppState.clientApprovedQc = startupOrderApproved;
             AppState.cadQcFiles = orderQcPhotos;
-            AppState.stage2Completed = Boolean(orderQcPhotos.length >= 3 || activeOrderReq.hasQcPhotos || startupOrderApproved);
+            AppState.stage2Completed = startupOrderValidated;
 
-            // Popola activeEscrowOrder sia dopo accettazione (attesa checkout) sia dopo pagamento Escrow
-            AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+            // Popola activeEscrowOrder ESCLUSIVAMENTE dopo validazione delle 3 foto QC da parte del Creator
+            AppState.activeEscrowOrder = (startupOrderValidated && typeof buildActiveEscrowOrderFromRequest === 'function')
               ? buildActiveEscrowOrderFromRequest(activeOrderReq)
               : null;
 
@@ -12742,18 +12810,35 @@
           }
         });
 
-        // 2. Ascolto broadcast foto collaudo QC per la Escrow Room
+        // 2. Ascolto broadcast foto collaudo QC per la Escrow Room (sblocco solo se qcValidatedByCreator === true)
         supabaseRealtimeChannel.on('broadcast', { event: 'qc_photos_sync' }, ({ payload }) => {
           console.log('📸 [Realtime QC Photos Sync]:', payload);
           if (!payload || !payload.rfpId || !payload.photos) return;
-          const rfp = AppState.broadcastRequests.find(r => r.id === payload.rfpId);
-          if (rfp) {
-            rfp.qcPhotos = payload.photos;
+          const rfp = AppState.broadcastRequests.find(r => r && r.id === payload.rfpId);
+          if (!rfp || (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(rfp))) return;
+          rfp.qcPhotos = payload.photos;
+          rfp.hasQcPhotos = Array.isArray(payload.photos) && payload.photos.length > 0;
+          if (payload.qcValidatedByCreator === true) {
+            rfp.qcValidatedByCreator = true;
+            rfp.qcValidatedAt = payload.qcValidatedAt || rfp.qcValidatedAt || new Date().toISOString();
+            rfp.qcStatus = payload.qcStatus || (rfp.clientApprovedQc ? 'approvato_dal_cliente' : 'validato_da_creator');
+            rfp.status = rfp.escrowPaid ? 'IN PRODUZIONE (QC CONVALIDATO)' : 'IN PRODUCTION (QC CONVALIDATO)';
+            AppState.cadQcFiles = payload.photos;
+            AppState.stage2Completed = true;
+            if (typeof buildActiveEscrowOrderFromRequest === 'function') {
+              AppState.activeEscrowOrder = buildActiveEscrowOrderFromRequest(rfp);
+            }
+            updateCadQcStatusUI();
+            if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+            if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+            updateEscrowRoom();
+            showToast('📸 Il Creator ha validato le 3 foto QC! La Escrow Room è ora aperta.', 'success');
+          } else {
+            if (!AppState.loadedRequestInStudio || AppState.loadedRequestInStudio.id === rfp.id) {
+              AppState.cadQcFiles = payload.photos;
+              updateCadQcStatusUI();
+            }
           }
-          AppState.cadQcFiles = payload.photos;
-          updateCadQcStatusUI();
-          updateEscrowRoom();
-          showToast('📸 Foto collaudo caricate dal Maker! Disponibili nella Escrow Room.', 'success');
         });
 
         // 2b. Ascolto creazione nuova richiesta da client in tempo reale (Modulo 2)
@@ -12930,27 +13015,10 @@
             AppState.activeEscrowOrder.escrowPaid = true;
             AppState.activeEscrowOrder.paymentStatus = 'paid_in_escrow';
             AppState.activeEscrowOrder.timestamp = 'Pagata in Stripe Escrow';
-          } else if (rfp && typeof isUserChatParticipant === 'function' && isUserChatParticipant(rfp)) {
-            AppState.activeEscrowOrder = {
-              id: rfp.id,
-              title: rfp.title,
-              budget: rfp.budget,
-              itemBudget: rfp.budget,
-              maker: rfp.maker || payload.makerName || 'Maker Certificato PrintForge',
-              makerEmail: rfp.makerEmail || payload.makerEmail || '',
-              makerUserId: rfp.makerUserId || '',
-              clientName: rfp.clientName,
-              clientEmail: rfp.clientEmail,
-              shippingStreet: rfp.shippingStreet || '',
-              shippingCity: rfp.shippingCity || 'Milano',
-              shippingCap: rfp.shippingCap || '20121',
-              shippingProv: rfp.shippingProv || 'MI',
-              shippingFull: rfp.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
-              isAccepted: true,
-              escrowPaid: true,
-              paymentStatus: 'paid_in_escrow',
-              timestamp: 'Pagata in Stripe Escrow'
-            };
+          } else if (rfp && isOrderQcValidatedByCreator(rfp) && typeof isUserChatParticipant === 'function' && isUserChatParticipant(rfp)) {
+            AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+              ? buildActiveEscrowOrderFromRequest(rfp)
+              : null;
           }
 
           const bTableEl = document.getElementById('broadcastTableContainer');
@@ -13073,6 +13141,7 @@
           const rfp = (AppState.broadcastRequests || []).find(r => r && r.id === payload.rfpId);
           if (!rfp || (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(rfp))) return;
 
+          rfp.qcValidatedByCreator = true;
           rfp.clientApprovedQc = true;
           rfp.qcStatus = 'approvato_dal_cliente';
           if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === payload.rfpId) {
@@ -14340,12 +14409,12 @@
         const isEn = currentLang === 'en';
         const isEs = currentLang === 'es';
         const msg = isEn 
-          ? 'The Escrow Room unlocks once a Creator takes charge of your request.' 
+          ? 'The Escrow Room unlocks only after the Creator validates all 3 QC photos.' 
           : isEs 
-          ? 'La sala Escrow se desbloquea tras la toma a cargo de la solicitud por parte de un Creador.' 
-          : 'La pagina Escrow Room si sblocca dopo la presa in carico della richiesta da parte di un Creator.';
+          ? 'La sala Escrow se desbloquea únicamente después de que el Creador valide las 3 fotos QC.' 
+          : 'La Escrow Room si sblocca solo dopo che il Creator ha validato le 3 foto QC.';
         showToast(msg, 'warning');
-        navigateTo('esplora');
+        navigateTo(AppState.user && AppState.user.isLoggedIn ? 'client-request' : 'esplora');
         return;
       }
       navigateTo('order-room');
@@ -23430,31 +23499,30 @@ END-ISO-10303-21;`;
       const myName = (AppState.user.name || '').toLowerCase().trim();
       const myUid = ((AppState.user.userId || AppState.user.id) || '').toLowerCase().trim();
 
-      // Controllo activeEscrowOrder in memoria (deve essere ACCETTATO, NON consegnato e NON completato)
+      // Controllo activeEscrowOrder in memoria: sbloccato ESCLUSIVAMENTE se ACCETTATO, NON concluso e VALIDATO 3 foto QC dal Creator
       if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) {
         const ord = AppState.activeEscrowOrder;
-        if (ord.isDelivered || ord.isCompleted || ord.isClosed) return false;
-        if (typeof ord.status === 'string' && (ord.status.includes('CONSEGNAT') || ord.status.includes('SVINCOLAT') || ord.status.includes('ARCHIVIAT') || ord.status.includes('COMPLETAT'))) {
+        const linkedReq = (AppState.broadcastRequests || []).find(r => r && r.id === ord.id);
+        const effOrd = linkedReq ? { ...ord, ...linkedReq } : ord;
+        if (effOrd.isDeleted || effOrd.isRejected || effOrd.isDelivered || effOrd.isCompleted || effOrd.isClosed) return false;
+        if (typeof effOrd.status === 'string' && (effOrd.status.includes('CONSEGNAT') || effOrd.status.includes('SVINCOLAT') || effOrd.status.includes('ARCHIVIAT') || effOrd.status.includes('COMPLETAT'))) {
           return false;
         }
-        if (isCreator) {
-          if (AppState.stage2Completed) return true;
-          if (ord.isAccepted === true) {
-            const assigned = (ord.maker || ord.maker_name || ord.acceptedBy || '').toLowerCase().trim();
-            const assignedEmail = (ord.makerEmail || '').toLowerCase().trim();
-            const assignedUid = (ord.makerUserId || '').toLowerCase().trim();
+        if (effOrd.isAccepted === true && isOrderQcValidatedByCreator(effOrd)) {
+          if (isCreator) {
+            const assigned = (effOrd.maker || effOrd.maker_name || effOrd.acceptedBy || '').toLowerCase().trim();
+            const assignedEmail = (effOrd.makerEmail || '').toLowerCase().trim();
+            const assignedUid = (effOrd.makerUserId || effOrd.maker_id || '').toLowerCase().trim();
             if (!assigned && !assignedEmail && !assignedUid) return true;
             if ((assigned && (assigned === myName || assigned.includes(myName) || myName.includes(assigned))) ||
                 (assignedEmail && assignedEmail === myEmail) ||
                 (assignedUid && assignedUid === myUid)) {
               return true;
             }
-          }
-        } else {
-          if (ord.isAccepted === true) {
-            const ordEmail = (ord.clientEmail || '').toLowerCase().trim();
-            const ordUid = (ord.userId || '').toLowerCase().trim();
-            const ordClient = (ord.clientName || '').toLowerCase().trim();
+          } else {
+            const ordEmail = (effOrd.clientEmail || effOrd.client_email || '').toLowerCase().trim();
+            const ordUid = (effOrd.userId || effOrd.clientId || effOrd.client_id || '').toLowerCase().trim();
+            const ordClient = (effOrd.clientName || '').toLowerCase().trim();
             if ((myEmail && ordEmail === myEmail) || (myUid && ordUid === myUid) || (myName && ordClient === myName)) {
               return true;
             }
@@ -23463,32 +23531,32 @@ END-ISO-10303-21;`;
       }
 
       if (isCreator) {
-        // Per il Creator: ha accesso se ha una commessa presa in carico non ancora conclusa
+        // Per il Creator: ha accesso alla Escrow Room ESCLUSIVAMENTE se ha una commessa presa in carico E validata con 3 foto QC
         return (AppState.broadcastRequests || []).some(r => {
           if (!r || !r.id || isSystemProfileOrNonOrderRow(r) || ['RFP-3891', 'RFP-6482', 'RFP-9821', 'TEST-PING-1'].includes(r.id) || r.isDeleted || r.isRejected || r.isCompleted || r.isClosed || r.isDelivered) return false;
           if (typeof r.status === 'string' && (r.status.includes('CONSEGNAT') || r.status.includes('SVINCOLAT') || r.status.includes('ARCHIVIAT') || r.status.includes('COMPLETAT'))) {
             return false;
           }
-          // La Escrow Room appare per il Cliente SOLO dopo che il Maker ha accettato la richiesta
           if (r.isAccepted !== true) return false;
+          if (!isOrderQcValidatedByCreator(r)) return false;
           const assigned = (r.maker || r.maker_name || r.acceptedBy || '').toLowerCase().trim();
           const assignedEmail = (r.makerEmail || '').toLowerCase().trim();
-          const assignedUid = (r.makerUserId || '').toLowerCase().trim();
+          const assignedUid = (r.makerUserId || r.maker_id || '').toLowerCase().trim();
           return (assigned && (assigned === myName || assigned.includes(myName) || myName.includes(assigned))) ||
                  (assignedEmail && assignedEmail === myEmail) ||
                  (assignedUid && assignedUid === myUid);
         });
       } else {
-        // Per il Cliente: ha accesso ESCLUSIVAMENTE se ha una commessa attiva ACCETTATA dal Maker e NON ancora completata
+        // Per il Cliente: ha accesso alla Escrow Room ESCLUSIVAMENTE dopo che il Creator ha validato le 3 foto QC
         return (AppState.broadcastRequests || []).some(r => {
           if (!r || !r.id || isSystemProfileOrNonOrderRow(r) || r.isDeleted || r.isRejected || r.isCompleted || r.isClosed || r.isDelivered) return false;
           if (typeof r.status === 'string' && (r.status.includes('CONSEGNAT') || r.status.includes('SVINCOLAT') || r.status.includes('ARCHIVIAT') || r.status.includes('COMPLETAT'))) {
             return false;
           }
-          // La Escrow Room appare SOLO dopo che il Maker ha accettato la richiesta
           if (r.isAccepted !== true) return false;
+          if (!isOrderQcValidatedByCreator(r)) return false;
           const reqEmail = (r.clientEmail || r.client_email || '').toLowerCase().trim();
-          const reqUid = (r.userId || '').toLowerCase().trim();
+          const reqUid = (r.userId || r.clientId || r.client_id || '').toLowerCase().trim();
           const reqName = (r.clientName || '').toLowerCase().trim();
           return (myEmail && reqEmail === myEmail) || (myUid && reqUid === myUid) || (myName && reqName === myName);
         });
@@ -23503,13 +23571,15 @@ END-ISO-10303-21;`;
         navigateTo('creator-portfolio');
         return;
       }
-      const activeReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted && !r.isCompleted && !r.isDelivered));
+      const activeJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
+      const activeReq = (AppState.loadedRequestInStudio && !AppState.loadedRequestInStudio.isCompleted && !AppState.loadedRequestInStudio.isDelivered)
+        ? AppState.loadedRequestInStudio
+        : (activeJobs.find(j => isOrderQcValidatedByCreator(j)) || activeJobs[0] || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted && !r.isCompleted && !r.isDelivered)));
       if (!activeReq) {
         navigateTo('creator-portfolio');
         return;
       }
-      const hasQc = (AppState.cadQcFiles && AppState.cadQcFiles.length >= 3) || AppState.stage2Completed || activeReq?.hasQcPhotos || (activeReq?.qcPhotos && activeReq.qcPhotos.length >= 3);
-      if (hasQc) {
+      if (isOrderQcValidatedByCreator(activeReq) && hasActiveEscrowOrder()) {
         navigateTo('order-room');
       } else {
         navigateTo('activity');
@@ -23631,17 +23701,12 @@ END-ISO-10303-21;`;
           `;
         }
 
-        // 5. ESCROW ROOM (Sbloccata accanto alle altre voci solo con commessa attiva e dopo il collaudo delle 3 foto)
-        const hasAnyJobWith3Photos = activeCreatorJobs.some(j => j && (j.hasQcPhotos || (j.qcPhotos && j.qcPhotos.length >= 3) || j.clientApprovedQc));
+        // 5. ESCROW ROOM (Sbloccata ESCLUSIVAMENTE dopo che il Creator ha cliccato "VALIDA 3 FOTO QC")
+        const hasValidatedCreatorJob = activeCreatorJobs.some(j => j && isOrderQcValidatedByCreator(j));
         const has3QcPhotos = hasActiveActivity && Boolean(
-          (AppState.cadQcFiles && AppState.cadQcFiles.length >= 3) ||
-          AppState.stage2Completed ||
-          hasAnyJobWith3Photos ||
-          Boolean(activeCreatorReq && (
-            activeCreatorReq.hasQcPhotos ||
-            (activeCreatorReq.qcPhotos && activeCreatorReq.qcPhotos.length >= 3) ||
-            activeCreatorReq.clientApprovedQc
-          ))
+          hasValidatedCreatorJob ||
+          (activeCreatorReq && isOrderQcValidatedByCreator(activeCreatorReq)) ||
+          hasActiveEscrowOrder()
         );
 
         if (has3QcPhotos) {
@@ -23744,6 +23809,7 @@ END-ISO-10303-21;`;
         mobileNav.classList.toggle('pf-nav-5tabs', isCreator && creatorTabCount >= 5);
         mobileNav.classList.toggle('pf-nav-4tabs', isCreator && creatorTabCount === 4);
       }
+      if (typeof updateHeroActionArea === 'function') updateHeroActionArea();
       if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
     }
 
@@ -23994,13 +24060,14 @@ END-ISO-10303-21;`;
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
+      const showEscrowHeroBtn = typeof hasActiveEscrowOrder === 'function' && hasActiveEscrowOrder();
+
       if (isCreator) {
         const reviewText = isEn 
           ? `REVIEW CLIENT REQUESTS (${AppState.broadcastRequests.length})` 
           : isEs 
           ? `REVISAR SOLICITUDES DE CLIENTES (${AppState.broadcastRequests.length})` 
           : `ESAMINA RICHIESTE DEI CLIENTI (${AppState.broadcastRequests.length})`;
-        const studioText = isEn ? 'OPEN CAD STUDIO' : isEs ? 'ABRIR ESTUDIO CAD' : 'APRI STUDIO CAD';
 
         heroArea.innerHTML = `
           <button onclick="navigateTo('creator-requests')" class="btn-kowalski-primary px-7 py-3.5 rounded-xl font-cyber font-bold text-xs flex items-center gap-2.5 shadow-lg">
@@ -24008,10 +24075,12 @@ END-ISO-10303-21;`;
             <span>${reviewText}</span>
           </button>
 
+          ${showEscrowHeroBtn ? `
           <button onclick="navigateTo('order-room')" class="btn-kowalski-secondary px-6 py-3.5 rounded-xl font-cyber font-bold text-xs flex items-center gap-2">
             <i data-lucide="shield-check" class="w-4 h-4 text-white"></i>
             <span>${currentLang === 'it' ? 'MONITORA ESCROW ROOM' : currentLang === 'es' ? 'MONITORIZAR SALA ESCROW' : 'MONITOR ESCROW ROOM'}</span>
           </button>
+          ` : ''}
         `;
       } else {
         const reqText = isEn ? 'NEW REQUEST (INSTANT QUOTING)' : isEs ? 'NUEVA SOLICITUD (COTIZACIÓN INSTANTÁNEA)' : 'NUOVA RICHIESTA (INSTANT QUOTING)';
@@ -24023,10 +24092,12 @@ END-ISO-10303-21;`;
             <span>${reqText}</span>
           </button>
 
+          ${showEscrowHeroBtn ? `
           <button onclick="navigateTo('order-room')" class="btn-kowalski-secondary px-6 py-3.5 rounded-xl font-cyber font-bold text-xs flex items-center gap-2">
             <i data-lucide="shield-check" class="w-4 h-4 text-white"></i>
             <span>${escrowText}</span>
           </button>
+          ` : ''}
         `;
       }
       lucide.createIcons();
@@ -24968,7 +25039,7 @@ END-ISO-10303-21;`;
         type: 'maker_accepted',
         requestId: req.id,
         maker: makerName,
-        targetPage: 'order-room'
+        targetPage: 'client-request'
       });
 
       // Dispatch Webhook
@@ -25271,7 +25342,7 @@ END-ISO-10303-21;`;
       addAppNotification('✨ PRENOTAZIONE VETRINA CONFERMATA', 'Il Creator "' + makerName + '" ha confermato la tua opera "' + partTitle + '" (# ' + req.id + ')!', {
         type: 'showcase_confirmed',
         requestId: req.id,
-        targetPage: 'order-room'
+        targetPage: 'client-request'
       });
     }
     window.sendShowcaseBookingConfirmedEmailToClient = sendShowcaseBookingConfirmedEmailToClient;
@@ -25679,39 +25750,14 @@ END-ISO-10303-21;`;
         status: req.status
       });
 
-      // 3. Set as Active Order & load in Studio CAD (flagging whether client has completed Checkout yet)
+      // 3. Set as Active Order & load in Studio CAD (Escrow Room resta bloccata finché il Creator non valida le 3 foto QC)
       AppState.loadedRequestInStudio = req;
       AppState.activeDealRfpId = req.id;
-      AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+      const isReqValidatedOnAccept = isOrderQcValidatedByCreator(req);
+      AppState.stage2Completed = isReqValidatedOnAccept;
+      AppState.activeEscrowOrder = (isReqValidatedOnAccept && typeof buildActiveEscrowOrderFromRequest === 'function')
         ? buildActiveEscrowOrderFromRequest(req)
-        : {
-            id: req.id,
-            deadline: req.deadline || 'Standard 3-5 giorni',
-            title: req.title,
-            budget: req.budget,
-            itemBudget: req.itemBudget || req.budget,
-            shippingPrice: req.shippingPrice || 6.05,
-            shippingCost: req.shippingCost || (isEn ? 'Packlink PRO Shipping Included' : 'Spedizione Packlink PRO inclusa'),
-            maker: req.acceptedBy,
-            makerEmail: req.makerEmail,
-            makerUserId: req.makerUserId,
-            clientName: req.clientName,
-            clientEmail: req.clientEmail,
-            userId: req.userId || '',
-            packlinkReference: req.packlinkReference || null,
-            shippingLabelUrl: req.shippingLabelUrl || null,
-            trackingNumber: cleanRealTrackingCodeClient(req.trackingNumber),
-            carrier: resolveRealShipmentCarrierClient(req),
-            timestamp: req.escrowPaid ? 'Pagata in Stripe Escrow' : (isEn ? 'Accepted · Awaiting Client Checkout' : 'Richiesta Accettata dal Maker · Attesa Checkout'),
-            shippingStreet: req.shippingStreet || '',
-            shippingCity: req.shippingCity || 'Milano',
-            shippingCap: req.shippingCap || '20121',
-            shippingProv: req.shippingProv || 'MI',
-            shippingFull: req.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
-            isAccepted: true,
-            escrowPaid: Boolean(req.escrowPaid === true),
-            paymentStatus: req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout'
-          };
+        : null;
       updateEscrowRoom();
 
       // 4. Send confirmation emails to BOTH Client & Creator via unified Nodemailer API if not already dispatched by /api/requests/accept
@@ -30235,21 +30281,19 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (activeReq) {
         // Recupera foto di collaudo esclusivamente dai metadati Supabase dell'ordine
         const photos = (activeReq.qcPhotos && Array.isArray(activeReq.qcPhotos) && activeReq.qcPhotos.length > 0) ? activeReq.qcPhotos : null;
+        const isValidatedByCreator = isOrderQcValidatedByCreator(activeReq);
 
         if (photos && photos.length > 0) {
           activeReq.qcPhotos = photos;
           AppState.cadQcFiles = photos;
-          if (photos.length >= 3) {
-            AppState.stage2Completed = true;
-          }
         }
 
         AppState.loadedRequestInStudio = activeReq;
         AppState.activeDealRfpId = activeReq.id;
+        AppState.stage2Completed = isValidatedByCreator;
 
         if (activeReq.clientApprovedQc || activeReq.qcStatus === 'approvato_dal_cliente') {
           AppState.clientApprovedQc = true;
-          AppState.stage2Completed = true;
         }
         if (activeReq.isShipped || activeReq.shippingStatus === 'in_transit' || activeReq.shippingStatus === 'out_for_delivery' || (activeReq.status && activeReq.status.toUpperCase().includes('SPEDIT'))) {
           AppState.isShipped = true;
@@ -30279,45 +30323,9 @@ const warnBox = document.getElementById('budgetWarningBox');
         const isEn = currentLang === 'en';
         const isEs = currentLang === 'es';
 
-        AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+        AppState.activeEscrowOrder = (isOrderQcValidatedByCreator(activeReq) && typeof buildActiveEscrowOrderFromRequest === 'function')
           ? buildActiveEscrowOrderFromRequest(activeReq)
-          : {
-              id: activeReq.id,
-              title: activeReq.title,
-              budget: activeReq.budget,
-              itemBudget: activeReq.itemBudget || activeReq.budget,
-              shippingCost: isEn ? 'Packlink PRO Shipping Included' : isEs ? 'Envío Packlink PRO incluido' : 'Spedizione Packlink PRO inclusa',
-              maker: activeReq.maker || activeReq.acceptedBy || 'Maker Certificato PrintForge',
-              makerEmail: activeReq.makerEmail || '',
-              makerUserId: activeReq.makerUserId || '',
-              clientName: activeReq.clientName || 'Cliente',
-              clientEmail: activeReq.clientEmail || '',
-              userId: activeReq.userId || '',
-              trackingNumber: cleanRealTrackingCodeClient(activeReq.trackingNumber),
-              trackingUrl: activeReq.trackingUrl || null,
-              packlinkReference: activeReq.packlinkReference || null,
-              shippingLabelUrl: activeReq.shippingLabelUrl || null,
-              carrier: resolveRealShipmentCarrierClient(activeReq),
-              shippingStatus: activeReq.shippingStatus || 'pending',
-              makerPayoutAmount: activeReq.makerPayoutAmount,
-              stripeTransferId: activeReq.stripeTransferId || null,
-              releasedAt: activeReq.releasedAt || null,
-              escrowReleased: Boolean(activeReq.escrowReleased || activeReq.stripeTransferId),
-              isDisputed: isReqDisputed,
-              disputeReason: activeReq.disputeReason || null,
-              escrowPaid: Boolean(activeReq.escrowPaid),
-              timestamp: isEn ? 'In Production' : isEs ? 'En Producción' : 'In Lavorazione',
-              shippingStreet: activeReq.shippingStreet || '',
-              shippingCity: activeReq.shippingCity || 'Milano',
-              shippingCap: activeReq.shippingCap || '20121',
-              shippingProv: activeReq.shippingProv || 'MI',
-              shippingFull: activeReq.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
-              isAccepted: true,
-              isShipped: AppState.isShipped,
-              isDelivered: false,
-              clientApprovedQc: AppState.clientApprovedQc,
-              qcPhotos: photos || []
-            };
+          : null;
 
         if (typeof updateCadQcStatusUI === 'function') updateCadQcStatusUI();
         if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
@@ -32802,33 +32810,31 @@ const warnBox = document.getElementById('budgetWarningBox');
             if (!isRestoring) {
               showToast(
                 isEn
-                  ? 'The Escrow Room opens only after accepting a client request.'
+                  ? 'The Escrow Room unlocks only after accepting a request and validating all 3 QC photos.'
                   : isEs
-                  ? 'La sala Escrow se abre únicamente tras aceptar una solicitud de cliente.'
-                  : 'La pagina Escrow Room si attiva dopo aver preso in carico una richiesta e completato il collaudo 3 foto.',
+                  ? 'La sala Escrow se desbloquea tras aceptar una solicitud y validar las 3 fotos QC.'
+                  : 'La Escrow Room si sblocca solo dopo aver accettato una richiesta e cliccato "VALIDA 3 FOTO QC".',
                 'warning'
               );
             }
             navigateTo('creator-requests', navOptions);
             return;
           }
-          const activeCreatorReq = AppState.loadedRequestInStudio || activeCreatorJobs[0] || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => (r.isAccepted === true || (typeof r.status === 'string' && (r.status.includes('LAVORAZION') || r.status.includes('APPROVAT')))) && !r.isCompleted && !r.isClosed && !r.isDeleted));
-          const has3QcPhotos = Boolean(
-            (AppState.cadQcFiles && AppState.cadQcFiles.length >= 3) ||
-            AppState.stage2Completed ||
-            Boolean(activeCreatorReq && (
-              activeCreatorReq.hasQcPhotos ||
-              (activeCreatorReq.qcPhotos && activeCreatorReq.qcPhotos.length >= 3) ||
-              activeCreatorReq.clientApprovedQc
-            ))
+          const activeCreatorReq = (AppState.loadedRequestInStudio && isOrderQcValidatedByCreator(AppState.loadedRequestInStudio))
+            ? AppState.loadedRequestInStudio
+            : (activeCreatorJobs.find(j => isOrderQcValidatedByCreator(j)) || AppState.loadedRequestInStudio || activeCreatorJobs[0]);
+          const hasValidated3Qc = Boolean(
+            (activeCreatorReq && isOrderQcValidatedByCreator(activeCreatorReq)) ||
+            activeCreatorJobs.some(j => isOrderQcValidatedByCreator(j)) ||
+            (AppState.activeEscrowOrder && isOrderQcValidatedByCreator(AppState.activeEscrowOrder))
           );
-          if (!has3QcPhotos) {
+          if (!hasValidated3Qc) {
             if (!isRestoring) {
               const blockQcMsg = isEn 
-                ? 'Escrow Room unlocks only after attaching the 3 caliper inspection photos in CAD Studio.' 
+                ? 'Escrow Room is locked: click "VALIDATE 3 QC PHOTOS" in CAD Studio after attaching all 3 photos.' 
                 : isEs 
-                ? 'La sala Escrow se activa únicamente después del collaudo de las 3 fotos con calibre en el Estudio CAD.' 
-                : 'La pagina Escrow Room si attiva solamente dopo il collaudo delle 3 foto con calibro nello Studio CAD.';
+                ? 'Sala Escrow bloqueada: haz clic en "VALIDAR 3 FOTOS QC" en Estudio CAD tras adjuntar las 3 fotos.' 
+                : 'Escrow Room bloccata: allega le 3 foto e clicca "VALIDA 3 FOTO QC" in Attività / Studio CAD per sbloccarla.';
               showToast(blockQcMsg, 'warning');
             }
             navigateTo('activity');
@@ -32862,23 +32868,23 @@ const warnBox = document.getElementById('budgetWarningBox');
           }
         }
 
-        // La pagina escrow room si sblocca dopo l'accettazione o dopo il collaudo fotografico delle 3 foto
-        if (!hasActiveEscrowOrder() && !AppState.stage2Completed) {
+        // La Escrow Room si sblocca ESCLUSIVAMENTE dopo la validazione delle 3 foto QC da parte del Creator
+        if (!hasActiveEscrowOrder()) {
           if (!isRestoring) {
             const blockMsg = isCreator
               ? (isEn 
-                  ? 'The Escrow Room opens only after accepting a specific request.' 
+                  ? 'The Escrow Room opens only after clicking "VALIDATE 3 QC PHOTOS" on an active job.' 
                   : isEs 
-                  ? 'La sala Escrow se abre únicamente tras aceptar una solicitud determinada.' 
-                  : 'La pagina Escrow Room si apre solamente dopo l\'accettazione di una determinata richiesta.')
+                  ? 'La sala Escrow se abre únicamente tras hacer clic en "VALIDAR 3 FOTOS QC".' 
+                  : 'La Escrow Room si sblocca solo dopo aver cliccato "VALIDA 3 FOTO QC" sulla commessa.')
               : (isEn 
-                  ? 'The Escrow Room unlocks once a Creator takes charge of your request.' 
+                  ? 'The Escrow Room is waiting for the Creator to validate the 3 QC inspection photos.' 
                   : isEs 
-                  ? 'La sala Escrow se desbloquea tras la toma a cargo de la solicitud por parte de un Creador.' 
-                  : 'La pagina Escrow Room si sblocca dopo la presa in carico della richiesta da parte di un Creator.');
+                  ? 'La sala Escrow está esperando a que el Creador valide las 3 fotos de control QC.' 
+                  : 'La Escrow Room è in attesa della validazione delle 3 foto QC da parte del Creator.');
             showToast(blockMsg, 'warning');
           }
-          const redirectView = isCreator ? 'creator-requests' : (AppState.user && AppState.user.isLoggedIn ? 'client-request' : 'client-home');
+          const redirectView = isCreator ? 'activity' : (AppState.user && AppState.user.isLoggedIn ? 'client-request' : 'client-home');
           if (AppState.currentView !== redirectView) {
             navigateTo(redirectView);
           }
@@ -34085,10 +34091,16 @@ const warnBox = document.getElementById('budgetWarningBox');
           renderBroadcastTable();
         }
         showToast(
-          isEn ? 'This request is already paid in Stripe Escrow.' : 'Questa richiesta risulta già pagata in Stripe Escrow.',
+          isOrderQcValidatedByCreator(req)
+            ? (isEn ? 'This request is already paid in Stripe Escrow.' : 'Questa richiesta risulta già pagata in Stripe Escrow.')
+            : (isEn
+                ? 'Request already paid in Stripe Escrow! Escrow Room unlocks once the Creator validates the 3 QC photos.'
+                : 'Richiesta già pagata in Stripe Escrow! La Escrow Room si sbloccherà dopo la validazione delle 3 foto QC da parte del Creator.'),
           'info'
         );
-        openEscrowForRequest(req.id);
+        if (isOrderQcValidatedByCreator(req)) {
+          openEscrowForRequest(req.id);
+        }
         return;
       }
 
@@ -34157,48 +34169,69 @@ const warnBox = document.getElementById('budgetWarningBox');
 
     function openEscrowForRequest(rfpId) {
       const req = (AppState.broadcastRequests || []).find(r => r && r.id === rfpId);
-      if (req) {
-        AppState.activeDealRfpId = req.id;
-        AppState.loadedRequestInStudio = req;
-        AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
-          ? buildActiveEscrowOrderFromRequest(req)
-          : {
-              id: req.id,
-              title: req.title,
-              budget: req.budget,
-              itemBudget: req.budget,
-              shippingPrice: typeof req.shippingPrice === 'number' ? req.shippingPrice : 6.05,
-              shippingCost: 'Spedizione Packlink PRO inclusa',
-              maker: req.maker || 'Maker Certificato PrintForge',
-              makerEmail: req.makerEmail || '',
-              makerUserId: req.makerUserId || '',
-              clientName: req.clientName,
-              clientEmail: req.clientEmail,
-              packlinkReference: req.packlinkReference || null,
-              shippingLabelUrl: req.shippingLabelUrl || null,
-              trackingNumber: cleanRealTrackingCodeClient(req.trackingNumber),
-              trackingUrl: req.trackingUrl || null,
-              carrier: resolveRealShipmentCarrierClient(req),
-              timestamp: req.escrowPaid ? 'Pagata in Stripe Escrow' : 'Richiesta Accettata dal Maker · Attesa Checkout',
-              shippingStreet: req.shippingStreet || '',
-              shippingCity: req.shippingCity || 'Milano',
-              shippingCap: req.shippingCap || '20121',
-              shippingProv: req.shippingProv || 'MI',
-              shippingFull: req.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
-              isAccepted: Boolean(req.isAccepted),
-              isDelivered: Boolean(req.isDelivered),
-              isCompleted: Boolean(req.isCompleted),
-              shippingStatus: req.shippingStatus || (req.isDisputed ? 'disputed' : req.isDelivered ? 'delivered' : req.isShipped ? 'in_transit' : 'pending'),
-              makerPayoutAmount: req.makerPayoutAmount,
-              stripeTransferId: req.stripeTransferId || null,
-              releasedAt: req.releasedAt || null,
-              escrowReleased: Boolean(req.escrowReleased || req.stripeTransferId),
-              isDisputed: Boolean(req.isDisputed),
-              disputeReason: req.disputeReason || null,
-              escrowPaid: Boolean(req.escrowPaid),
-              paymentStatus: req.escrowReleased ? 'released_to_maker' : (req.isDisputed ? 'disputed' : (req.paymentStatus || (req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout')))
-            };
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
+      if (!req || !isOrderQcValidatedByCreator(req)) {
+        const isCreator = AppState.user && AppState.user.role === 'creator';
+        showToast(
+          isCreator
+            ? (isEn
+                ? 'Validate all 3 QC photos first ("VALIDATE 3 QC PHOTOS") to unlock the Escrow Room.'
+                : isEs
+                ? 'Valida primero las 3 fotos QC para desbloquear la Sala Escrow.'
+                : 'Per aprire la Escrow Room devi prima allegare e cliccare "VALIDA 3 FOTO QC".')
+            : (isEn
+                ? 'Escrow Room locked: waiting for the Creator to validate the 3 QC inspection photos.'
+                : isEs
+                ? 'Sala Escrow bloqueada: esperando a que el Creador valide las 3 fotos QC.'
+                : 'Escrow Room bloccata: in attesa che il Creator validi le 3 foto QC.'),
+          'warning'
+        );
+        return;
       }
+      AppState.activeDealRfpId = req.id;
+      AppState.loadedRequestInStudio = req;
+      AppState.stage2Completed = true;
+      AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+        ? buildActiveEscrowOrderFromRequest(req)
+        : {
+            id: req.id,
+            title: req.title,
+            budget: req.budget,
+            itemBudget: req.budget,
+            shippingPrice: typeof req.shippingPrice === 'number' ? req.shippingPrice : 6.05,
+            shippingCost: 'Spedizione Packlink PRO inclusa',
+            maker: req.maker || 'Maker Certificato PrintForge',
+            makerEmail: req.makerEmail || '',
+            makerUserId: req.makerUserId || '',
+            clientName: req.clientName,
+            clientEmail: req.clientEmail,
+            packlinkReference: req.packlinkReference || null,
+            shippingLabelUrl: req.shippingLabelUrl || null,
+            trackingNumber: cleanRealTrackingCodeClient(req.trackingNumber),
+            trackingUrl: req.trackingUrl || null,
+            carrier: resolveRealShipmentCarrierClient(req),
+            timestamp: req.escrowPaid ? 'Pagata in Stripe Escrow' : 'Collaudo 3 Foto Convalidato · Attesa Checkout',
+            shippingStreet: req.shippingStreet || '',
+            shippingCity: req.shippingCity || 'Milano',
+            shippingCap: req.shippingCap || '20121',
+            shippingProv: req.shippingProv || 'MI',
+            shippingFull: req.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
+            isAccepted: Boolean(req.isAccepted),
+            qcValidatedByCreator: true,
+            qcStatus: req.qcStatus || 'validato_da_creator',
+            isDelivered: Boolean(req.isDelivered),
+            isCompleted: Boolean(req.isCompleted),
+            shippingStatus: req.shippingStatus || (req.isDisputed ? 'disputed' : req.isDelivered ? 'delivered' : req.isShipped ? 'in_transit' : 'pending'),
+            makerPayoutAmount: req.makerPayoutAmount,
+            stripeTransferId: req.stripeTransferId || null,
+            releasedAt: req.releasedAt || null,
+            escrowReleased: Boolean(req.escrowReleased || req.stripeTransferId),
+            isDisputed: Boolean(req.isDisputed),
+            disputeReason: req.disputeReason || null,
+            escrowPaid: Boolean(req.escrowPaid),
+            paymentStatus: req.escrowReleased ? 'released_to_maker' : (req.isDisputed ? 'disputed' : (req.paymentStatus || (req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout')))
+          };
       navigateTo('order-room');
     }
     window.openEscrowForRequest = openEscrowForRequest;
@@ -34732,15 +34765,25 @@ const warnBox = document.getElementById('budgetWarningBox');
             paidReqObj.isAccepted = true;
             paidReqObj.escrowPaid = true;
             paidReqObj.paymentStatus = 'paid_in_escrow';
-            paidReqObj.status = 'PAGATA IN ESCROW';
+            paidReqObj.status = isOrderQcValidatedByCreator(paidReqObj) ? 'IN PRODUZIONE (QC CONVALIDATO)' : 'PAGATA IN ESCROW';
           }
           AppState.pendingOrderDraft = null;
           closeOrderReviewModal();
           const bTableEl = document.getElementById('broadcastTableContainer');
           if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
           if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
-          showToast(currentLang === 'en' ? 'This request is already paid in Stripe Escrow.' : 'Questa richiesta risulta già pagata in Stripe Escrow.', 'info');
-          openEscrowForRequest(draft.rfpId);
+          if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+          if (paidReqObj && isOrderQcValidatedByCreator(paidReqObj)) {
+            showToast(currentLang === 'en' ? 'This request is already paid in Stripe Escrow.' : 'Questa richiesta risulta già pagata in Stripe Escrow.', 'info');
+            openEscrowForRequest(draft.rfpId);
+          } else {
+            showToast(
+              currentLang === 'en'
+                ? 'Already paid in Stripe Escrow! Escrow Room unlocks once the Creator validates the 3 QC photos.'
+                : 'Richiesta già pagata in Stripe Escrow! La Escrow Room si sbloccherà appena il Creator avrà validato le 3 foto QC.',
+              'info'
+            );
+          }
           return;
         }
         if (!res.ok || !data || !data.checkoutUrl) {
@@ -35810,10 +35853,17 @@ const warnBox = document.getElementById('budgetWarningBox');
                     <span>★ ${isEn ? 'Leave Review' : isEs ? 'Dejar Reseña' : 'Lascia Recensione'}</span>
                   </button>
                 ` : isAcc ? `
-                  <button type="button" onclick="openEscrowForRequest('${safeId}')" class="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-cyber font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer" title="${isEn ? 'Open Escrow Room (1-on-1 Chat & Checkout)' : isEs ? 'Abrir Sala Escrow (Chat 1 a 1 y Checkout)' : 'Apri Escrow Room (Chat 1-1 & Checkout)'}">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                    <span>${isEn ? 'Open Escrow Room' : isEs ? 'Abrir Sala Escrow' : 'Apri Escrow Room'}</span>
-                  </button>
+                  ${(typeof isOrderQcValidatedByCreator === 'function' ? isOrderQcValidatedByCreator(r) : Boolean(r.qcValidatedByCreator || r.clientApprovedQc)) ? `
+                    <button type="button" onclick="openEscrowForRequest('${safeId}')" class="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-cyber font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer" title="${isEn ? 'Open Escrow Room (QC Validated)' : isEs ? 'Abrir Sala Escrow (QC Validado)' : 'Apri Escrow Room (3 Foto QC Validate)'}">
+                      <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                      <span>${isEn ? 'Open Escrow Room' : isEs ? 'Abrir Sala Escrow' : 'Apri Escrow Room'}</span>
+                    </button>
+                  ` : `
+                    <span class="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-zinc-400 font-mono text-[11px] flex items-center gap-1.5" title="${isEn ? 'Escrow Room unlocks once Creator validates 3 QC photos' : isEs ? 'La Sala Escrow se desbloquea cuando el Creador valide 3 fotos QC' : 'La Escrow Room si sblocca dopo che il Creator valida le 3 foto QC'}">
+                      <i data-lucide="lock" class="w-3 h-3 text-zinc-500"></i>
+                      <span>${isEn ? 'Escrow · Awaiting 3 QC Photos' : isEs ? 'Escrow · Esperando 3 Fotos QC' : 'Escrow · Attesa 3 Foto QC'}</span>
+                    </span>
+                  `}
                   <button type="button" onclick="openDealChat('${safeId}')" class="relative px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/35 text-emerald-300 font-mono text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
                     <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
                     <span>${isEn ? '1-on-1 Chat' : isEs ? 'Chat 1 a 1' : 'Chat uno a uno'}</span>
@@ -37049,13 +37099,9 @@ function renderDealChat(rfpId) {
       }
       updateNavigationTabs();
 
-      AppState.activeEscrowOrder = {
-        id: rfp.id,
-        title: rfp.title,
-        budget: rfp.budget,
-        maker: rfp.creatorAssigned || 'PrintForge Hub Milano (Maker Ufficiale)',
-        timestamp: isEn ? 'Printing / Caliper QC' : isEs ? 'En Impresión / Calibre QC' : 'In Stampa / Collaudo Calibro'
-      };
+      AppState.activeEscrowOrder = (isOrderQcValidatedByCreator(rfp) && typeof buildActiveEscrowOrderFromRequest === 'function')
+        ? buildActiveEscrowOrderFromRequest(rfp)
+        : null;
       updateEscrowRoom();
       renderBroadcastTable();
       renderCreatorRequestsFeed();
@@ -37076,7 +37122,7 @@ function renderDealChat(rfpId) {
 
       if (AppState.user.role === 'creator') {
         approveAndLoadInCad(rfpId);
-      } else {
+      } else if (hasActiveEscrowOrder()) {
         const toastCad = isEn 
           ? 'CAD Studio is reserved for Makers during slicing. Your parameters are tracked in the Escrow Room!' 
           : isEs 
@@ -37084,6 +37130,13 @@ function renderDealChat(rfpId) {
           : 'Lo Studio CAD è riservato al Maker per lo slicing. I tuoi parametri sono visibili nella stanza Escrow!';
         showToast(toastCad);
         navigateTo('order-room');
+      } else {
+        const toastLocked = isEn
+          ? 'CAD Studio is reserved for Makers. The Escrow Room unlocks once the Creator validates the 3 QC photos.'
+          : isEs
+          ? 'El Estudio CAD está reservado al Maker. La Sala Escrow se desbloquea cuando el Creador valide las 3 fotos QC.'
+          : 'Lo Studio CAD è riservato al Maker. La Escrow Room si sbloccherà appena il Creator avrà validato le 3 foto QC.';
+        showToast(toastLocked, 'info');
       }
     }
 
@@ -37096,12 +37149,13 @@ function renderDealChat(rfpId) {
       // Avviso coordinate bancarie mancanti per il Creator
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
+      const isCreator = Boolean(AppState.user && AppState.user.role === 'creator');
+      const hasValidatedOrder = Boolean(AppState.activeEscrowOrder && AppState.activeEscrowOrder.id && isOrderQcValidatedByCreator(AppState.activeEscrowOrder));
 
       const payoutNotice = document.getElementById('escrowCreatorPayoutNotice');
       if (payoutNotice) {
-        const isCreator = AppState.user && AppState.user.role === 'creator';
         const isConfigured = typeof isPayoutConfigured === 'function' ? isPayoutConfigured() : false;
-        if (isCreator && !isConfigured && AppState.activeEscrowOrder) {
+        if (isCreator && !isConfigured && hasValidatedOrder) {
           payoutNotice.classList.remove('hidden');
           const nTitle = document.getElementById('escrowPayoutNoticeTitle');
           const nDesc = document.getElementById('escrowPayoutNoticeDesc');
@@ -37116,45 +37170,28 @@ function renderDealChat(rfpId) {
         }
       }
 
-      // Always apply role-gating rules (shows/hides CTA buttons in empty state as well)
+      // Always apply role-gating rules
       applyRoleGatingForLabelDownload();
 
-      if (!AppState.activeEscrowOrder) {
-        emptyState.classList.remove('hidden');
+      if (!hasValidatedOrder) {
+        // MAI mostrare la schermata vuota Escrow Room prima della validazione 3 foto QC del Creator
+        emptyState.classList.add('hidden');
         activeCard.classList.add('hidden');
         const clientDisputeCard = document.getElementById('clientShippingInfoCard');
         if (clientDisputeCard) {
           clientDisputeCard.classList.add('hidden');
           clientDisputeCard.style.setProperty('display', 'none', 'important');
         }
-        const emptyTitle = document.getElementById('i18n-escrowEmptyTitle');
-        const emptyDesc = document.getElementById('i18n-escrowEmptyDesc');
-        const emptyCta = document.getElementById('i18n-escrowEmptyCta');
-        const emptyCreatorCta = document.getElementById('i18n-escrowCreatorEmptyCta');
-        const isCreator = AppState.user && AppState.user.role === 'creator';
-        if (emptyTitle) {
-          emptyTitle.innerText = isCreator
-            ? (isEn ? 'No Active Escrow Orders Assigned' : isEs ? 'Sin Pedidos Escrow Activos' : 'Nessuna Commessa in Custodia Escrow')
-            : (isEn ? 'No Active Order in Escrow Custody' : isEs ? 'Ningún Pedido Activo en Custodia Escrow' : 'Nessun Ordine in Custodia Escrow Attivo');
-        }
-        if (emptyDesc) {
-          emptyDesc.innerText = isCreator
-            ? (isEn 
-                ? 'No active Escrow orders currently assigned to your workshop. When you accept a client request from the board, funds held in custody and QC steps will appear here.' 
-                : isEs 
-                ? 'No hay pedidos en custodia Escrow asignados actualmente. Cuando acepte una solicitud desde el panel, los fondos retenidos y el control de calidad aparecerán aquí.' 
-                : 'Nessuna commessa attiva in custodia Escrow al momento. Quando accetti una richiesta cliente dalla bacheca, i fondi congelati e i passaggi di collaudo e spedizione appariranno qui.')
-            : (isEn 
-                ? 'The escrow custody room activates automatically once a manufacturing request is taken in charge: funds are secured via Stripe and released upon tracked courier delivery.' 
-                : isEs 
-                ? 'La sala de custodia fiduciaria se activa automáticamente cuando se acepta una solicitud de fabricación: el pago se congela en Stripe y se libera con la entrega del mensajero.' 
-                : 'La stanza di garanzia fiduciaria si attiva automaticamente non appena una richiesta di manifattura viene presa in carico: il pagamento viene congelato su Stripe e rilasciato alla consegna tracciata del corriere.');
-        }
-        if (emptyCta) {
-          emptyCta.innerText = isEn ? 'Send a Request' : isEs ? 'Enviar una Solicitud' : 'Invia una Richiesta';
-        }
-        if (emptyCreatorCta) {
-          emptyCreatorCta.innerText = isEn ? 'View Available Requests' : isEs ? 'Ver Solicitudes Disponibles' : 'Vedi Richieste Disponibili';
+        if (AppState.currentView === 'order-room' && window.__pfInitialRequestsLoaded && typeof navigateTo === 'function') {
+          const hasAcceptedJob = isCreator && Boolean(typeof getCreatorAcceptedActiveJobs === 'function' && getCreatorAcceptedActiveJobs().length > 0);
+          const fallbackView = isCreator ? (hasAcceptedJob ? 'activity' : 'creator-requests') : (AppState.user && AppState.user.isLoggedIn ? 'client-request' : 'client-home');
+          if (fallbackView !== 'order-room') {
+            setTimeout(() => {
+              if (AppState.currentView === 'order-room' && !hasActiveEscrowOrder()) {
+                navigateTo(fallbackView);
+              }
+            }, 0);
+          }
         }
       } else {
         emptyState.classList.add('hidden');
@@ -37364,17 +37401,9 @@ function renderDealChat(rfpId) {
       if (!req.makerEmail && curMakerEmail) req.makerEmail = curMakerEmail;
       if (!req.makerUserId && curMakerUid) req.makerUserId = curMakerUid;
       if (!req.maker_id && typeof isUuidString === 'function' && isUuidString(curMakerUid)) req.maker_id = curMakerUid;
-      AppState.activeEscrowOrder = {
-        id: req.id,
-        title: req.title,
-        budget: req.budget,
-        maker: curMakerName,
-        makerEmail: req.makerEmail || curMakerEmail,
-        makerUserId: req.makerUserId || curMakerUid,
-        maker_id: req.maker_id || null,
-        isAccepted: true,
-        timestamp: isEn ? 'Just now' : isEs ? 'Ahora' : 'Adesso'
-      };
+      AppState.activeEscrowOrder = (isOrderQcValidatedByCreator(req) && typeof buildActiveEscrowOrderFromRequest === 'function')
+        ? buildActiveEscrowOrderFromRequest(req)
+        : null;
       updateEscrowRoom();
 
       // Sync status update to Supabase Cloud
@@ -37543,50 +37572,49 @@ function renderDealChat(rfpId) {
           AppState.cadQcFiles = AppState.cadQcFiles.slice(0, 3);
         }
 
-        // Sincronizzazione immediata sul Cloud Supabase
-        const activeReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted));
+        // Sincronizzazione bozze foto sul Cloud Supabase (NON sblocca la Escrow Room finché il Creator non clicca "VALIDA 3 FOTO QC")
+        const activeReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r && r.isAccepted && !r.isCompleted));
+        const alreadyValidated = Boolean(activeReq && isOrderQcValidatedByCreator(activeReq));
         if (activeReq) {
           activeReq.qcPhotos = AppState.cadQcFiles;
+          activeReq.hasQcPhotos = AppState.cadQcFiles.length > 0;
           updateRequestInSupabase(activeReq.id, {
-            notes: buildNotesPayload(activeReq, { qcPhotos: AppState.cadQcFiles, hasQcPhotos: AppState.cadQcFiles.length > 0 })
+            notes: buildNotesPayload(activeReq, {
+              qcPhotos: AppState.cadQcFiles,
+              hasQcPhotos: AppState.cadQcFiles.length > 0,
+              qcValidatedByCreator: alreadyValidated
+            })
           });
           broadcastRealtimeEvent('qc_photos_sync', {
             rfpId: activeReq.id,
-            photos: AppState.cadQcFiles
+            photos: AppState.cadQcFiles,
+            qcValidatedByCreator: alreadyValidated
           });
         }
 
         updateCadQcStatusUI();
+        if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
         updateEscrowRoom();
         const count = AppState.cadQcFiles.length;
         const isEn = currentLang === 'en';
         const isEs = currentLang === 'es';
 
         if (count >= 3) {
-          AppState.stage2Completed = true;
-          const activeReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted));
-          if (activeReq && !AppState.activeEscrowOrder) {
-            AppState.activeEscrowOrder = {
-              id: activeReq.id,
-              title: activeReq.title,
-              budget: activeReq.budget,
-              itemBudget: activeReq.itemBudget || activeReq.budget,
-              maker: AppState.user?.name || (isEn ? 'PrintForge Certified Maker' : isEs ? 'Creador Certificado PrintForge' : 'Maker Certificato PrintForge'),
-              clientName: activeReq.clientName || 'Cliente Verificato',
-              packlinkReference: activeReq.packlinkReference || null,
-              shippingLabelUrl: activeReq.shippingLabelUrl || null,
-              carrier: resolveRealShipmentCarrierClient(activeReq),
-              trackingNumber: cleanRealTrackingCodeClient(activeReq.trackingNumber),
-              status: 'IN PRODUCTION'
-            };
-          }
           syncPipelineUI();
-          showToast(isEn ? '3 photos attached! Stage 2 complete. Redirecting to Escrow Room...' : isEs ? '¡3 fotos adjuntadas! Fase 2 completada. Redirigiendo a Escrow Room...' : '3 foto collaudate! Fase 2 completata. Reindirizzamento in Escrow Room...', 'success');
-          setTimeout(() => {
-            navigateTo('order-room');
-          }, 350);
+          if (alreadyValidated) {
+            showToast(isEn ? '3 QC photos updated and validated.' : isEs ? '3 fotos QC actualizadas y validadas.' : '3 foto QC aggiornate e già convalidate.', 'success');
+          } else {
+            showToast(
+              isEn
+                ? '3/3 photos attached! Now click "VALIDATE 3 QC PHOTOS" to confirm and unlock the Escrow Room.'
+                : isEs
+                ? '¡3/3 fotos adjuntadas! Ahora haz clic en "VALIDAR 3 FOTOS QC" para confirmar y abrir la Sala Escrow.'
+                : '3/3 foto caricate! Ora clicca su "VALIDA 3 FOTO QC" per convalidare e sbloccare la Escrow Room.',
+              'info'
+            );
+          }
         } else {
-          showToast(isEn ? `${count}/3 photos attached. Attach ${3 - count} more to complete Stage 2.` : `${count}/3 foto caricate. Allega altre ${3 - count} foto per completare la Fase 2.`);
+          showToast(isEn ? `${count}/3 photos attached. Attach ${3 - count} more, then click "VALIDATE 3 QC PHOTOS".` : `${count}/3 foto caricate. Allega altre ${3 - count} foto, poi clicca "VALIDA 3 FOTO QC".`);
         }
       });
     }
@@ -37709,10 +37737,22 @@ function renderDealChat(rfpId) {
         }
       }
 
-      // Sblocco Azioni Post-Collaudo (Scarica Etichetta PDF & Spedisci Pacco)
+      // Sblocco Azioni Post-Collaudo & Highlight Pulsante Validazione 3 Foto QC
+      const activeStudioReq = AppState.loadedRequestInStudio
+        || (AppState.activeDealRfpId && AppState.broadcastRequests && AppState.broadcastRequests.find(r => r && r.id === AppState.activeDealRfpId))
+        || null;
+      const isActiveReqValidated = Boolean(activeStudioReq && isOrderQcValidatedByCreator(activeStudioReq));
+      const validateBtn = document.getElementById('btnValidate3QcPhotos');
+      if (validateBtn) {
+        if (count >= 3 && !isActiveReqValidated) {
+          validateBtn.classList.add('border-emerald-400', 'bg-emerald-500/20', 'ring-2', 'ring-emerald-500/30');
+        } else {
+          validateBtn.classList.remove('border-emerald-400', 'bg-emerald-500/20', 'ring-2', 'ring-emerald-500/30');
+        }
+      }
       const postQcActions = document.getElementById('cadPostQcShippingActions');
       if (postQcActions) {
-        if (count >= 3) {
+        if (count >= 3 && isActiveReqValidated) {
           postQcActions.classList.remove('hidden');
         } else {
           postQcActions.classList.add('hidden');
@@ -37833,8 +37873,14 @@ function renderDealChat(rfpId) {
       const myMakerName = AppState.user?.name || 'Creator PrintForge';
       const myMakerEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
       const myMakerUid = (((AppState.user && (AppState.user.userId || AppState.user.id))) || '').toLowerCase().trim();
+      const nowValidatedAt = new Date().toISOString();
 
       activeReq.isAccepted = true;
+      activeReq.qcValidatedByCreator = true;
+      activeReq.qcValidatedAt = nowValidatedAt;
+      activeReq.qcStatus = (activeReq.clientApprovedQc || activeReq.qcStatus === 'approvato_dal_cliente')
+        ? 'approvato_dal_cliente'
+        : 'validato_da_creator';
       activeReq.status = 'IN PRODUCTION (QC CONVALIDATO)';
       activeReq.maker = myMakerName;
       activeReq.makerEmail = myMakerEmail;
@@ -37842,26 +37888,32 @@ function renderDealChat(rfpId) {
       activeReq.hasQcPhotos = true;
       activeReq.qcPhotos = AppState.cadQcFiles;
       AppState.loadedRequestInStudio = activeReq;
+      AppState.activeDealRfpId = activeReq.id;
 
-      AppState.activeEscrowOrder = {
-        id: activeReq.id,
-        title: activeReq.title || 'Componente 3D Personalizzato',
-        budget: activeReq.budget || '€ 48,00',
-        itemBudget: activeReq.itemBudget || activeReq.budget || '€ 48,00',
-        isAccepted: true,
-        maker: myMakerName,
-        makerEmail: myMakerEmail,
-        makerUserId: myMakerUid,
-        clientName: activeReq.clientName || 'Cliente Verificato',
-        clientEmail: activeReq.clientEmail || '',
-        packlinkReference: activeReq.packlinkReference || null,
-        shippingLabelUrl: activeReq.shippingLabelUrl || null,
-        carrier: resolveRealShipmentCarrierClient(activeReq),
-        trackingNumber: cleanRealTrackingCodeClient(activeReq.trackingNumber),
-        status: 'IN PRODUCTION (QC CONVALIDATO)',
-        hasQcPhotos: true,
-        qcPhotos: AppState.cadQcFiles
-      };
+      AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+        ? buildActiveEscrowOrderFromRequest(activeReq)
+        : {
+            id: activeReq.id,
+            title: activeReq.title || 'Componente 3D Personalizzato',
+            budget: activeReq.budget || '€ 48,00',
+            itemBudget: activeReq.itemBudget || activeReq.budget || '€ 48,00',
+            isAccepted: true,
+            qcValidatedByCreator: true,
+            qcValidatedAt: nowValidatedAt,
+            qcStatus: activeReq.qcStatus,
+            maker: myMakerName,
+            makerEmail: myMakerEmail,
+            makerUserId: myMakerUid,
+            clientName: activeReq.clientName || 'Cliente Verificato',
+            clientEmail: activeReq.clientEmail || '',
+            packlinkReference: activeReq.packlinkReference || null,
+            shippingLabelUrl: activeReq.shippingLabelUrl || null,
+            carrier: resolveRealShipmentCarrierClient(activeReq),
+            trackingNumber: cleanRealTrackingCodeClient(activeReq.trackingNumber),
+            status: 'IN PRODUCTION (QC CONVALIDATO)',
+            hasQcPhotos: true,
+            qcPhotos: AppState.cadQcFiles
+          };
 
       AppState.stage2Completed = true;
 
@@ -37869,19 +37921,31 @@ function renderDealChat(rfpId) {
         updateRequestInSupabase(activeReq.id, {
           status: activeReq.status,
           notes: typeof buildNotesPayload === 'function'
-            ? buildNotesPayload(activeReq, { hasQcPhotos: true, qcPhotos: AppState.cadQcFiles, qcStatus: activeReq.qcStatus || 'in_attesa_collaudo' })
+            ? buildNotesPayload(activeReq, {
+                hasQcPhotos: true,
+                qcPhotos: AppState.cadQcFiles,
+                qcValidatedByCreator: true,
+                qcValidatedAt: nowValidatedAt,
+                qcStatus: activeReq.qcStatus
+              })
             : undefined
         });
       }
       if (typeof broadcastRealtimeEvent === 'function') {
         broadcastRealtimeEvent('qc_photos_sync', {
           rfpId: activeReq.id,
-          photos: AppState.cadQcFiles
+          photos: AppState.cadQcFiles,
+          qcValidatedByCreator: true,
+          qcValidatedAt: nowValidatedAt,
+          qcStatus: activeReq.qcStatus
         });
       }
 
       updateCadQcStatusUI();
       syncPipelineUI();
+      if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+      if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+      updateEscrowRoom();
 
       // Avvisare via email transazionale e webhook il cliente che le 3 foto del collaudo sono pronte da visionare
       sendQcPhotosReadyEmailToClient(AppState.activeEscrowOrder);
@@ -37895,7 +37959,7 @@ function renderDealChat(rfpId) {
         : '3 Foto di collaudo convalidate! Apertura Escrow Room in corso...';
       showToast(toastProof, 'success');
 
-      // Reindirizzamento IMMEDIATO alla pagina Escrow Room
+      // Reindirizzamento IMMEDIATO alla pagina Escrow Room (solo dopo click su VALIDA 3 FOTO QC)
       navigateTo('order-room');
     }
     window.completeJobAndUploadProof = completeJobAndUploadProof;
@@ -40214,15 +40278,26 @@ function renderDealChat(rfpId) {
     // (Duplicate renderExploreShowcase removed - unified above)
 
 
-        function openEscrowRoomForOrder(orderId) {
+    function openEscrowRoomForOrder(orderId) {
       const order = (AppState.broadcastRequests || []).find(r => r && r.id === orderId);
-      if (order) {
-        AppState.activeEscrowOrder = order;
-        AppState.loadedRequestInStudio = order;
-        if (order.clientApprovedQc) {
-          AppState.clientApprovedQc = true;
-          AppState.stage2Completed = true;
-        }
+      if (!order || !isOrderQcValidatedByCreator(order)) {
+        const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+        showToast(
+          isEn
+            ? 'Escrow Room locked: waiting for the Creator to validate the 3 QC photos.'
+            : 'Escrow Room bloccata: in attesa che il Creator validi le 3 foto QC.',
+          'warning'
+        );
+        return;
+      }
+      AppState.loadedRequestInStudio = order;
+      AppState.activeDealRfpId = order.id;
+      AppState.stage2Completed = true;
+      AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+        ? buildActiveEscrowOrderFromRequest(order)
+        : order;
+      if (order.clientApprovedQc) {
+        AppState.clientApprovedQc = true;
       }
       navigateTo('order-room');
       updateEscrowRoom();
@@ -42533,8 +42608,12 @@ function renderDealChat(rfpId) {
         }
 
         if (cloudGatedViews.includes(targetView)) {
-          // Mostra subito la vista salvata (senza flash della Home) e finalizza dopo il primo sync Supabase
-          navigateTo(targetView, { isRestoring: true, restoreScrollY, skipSave: true });
+          // Per 'order-room' attendiamo il primo sync cloud prima di aprirla (evita qualsiasi flash pre-validazione 3 foto QC)
+          if (targetView !== 'order-room') {
+            navigateTo(targetView, { isRestoring: true, restoreScrollY, skipSave: true });
+          } else {
+            navigateTo(AppState.user.role === 'creator' ? 'creator-requests' : 'client-request', { isRestoring: true, skipSave: true });
+          }
           const syncWait = window.__pfInitialRequestsPromise
             ? Promise.race([window.__pfInitialRequestsPromise, new Promise(r => setTimeout(r, 2500))])
             : Promise.resolve();
@@ -42638,42 +42717,14 @@ function renderDealChat(rfpId) {
                 if (typeof verifiedDbRow.maker_payout_amount === 'number') paidReq.makerPayoutAmount = verifiedDbRow.maker_payout_amount;
                 if (verifiedDbRow.transfer_group) paidReq.transferGroup = verifiedDbRow.transfer_group;
                 if (verifiedDbRow.escrow_room_id) paidReq.escrowRoomId = verifiedDbRow.escrow_room_id;
-                paidReq.status = 'PAGATA IN ESCROW';
+                paidReq.status = isOrderQcValidatedByCreator(paidReq) ? 'IN PRODUZIONE (QC CONVALIDATO)' : 'PAGATA IN ESCROW';
                 if (verifyData.paymentIntentId) paidReq.stripePaymentIntentId = verifyData.paymentIntentId;
                 AppState.activeDealRfpId = paidReq.id;
                 AppState.loadedRequestInStudio = paidReq;
-                AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+                AppState.stage2Completed = isOrderQcValidatedByCreator(paidReq);
+                AppState.activeEscrowOrder = (isOrderQcValidatedByCreator(paidReq) && typeof buildActiveEscrowOrderFromRequest === 'function')
                   ? buildActiveEscrowOrderFromRequest(paidReq)
-                  : {
-                      id: paidReq.id,
-                      title: paidReq.title,
-                      budget: paidReq.budget,
-                      itemBudget: paidReq.budget,
-                      shippingPrice: paidReq.shippingPrice || 6.05,
-                      maker: paidReq.maker || 'Maker Certificato PrintForge',
-                      makerEmail: paidReq.makerEmail || '',
-                      makerUserId: paidReq.makerUserId || '',
-                      clientName: paidReq.clientName,
-                      clientEmail: paidReq.clientEmail,
-                      packlinkReference: paidReq.packlinkReference || null,
-                      shippingLabelUrl: paidReq.shippingLabelUrl || null,
-                      trackingNumber: cleanRealTrackingCodeClient(paidReq.trackingNumber),
-                      trackingUrl: paidReq.trackingUrl || null,
-                      carrier: resolveRealShipmentCarrierClient(paidReq),
-                      shippingStatus: paidReq.shippingStatus || 'pending',
-                      makerPayoutAmount: paidReq.makerPayoutAmount,
-                      escrowRoomId: paidReq.escrowRoomId || paidReq.id,
-                      transferGroup: paidReq.transferGroup || ('ESCROW_ORDER_' + paidReq.id),
-                      timestamp: 'Pagata in Stripe Escrow',
-                      shippingStreet: paidReq.shippingStreet || '',
-                      shippingCity: paidReq.shippingCity || 'Milano',
-                      shippingCap: paidReq.shippingCap || '20121',
-                      shippingProv: paidReq.shippingProv || 'MI',
-                      shippingFull: paidReq.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
-                      isAccepted: true,
-                      escrowPaid: true,
-                      paymentStatus: 'paid_in_escrow'
-                    };
+                  : null;
               }
 
               if (AppState.pendingOrderDraft && AppState.pendingOrderDraft.rfpId === paidId && typeof closeOrderReviewModal === 'function') {
