@@ -43,31 +43,135 @@ export interface LabelPollingResult {
   reference: string;
   labelUrl: string | null;
   trackingNumber: string | null;
+  trackingUrl: string | null;
   carrier: string | null;
   status: string;
 }
 
+export interface ResolvedPacklinkService {
+  serviceId: number | string;
+  serviceName: string;
+  carrierName: string;
+  totalPriceEur: number | null;
+}
+
+export function extractTrackingFromPacklinkShipment(shipment: any): {
+  trackingNumber: string | null;
+  trackingUrl: string | null;
+  carrier: string | null;
+  status: string;
+} {
+  if (!shipment || typeof shipment !== 'object') {
+    return {
+      trackingNumber: null,
+      trackingUrl: null,
+      carrier: null,
+      status: '',
+    };
+  }
+  const trackingNumber =
+    (Array.isArray(shipment.tracking_codes) && shipment.tracking_codes.length > 0
+      ? String(shipment.tracking_codes[0] || '').trim()
+      : '') ||
+    String(shipment.carrier_tracking_code || '').trim() ||
+    String(shipment.tracking_number || '').trim() ||
+    String(shipment.tracker_id || '').trim() ||
+    null;
+
+  const trackingUrl =
+    String(shipment.tracking_url || shipment.carrier_tracking_url || '').trim() || null;
+
+  const carrier =
+    String(
+      shipment.carrier || shipment.carrier_name || shipment.service_name || ''
+    ).trim() || null;
+
+  const status = String(shipment.state || shipment.status || '').trim();
+
+  return { trackingNumber, trackingUrl, carrier, status };
+}
+
+export function pickBestPacklinkService(
+  rawServices: any,
+  preferredCarrier?: string | null
+): ResolvedPacklinkService | null {
+  const list: any[] = Array.isArray(rawServices)
+    ? rawServices
+    : Array.isArray(rawServices?.services)
+    ? rawServices.services
+    : [];
+
+  const normalized = list
+    .map((svc) => {
+      const id = svc?.id ?? svc?.service_id;
+      if (!id) return null;
+      const carrierName = String(
+        svc?.carrier_name || svc?.carrier || svc?.name || 'Packlink Courier'
+      ).trim();
+      const serviceName = String(svc?.name || carrierName).trim();
+      const rawPrice =
+        svc?.price?.total_price ??
+        svc?.price?.base_price ??
+        svc?.total_price ??
+        null;
+      const numPrice = rawPrice !== null && rawPrice !== undefined ? Number(rawPrice) : NaN;
+      return {
+        serviceId: id,
+        serviceName,
+        carrierName,
+        totalPriceEur: Number.isFinite(numPrice) ? numPrice : null,
+      };
+    })
+    .filter((x): x is ResolvedPacklinkService => Boolean(x));
+
+  if (normalized.length === 0) return null;
+
+  const pref = String(preferredCarrier || '').toLowerCase().trim();
+  if (pref) {
+    const tokens = pref
+      .split(/\s+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 2 && t !== 'standard' && t !== 'express' && t !== 'parcel');
+    const matched = normalized.filter((svc) => {
+      const hay = `${svc.carrierName} ${svc.serviceName}`.toLowerCase();
+      return hay.includes(pref) || tokens.some((tok) => hay.includes(tok));
+    });
+    if (matched.length > 0) {
+      matched.sort((a, b) => (a.totalPriceEur ?? 9999) - (b.totalPriceEur ?? 9999));
+      return matched[0];
+    }
+  }
+
+  normalized.sort((a, b) => (a.totalPriceEur ?? 9999) - (b.totalPriceEur ?? 9999));
+  return normalized[0];
+}
+
 export class PacklinkClient {
-  private apiKey: string;
+  private explicitApiKey: string;
   private baseUrl: string;
 
   constructor(apiKey?: string) {
-    const key = apiKey || process.env.PACKLINK_API_KEY;
-    if (!key) {
-      console.warn('[PacklinkClient] Warning: PACKLINK_API_KEY is not set in environment variables.');
-    }
-    this.apiKey = key || '';
+    this.explicitApiKey = (apiKey || '').trim();
     this.baseUrl = PACKLINK_PRO_BASE_URL;
   }
 
+  private getApiKey(): string {
+    return (this.explicitApiKey || process.env.PACKLINK_API_KEY || '').trim();
+  }
+
+  isConfigured(): boolean {
+    return Boolean(this.getApiKey());
+  }
+
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    if (!this.apiKey) {
-      throw new Error('Packlink PRO API key is missing. Ensure PACKLINK_API_KEY is configured in your environment.');
+    const apiKey = this.getApiKey();
+    if (!apiKey) {
+      throw new Error('Packlink PRO API key mancante: configura PACKLINK_API_KEY nelle variabili ambiente (Vercel).');
     }
 
     const url = `${this.baseUrl}${endpoint}`;
     const headers = {
-      'Authorization': this.apiKey,
+      'Authorization': apiKey,
       'Content-Type': 'application/json',
       ...(options.headers || {})
     };
@@ -96,10 +200,20 @@ export class PacklinkClient {
    */
   async getServices(fromCountry: string, fromZip: string, toCountry: string, toZip: string, packages: PacklinkParcel[]) {
     const params = new URLSearchParams({
-      from_country: fromCountry,
-      from_zip: fromZip,
-      to_country: toCountry,
-      to_zip: toZip
+      from_country: String(fromCountry || 'IT').toUpperCase().trim(),
+      from_zip: String(fromZip || '').trim(),
+      to_country: String(toCountry || 'IT').toUpperCase().trim(),
+      to_zip: String(toZip || '').trim(),
+    });
+    const safePackages = Array.isArray(packages) && packages.length > 0
+      ? packages
+      : [{ weight: 1, width: 22, height: 16, length: 22 }];
+
+    safePackages.forEach((pkg, idx) => {
+      params.append(`packages[${idx}][weight]`, String(Math.max(0.1, Number(pkg.weight) || 1)));
+      params.append(`packages[${idx}][width]`, String(Math.max(1, Math.round(Number(pkg.width) || 22))));
+      params.append(`packages[${idx}][height]`, String(Math.max(1, Math.round(Number(pkg.height) || 16))));
+      params.append(`packages[${idx}][length]`, String(Math.max(1, Math.round(Number(pkg.length) || 22))));
     });
     return this.request(`/services?${params.toString()}`);
   }
@@ -206,6 +320,7 @@ export class PacklinkClient {
   ): Promise<LabelPollingResult> {
     let labelUrl: string | null = null;
     let trackingNumber: string | null = null;
+    let trackingUrl: string | null = null;
     let carrier: string | null = null;
     let status = 'PROCESSING';
 
@@ -216,42 +331,31 @@ export class PacklinkClient {
         labelUrl = labels[0];
       }
 
-      // 2. Check shipment details for carrier & tracking code
+      // 2. Check shipment details for carrier & real tracking code
       const shipment = await this.getShipment(shipmentReference);
       if (shipment) {
-        status = shipment.state || shipment.status || 'CONFIRMED';
-        carrier = shipment.carrier || shipment.carrier_name || shipment.service_name || carrier;
-        
-        // Extract real tracking number
-        if (Array.isArray(shipment.tracking_codes) && shipment.tracking_codes.length > 0) {
-          trackingNumber = shipment.tracking_codes[0];
-        } else if (shipment.carrier_tracking_code) {
-          trackingNumber = shipment.carrier_tracking_code;
-        } else if (shipment.tracking_number) {
-          trackingNumber = shipment.tracking_number;
-        } else if (shipment.tracker_id) {
-          trackingNumber = shipment.tracker_id;
-        }
+        const extracted = extractTrackingFromPacklinkShipment(shipment);
+        if (extracted.status) status = extracted.status;
+        if (extracted.carrier) carrier = extracted.carrier;
+        if (extracted.trackingNumber) trackingNumber = extracted.trackingNumber;
+        if (extracted.trackingUrl) trackingUrl = extracted.trackingUrl;
       }
 
-      // If we got the label URL, we can return early!
-      if (labelUrl) {
+      if (labelUrl && trackingNumber) {
         break;
       }
 
-      // Otherwise wait before next polling attempt
+      // Wait before next polling attempt
       if (attempt < maxAttempts) {
         await new Promise(resolve => setTimeout(resolve, intervalMs));
       }
     }
 
-    // If carrier is still unknown, default to Packlink PRO partner
-    if (!carrier) carrier = 'UPS Standard';
-
     return {
       reference: shipmentReference,
       labelUrl,
       trackingNumber: trackingNumber || shipmentReference,
+      trackingUrl,
       carrier,
       status
     };

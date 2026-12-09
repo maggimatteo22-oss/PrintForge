@@ -18,16 +18,25 @@ import {
   retrieveConnectedAccountUnified,
 } from '@/lib/stripe/accountsV2';
 import {
-  validateAccountHolderMatchesCreator,
+  validateAccountHolderCoherent,
   validateIbanStrict,
 } from '@/lib/stripe/ibanValidator';
+
+function normalizeStripeReturnOrigin(rawOrigin: string): string {
+  const cleaned = rawOrigin.replace(/\/$/, '');
+  const isLiveKey = String(process.env.STRIPE_SECRET_KEY || '').trim().startsWith('sk_live_');
+  if (isLiveKey && /^http:\/\//i.test(cleaned) && !/^http:\/\/localhost(?::\d+)?$/i.test(cleaned)) {
+    return cleaned.replace(/^http:\/\//i, 'https://');
+  }
+  return cleaned;
+}
 
 function resolveOrigin(req: NextRequest, returnOrigin?: unknown): string {
   if (typeof returnOrigin === 'string' && returnOrigin.trim()) {
     try {
       const parsed = new URL(returnOrigin.trim());
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-        return parsed.origin.replace(/\/$/, '');
+        return normalizeStripeReturnOrigin(parsed.origin);
       }
     } catch {
       // Ignore malformed origin
@@ -35,11 +44,16 @@ function resolveOrigin(req: NextRequest, returnOrigin?: unknown): string {
   }
   const headerOrigin = req.headers.get('origin');
   if (headerOrigin && /^https?:\/\//i.test(headerOrigin)) {
-    return headerOrigin.replace(/\/$/, '');
+    return normalizeStripeReturnOrigin(headerOrigin);
+  }
+  const forwardedHost = req.headers.get('x-forwarded-host') || req.headers.get('host');
+  if (forwardedHost && !forwardedHost.includes(' ')) {
+    const proto = req.headers.get('x-forwarded-proto') || (forwardedHost.startsWith('localhost') ? 'http' : 'https');
+    return normalizeStripeReturnOrigin(`${proto}://${forwardedHost}`);
   }
   const envUrl = process.env.NEXT_PUBLIC_APP_URL;
   if (envUrl && /^https?:\/\//i.test(envUrl)) {
-    return envUrl.replace(/\/$/, '');
+    return normalizeStripeReturnOrigin(envUrl);
   }
   return 'http://localhost:3000';
 }
@@ -63,52 +77,43 @@ function splitFirstLastName(fullName: string, email: string): { first_name: stri
 }
 
 async function loadExistingCreatorContext(userId: string, email: string, userToken?: string | null) {
-  const cleanEmail = email.toLowerCase().trim();
-  const hasServiceKey = Boolean(
-    process.env.SUPABASE_SERVICE_ROLE_KEY &&
-      !process.env.SUPABASE_SERVICE_ROLE_KEY.includes('placeholder-service-key')
-  );
-  const db = hasServiceKey
-    ? supabaseAdmin
-    : createUserScopedSupabaseClient(userToken) || supabaseAdmin;
-  let profileRow: any = null;
-  try {
-    const { data } = await db
-      .from('profiles')
-      .select('id, full_name, email, stripe_account_id, payout_verified, stripe_payouts_enabled, stripe_charges_enabled, stripe_details_submitted')
-      .eq('id', userId)
-      .maybeSingle();
-    profileRow = data;
-  } catch {
-    // profiles table may not exist or lack columns yet
-    try {
-      const { data } = await db
-        .from('profiles')
-        .select('id, full_name, email, stripe_account_id')
-        .eq('id', userId)
-        .maybeSingle();
-      profileRow = data;
-    } catch {
-      // ignore
-    }
+  const cleanEmail = String(email || '').toLowerCase().trim();
+  if (!cleanEmail) {
+    return { existingMeta: {}, existingAccountId: null };
   }
+  try {
+    const hasServiceKey = Boolean(
+      process.env.SUPABASE_SERVICE_ROLE_KEY &&
+        !process.env.SUPABASE_SERVICE_ROLE_KEY.includes('placeholder-service-key')
+    );
+    const db = hasServiceKey
+      ? supabaseAdmin
+      : createUserScopedSupabaseClient(userToken) || supabaseAdmin;
 
-  const profileId = toProfileRowId(cleanEmail);
-  const { data: userProf } = await db
-    .from('broadcast_requests')
-    .select('notes')
-    .eq('id', profileId)
-    .maybeSingle();
+    const profileId = toProfileRowId(cleanEmail);
+    const { data: userProf, error: profErr } = await db
+      .from('broadcast_requests')
+      .select('notes')
+      .eq('id', profileId)
+      .maybeSingle();
 
-  const existingMeta = userProf?.notes ? parseBroadcastNotes(userProf.notes).meta : {};
-  const existingAccountId =
-    (isValidLiveStripeAccountId(profileRow?.stripe_account_id) && profileRow.stripe_account_id.trim()) ||
-    (isValidLiveStripeAccountId(existingMeta?.stripeAccountId) && existingMeta.stripeAccountId.trim()) ||
-    (isValidLiveStripeAccountId(existingMeta?.payoutConfig?.stripeAccountId) &&
-      existingMeta.payoutConfig.stripeAccountId.trim()) ||
-    null;
+    if (profErr) {
+      console.warn('[Stripe Connect] Query contesto creator non bloccante:', profErr.message);
+      return { existingMeta: {}, existingAccountId: null };
+    }
 
-  return { profileRow, existingMeta, existingAccountId };
+    const existingMeta = userProf?.notes ? parseBroadcastNotes(userProf.notes).meta : {};
+    const existingAccountId =
+      (isValidLiveStripeAccountId(existingMeta?.stripeAccountId) && existingMeta.stripeAccountId.trim()) ||
+      (isValidLiveStripeAccountId(existingMeta?.payoutConfig?.stripeAccountId) &&
+        existingMeta.payoutConfig.stripeAccountId.trim()) ||
+      null;
+
+    return { existingMeta, existingAccountId };
+  } catch (ctxErr: any) {
+    console.warn('[Stripe Connect] Eccezione loadExistingCreatorContext non bloccante:', ctxErr?.message || ctxErr);
+    return { existingMeta: {}, existingAccountId: null };
+  }
 }
 
 /**
@@ -118,18 +123,48 @@ async function loadExistingCreatorContext(userId: string, email: string, userTok
  */
 export async function GET(req: NextRequest) {
   try {
+    const stripeSecret = String(process.env.STRIPE_SECRET_KEY || '').trim();
+    if (!stripeSecret || stripeSecret.includes('placeholder')) {
+      return NextResponse.json(
+        {
+          error: 'STRIPE_SECRET_KEY non configurata sul server.',
+          code: 'stripe_config_missing',
+        },
+        { status: 503 }
+      );
+    }
+
+    const headerFallbackToken = req.headers.get('x-supabase-auth') || undefined;
     const authRes = await authenticateSupabaseRequest(req, {
+      fallbackToken: headerFallbackToken,
       missingTokenMessage: 'Autenticazione richiesta per verificare lo stato Stripe Connect.',
     });
     if (!authRes.user || authRes.error) {
+      const safeAuthStatus =
+        authRes.status && authRes.status >= 400 && authRes.status < 500 ? authRes.status : 401;
       return NextResponse.json(
-        { error: authRes.error, code: authRes.code },
-        { status: authRes.status }
+        {
+          error: authRes.error || 'Autenticazione richiesta per verificare lo stato Stripe Connect.',
+          code: authRes.code || 'auth_required',
+        },
+        { status: safeAuthStatus }
       );
     }
 
     const user = authRes.user;
-    const email = user.email!.toLowerCase().trim();
+    const email = String(user.email || (user.user_metadata as any)?.email || '')
+      .toLowerCase()
+      .trim();
+    if (!email) {
+      return NextResponse.json(
+        {
+          error: 'Account autenticato privo di email valida. Rieffettua il login.',
+          code: 'email_required',
+        },
+        { status: 401 }
+      );
+    }
+
     const { existingAccountId, existingMeta } = await loadExistingCreatorContext(
       user.id,
       email,
@@ -161,13 +196,17 @@ export async function GET(req: NextRequest) {
     const unified = await retrieveConnectedAccountUnified(accountId, stripe);
     const summary = unified.summary;
 
-    await persistCreatorStripeConnectState({
-      stripeAccountId: unified.accountId,
-      userId: user.id,
-      email,
-      userAccessToken: authRes.accessToken,
-      summary,
-    });
+    try {
+      await persistCreatorStripeConnectState({
+        stripeAccountId: unified.accountId,
+        userId: user.id,
+        email,
+        userAccessToken: authRes.accessToken,
+        summary,
+      });
+    } catch (persistErr: any) {
+      console.warn('[Stripe Connect GET] Persistenza non bloccante:', persistErr?.message || persistErr);
+    }
 
     return NextResponse.json({
       success: true,
@@ -202,21 +241,54 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
+    const stripeSecret = String(process.env.STRIPE_SECRET_KEY || '').trim();
+    if (!stripeSecret || stripeSecret.includes('placeholder')) {
+      return NextResponse.json(
+        {
+          error: 'STRIPE_SECRET_KEY non configurata sul server.',
+          code: 'stripe_config_missing',
+        },
+        { status: 503 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
+    const headerFallbackToken = req.headers.get('x-supabase-auth') || undefined;
     const authRes = await authenticateSupabaseRequest(req, {
-      fallbackToken: body?.accessToken,
-      missingTokenMessage: 'Autenticazione richiesta per collegare o verificare il conto bancario.',
+      fallbackToken: body?.accessToken || headerFallbackToken,
+      missingTokenMessage:
+        'Devi effettuare il login prima di collegare il tuo account Stripe Connect.',
     });
     if (!authRes.user || authRes.error) {
+      const safeAuthStatus =
+        authRes.status && authRes.status >= 400 && authRes.status < 500 ? authRes.status : 401;
       return NextResponse.json(
-        { error: authRes.error, code: authRes.code },
-        { status: authRes.status }
+        {
+          error:
+            authRes.error ||
+            'Devi effettuare il login prima di collegare il tuo account Stripe Connect.',
+          code: authRes.code || 'auth_required',
+        },
+        { status: safeAuthStatus }
       );
     }
 
     const user = authRes.user;
-    const email = user.email!.toLowerCase().trim();
-    const { profileRow, existingMeta, existingAccountId } = await loadExistingCreatorContext(
+    const email = String(
+      user.email || (user.user_metadata as any)?.email || body?.userEmail || ''
+    )
+      .toLowerCase()
+      .trim();
+    if (!email) {
+      return NextResponse.json(
+        {
+          error: 'Account autenticato privo di email valida. Rieffettua il login.',
+          code: 'email_required',
+        },
+        { status: 401 }
+      );
+    }
+    const { existingMeta, existingAccountId } = await loadExistingCreatorContext(
       user.id,
       email,
       authRes.accessToken
@@ -228,10 +300,20 @@ export async function POST(req: NextRequest) {
       body?.accountHolder ??
       existingMeta?.payoutConfig?.accountHolder ??
       '';
+    const fiscalCodeInput =
+      body?.fiscalCode !== undefined
+        ? String(body.fiscalCode || '').toUpperCase().trim() || null
+        : existingMeta?.payoutConfig?.fiscalCode || null;
+    const vatNumberInput =
+      body?.vatNumber !== undefined
+        ? String(body.vatNumber || '').toUpperCase().trim() || null
+        : existingMeta?.payoutConfig?.vatNumber || null;
     const taxIdInput =
       body?.taxId !== undefined
         ? String(body.taxId || '').toUpperCase().trim() || null
-        : existingMeta?.payoutConfig?.taxId || null;
+        : [fiscalCodeInput, vatNumberInput].filter(Boolean).join(' / ') ||
+          existingMeta?.payoutConfig?.taxId ||
+          null;
 
     const businessType: 'individual' | 'business' =
       body?.businessType === 'business' ||
@@ -251,26 +333,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Step 2: Mandatory account holder match against registered Creator identity (server-trusted sources)
-    const registeredFullName =
-      profileRow?.full_name ||
-      user.user_metadata?.full_name ||
-      user.user_metadata?.name ||
-      existingMeta?.name ||
-      '';
-    const holderResult = validateAccountHolderMatchesCreator({
+    // Step 2: Validate coherent formal account holder ("Nome e Cognome / Ragione Sociale")
+    const holderResult = validateAccountHolderCoherent({
       accountHolder: accountHolderInput,
-      registeredFullName,
-      registeredEmail: email,
-      registeredBusinessName: body?.businessName || existingMeta?.creatorData?.businessName,
-      creatorData: existingMeta?.creatorData || null,
     });
 
     if (!holderResult.valid) {
       return NextResponse.json(
         {
-          error: holderResult.errorMessage || 'Intestatario del conto non valido o intestato a terzi.',
-          code: holderResult.errorCode || 'holder_mismatch',
+          error: holderResult.errorMessage || 'Intestatario del conto non valido.',
+          code: holderResult.errorCode || 'invalid_account_holder',
         },
         { status: 400 }
       );
@@ -318,27 +390,30 @@ export async function POST(req: NextRequest) {
 
     const summary = unifiedAccount.summary;
 
-    const persistRes = await persistCreatorStripeConnectState({
-      stripeAccountId: accountId,
-      userId: user.id,
-      email,
-      userAccessToken: authRes.accessToken,
-      summary,
-      accountHolder: holderResult.normalizedHolder,
-      ibanNormalized: ibanResult.normalized,
-      ibanFormatted: ibanResult.formatted,
-      ibanMasked: ibanResult.masked,
-      ibanCountry: ibanResult.country,
-      taxId: taxIdInput,
-    });
-    if (persistRes.dbError) {
-      return NextResponse.json(
-        {
-          error: `Errore salvataggio coordinate su Supabase: ${persistRes.dbError}`,
-          code: 'database_error',
-        },
-        { status: 500 }
-      );
+    let persistWarning: string | null = null;
+    try {
+      const persistRes = await persistCreatorStripeConnectState({
+        stripeAccountId: accountId,
+        userId: user.id,
+        email,
+        userAccessToken: authRes.accessToken,
+        summary,
+        accountHolder: holderResult.normalizedHolder,
+        ibanNormalized: ibanResult.normalized,
+        ibanFormatted: ibanResult.formatted,
+        ibanMasked: ibanResult.masked,
+        ibanCountry: ibanResult.country,
+        fiscalCode: fiscalCodeInput,
+        vatNumber: vatNumberInput,
+        taxId: taxIdInput,
+      });
+      if (persistRes?.dbError) {
+        persistWarning = persistRes.dbError;
+        console.warn('[Stripe Connect POST] Persistenza Supabase non bloccante:', persistRes.dbError);
+      }
+    } catch (persistErr: any) {
+      persistWarning = persistErr?.message || 'Persistenza Supabase non riuscita';
+      console.warn('[Stripe Connect POST] Eccezione persistenza non bloccante:', persistWarning);
     }
 
     // Step 4: Generate official Stripe-hosted onboarding / dashboard link (Accounts v2 compatible)
@@ -352,6 +427,15 @@ export async function POST(req: NextRequest) {
     });
     const url = linkResult.url;
     const linkType = linkResult.linkType;
+    if (!url || !/^https?:\/\//i.test(url)) {
+      return NextResponse.json(
+        {
+          error: 'Stripe Connect non ha restituito un link di verifica valido.',
+          code: 'stripe_link_missing',
+        },
+        { status: 502 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
@@ -366,6 +450,7 @@ export async function POST(req: NextRequest) {
       requirements_due: summary.requirementsDue,
       ibanMasked: ibanResult.masked,
       accountHolder: holderResult.normalizedHolder,
+      ...(persistWarning ? { dbWarning: persistWarning } : {}),
     });
   } catch (error: any) {
     console.error('[Stripe Connect POST] Errore:', error);

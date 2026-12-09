@@ -157,66 +157,86 @@ export async function createConnectedAccountV2(params: {
   }
 
   let v2Account: any = null;
+  let shouldFallbackToV1 = false;
   try {
     v2Account = await stripeV2Request('/v2/core/accounts', 'POST', baseV2Payload);
   } catch (err: any) {
     const errMsg = String(err?.message || '').toLowerCase();
     const errCode = String(err?.code || '').toLowerCase();
+    const isMetadataError =
+      err?.statusCode === 400 && (err?.param === 'metadata' || errMsg.includes('metadata'));
 
-    // Retry without `metadata` if preview/endpoint rejects unknown `metadata` property
-    if (err?.statusCode === 400 && (err?.param === 'metadata' || errMsg.includes('metadata'))) {
+    if (isMetadataError) {
       const { metadata: _omitted, ...withoutMetadata } = baseV2Payload;
       try {
         v2Account = await stripeV2Request('/v2/core/accounts', 'POST', withoutMetadata);
       } catch (retryErr: any) {
-        if (String(retryErr?.code || '').toLowerCase() !== 'accounts_v2_access_blocked') {
+        const rCode = String(retryErr?.code || '').toLowerCase();
+        const rMsg = String(retryErr?.message || '').toLowerCase();
+        if (
+          rCode === 'accounts_v2_access_blocked' ||
+          retryErr?.statusCode === 403 ||
+          retryErr?.statusCode === 404 ||
+          (retryErr?.statusCode === 400 &&
+            (rMsg.includes('v2') || rMsg.includes('stripe-version') || rMsg.includes('unrecognized')))
+        ) {
+          shouldFallbackToV1 = true;
+        } else {
           throw retryErr;
         }
       }
     } else if (
       errCode === 'accounts_v2_access_blocked' ||
-      (err?.statusCode === 404 && errMsg.includes('v2/core/accounts'))
+      err?.statusCode === 403 ||
+      err?.statusCode === 404 ||
+      (err?.statusCode === 400 &&
+        (errMsg.includes('v2') ||
+          errMsg.includes('stripe-version') ||
+          errMsg.includes('unrecognized') ||
+          errCode === 'url_invalid'))
     ) {
-      // Fallback only if Accounts v2 is explicitly unavailable on this Stripe platform key:
-      // still NEVER pass legacy `type: 'express'`; use `controller` with Stripe losses collection.
-      const v1ControllerAccount = await params.stripe.accounts.create({
-        country: 'IT',
-        email: params.email,
-        controller: {
-          fees: { payer: 'application' },
-          losses: { payments: 'stripe' },
-          requirement_collection: 'stripe',
-          stripe_dashboard: { type: 'express' },
-        },
-        capabilities: {
-          card_payments: { requested: true },
-          transfers: { requested: true },
-        },
-        business_type: isBusiness ? 'company' : 'individual',
-        ...(isBusiness
-          ? {
-              company: { name: params.displayName },
-              business_profile: { name: params.displayName },
-            }
-          : {
-              individual: {
-                first_name: params.firstName,
-                last_name: params.lastName,
-                email: params.email,
-              },
-              business_profile: { name: params.displayName },
-            }),
-        metadata: params.metadata,
-      });
-
-      return {
-        accountId: v1ControllerAccount.id,
-        v2Account: null,
-        v1Account: v1ControllerAccount,
-      };
+      shouldFallbackToV1 = true;
     } else {
       throw err;
     }
+  }
+
+  if (shouldFallbackToV1) {
+    const v1ControllerAccount = await params.stripe.accounts.create({
+      country: 'IT',
+      email: params.email,
+      controller: {
+        fees: { payer: 'application' },
+        losses: { payments: 'stripe' },
+        requirement_collection: 'stripe',
+        stripe_dashboard: { type: 'express' },
+      },
+      capabilities: {
+        card_payments: { requested: true },
+        transfers: { requested: true },
+      },
+      business_type: isBusiness ? 'company' : 'individual',
+      ...(isBusiness
+        ? {
+            company: { name: params.displayName },
+            business_profile: { name: params.displayName },
+          }
+        : {
+            individual: {
+              first_name: params.firstName,
+              last_name: params.lastName,
+              email: params.email,
+            },
+            business_profile: { name: params.displayName },
+          }),
+      metadata: params.metadata,
+    });
+
+    return {
+      accountId: v1ControllerAccount.id,
+      v2Account: null,
+      v1Account: v1ControllerAccount,
+    };
   }
 
   const accountId = String(v2Account?.id || '').trim();
@@ -433,6 +453,9 @@ export async function createConnectedAccountLinkUnified(params: {
     return_url: returnUrl,
     type: 'account_onboarding',
   });
+  if (!v1AccountLink?.url || !/^https?:\/\//i.test(v1AccountLink.url)) {
+    throw new Error('Stripe Connect non ha generato un URL di onboarding valido.');
+  }
   return {
     url: v1AccountLink.url,
     linkType: 'account_onboarding',
@@ -450,7 +473,7 @@ export function formatFriendlyStripeConnectError(error: any): {
   const status =
     typeof error?.statusCode === 'number' && error.statusCode >= 400 && error.statusCode < 500
       ? 400
-      : 500;
+      : 502;
 
   if (rawLower.includes('losses_collector') || rawLower.includes('accounts v1')) {
     return {
@@ -462,7 +485,7 @@ export function formatFriendlyStripeConnectError(error: any): {
   }
   if (rawLower.includes('invalid api key') || code === 'api_key_expired') {
     return {
-      status: 500,
+      status: 503,
       code: 'stripe_config_error',
       message:
         'Chiave API Stripe non valida o scaduta sul server. Contatta il supporto o verifica la configurazione ambiente Stripe.',

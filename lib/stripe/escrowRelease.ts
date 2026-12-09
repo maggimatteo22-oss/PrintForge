@@ -1,6 +1,9 @@
 import { stripe } from '@/lib/stripe/stripeClient';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { packlinkClient } from '@/lib/shipping/packlinkClient';
+import {
+  extractTrackingFromPacklinkShipment,
+  packlinkClient,
+} from '@/lib/shipping/packlinkClient';
 import {
   broadcastEscrowRealtimeEvent,
   buildOrderTransferGroup,
@@ -8,9 +11,9 @@ import {
   computeEscrowFinancialSplit,
   extractEscrowShippingAndDisputeState,
   findMakerStripeAccount,
-  isUuid,
   isValidEmail,
   isValidLiveStripeAccountId,
+  parseBroadcastNotes,
   parseMoney,
   persistCreatorStripeConnectState,
   serializeMergedBroadcastNotes,
@@ -43,9 +46,11 @@ export interface ReleaseEscrowResult {
 export async function findOrderForEscrow(params: {
   orderId?: string | null;
   packlinkReference?: string | null;
-}): Promise<{ table: 'broadcast_requests' | 'orders'; row: any } | null> {
+  trackingNumber?: string | null;
+}): Promise<{ table: 'broadcast_requests'; row: any } | null> {
   const cleanOrderId = String(params.orderId || '').trim();
   const cleanPackRef = String(params.packlinkReference || '').trim();
+  const cleanTracking = String(params.trackingNumber || '').trim();
 
   if (cleanOrderId) {
     const { data: brRow } = await supabaseAdmin
@@ -54,6 +59,13 @@ export async function findOrderForEscrow(params: {
       .eq('id', cleanOrderId)
       .maybeSingle();
     if (brRow) return { table: 'broadcast_requests', row: brRow };
+
+    const { data: brByReqId } = await supabaseAdmin
+      .from('broadcast_requests')
+      .select('*')
+      .eq('request_id', cleanOrderId)
+      .maybeSingle();
+    if (brByReqId) return { table: 'broadcast_requests', row: brByReqId };
   }
 
   if (cleanPackRef) {
@@ -65,26 +77,38 @@ export async function findOrderForEscrow(params: {
     if (brByRef) return { table: 'broadcast_requests', row: brByRef };
   }
 
-  if (cleanOrderId && isUuid(cleanOrderId)) {
-    const { data: ordRow } = await supabaseAdmin
-      .from('orders')
-      .select(
-        '*, maker:profiles!maker_id(stripe_account_id, email, full_name, payout_verified, stripe_payouts_enabled)'
-      )
-      .eq('id', cleanOrderId)
+  if (cleanTracking && !/^PF-UPS-\d+$/i.test(cleanTracking)) {
+    const { data: brByTrack } = await supabaseAdmin
+      .from('broadcast_requests')
+      .select('*')
+      .eq('tracking_number', cleanTracking)
       .maybeSingle();
-    if (ordRow) return { table: 'orders', row: ordRow };
+    if (brByTrack) return { table: 'broadcast_requests', row: brByTrack };
   }
 
-  if (cleanPackRef) {
-    const { data: ordByRef } = await supabaseAdmin
-      .from('orders')
-      .select(
-        '*, maker:profiles!maker_id(stripe_account_id, email, full_name, payout_verified, stripe_payouts_enabled)'
-      )
-      .eq('packlink_reference', cleanPackRef)
-      .maybeSingle();
-    if (ordByRef) return { table: 'orders', row: ordByRef };
+  // Fallback scan in `notes` JSON metadata inside `broadcast_requests` if indexed columns weren't yet populated
+  if (cleanPackRef || (cleanTracking && !/^PF-UPS-\d+$/i.test(cleanTracking))) {
+    const { data: candidates } = await supabaseAdmin
+      .from('broadcast_requests')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(120);
+
+    if (Array.isArray(candidates)) {
+      for (const cand of candidates) {
+        const idStr = String(cand?.id || '');
+        if (idStr.startsWith('USER-PROFILE-') || idStr.startsWith('REV-') || idStr.startsWith('WORK-')) {
+          continue;
+        }
+        const meta = parseBroadcastNotes(cand?.notes).meta || {};
+        if (
+          (cleanPackRef && String(meta.packlinkReference || '').trim() === cleanPackRef) ||
+          (cleanTracking && String(meta.trackingNumber || '').trim() === cleanTracking)
+        ) {
+          return { table: 'broadcast_requests', row: cand };
+        }
+      }
+    }
   }
 
   return null;
@@ -113,10 +137,16 @@ export function normalizePacklinkEventToShippingStatus(
   if (
     s.includes('IN_TRANSIT') ||
     s.includes('TRANSIT') ||
-    s.includes('ACCEPTED') ||
+    s.includes('PICKED_UP') ||
     s.includes('PICKED') ||
+    s.includes('SHIPPED') ||
+    s.includes('DISPATCHED') ||
     s.includes('DROPPED') ||
-    s === 'SHIPMENT.CARRIER.IN_TRANSIT'
+    s.includes('DROP_OFF') ||
+    s.includes('COLLECTION_COMPLETED') ||
+    s.includes('ACCEPTED_BY_CARRIER') ||
+    s === 'SHIPMENT.CARRIER.IN_TRANSIT' ||
+    s === 'SHIPMENT.CARRIER.PICKED_UP'
   ) {
     return 'in_transit';
   }
@@ -125,6 +155,14 @@ export function normalizePacklinkEventToShippingStatus(
   }
   return null;
 }
+
+const SHIPPING_STATUS_RANK: Record<CanonicalShippingStatus, number> = {
+  pending: 0,
+  in_transit: 1,
+  out_for_delivery: 2,
+  delivered: 3,
+  disputed: 99,
+};
 
 /**
  * Core server-side Separate Charges & Transfers release gate.
@@ -175,23 +213,46 @@ export async function releaseEscrowOnDelivery(params: {
     process.env.PACKLINK_API_KEY
   ) {
     try {
-      const remoteShipment = await packlinkClient.getShipment(String(row.packlink_reference));
-      const remoteNormalized = normalizePacklinkEventToShippingStatus(
-        remoteShipment?.state || remoteShipment?.status || ''
-      );
+      const refStr = String(row.packlink_reference).trim();
+      const [remoteShipment, remoteTrack] = await Promise.all([
+        packlinkClient.getShipment(refStr).catch(() => null),
+        packlinkClient.trackShipment(refStr).catch(() => null),
+      ]);
+      const ext = extractTrackingFromPacklinkShipment(remoteShipment);
+      const histArr: any[] = Array.isArray((remoteTrack as any)?.history)
+        ? (remoteTrack as any).history
+        : Array.isArray(remoteTrack)
+        ? (remoteTrack as any[])
+        : [];
+      const lastHistStatus =
+        histArr.length > 0
+          ? histArr[histArr.length - 1]?.description ||
+            histArr[histArr.length - 1]?.status ||
+            histArr[0]?.status ||
+            ''
+          : '';
+      const remoteNormalized =
+        normalizePacklinkEventToShippingStatus(ext.status) ||
+        normalizePacklinkEventToShippingStatus(lastHistStatus);
       if (remoteNormalized === 'delivered') {
         const nowIso = new Date().toISOString();
         const syncedNotes = serializeMergedBroadcastNotes(row.notes, {
           shippingStatus: 'delivered',
           isDelivered: true,
           deliveredAt: nowIso,
+          ...(ext.trackingNumber ? { trackingNumber: ext.trackingNumber } : {}),
+          ...(ext.trackingUrl ? { trackingUrl: ext.trackingUrl } : {}),
+          ...(ext.carrier ? { shippingCarrier: ext.carrier } : {}),
         });
         const { data: refreshed } = await updateOrderRowResilient({
           table,
           orderId,
           payload: {
             shipping_status: 'delivered',
-            ...(table === 'broadcast_requests' ? { notes: syncedNotes } : {}),
+            ...(ext.trackingNumber ? { tracking_number: ext.trackingNumber } : {}),
+            ...(ext.trackingUrl ? { tracking_url: ext.trackingUrl } : {}),
+            ...(ext.carrier ? { shipping_carrier: ext.carrier } : {}),
+            notes: syncedNotes,
           },
         });
         if (refreshed) {
@@ -680,8 +741,9 @@ export async function releaseEscrowOnDelivery(params: {
 }
 
 /**
- * Transitions shipping status cleanly and automatically triggers Escrow release when
- * status moves to `'delivered'` (unless disputed or already released).
+ * Transitions shipping status cleanly (monotonically on broadcast_requests) and
+ * automatically triggers Escrow release when status reaches `'delivered'`
+ * (unless disputed or already released).
  */
 export async function applyShippingStatusTransition(params: {
   orderId?: string | null;
@@ -689,6 +751,7 @@ export async function applyShippingStatusTransition(params: {
   nextShippingStatus: CanonicalShippingStatus;
   trackingNumber?: string | null;
   trackingUrl?: string | null;
+  labelUrl?: string | null;
   carrier?: string | null;
   triggerSource: string;
   appOrigin?: string | null;
@@ -701,9 +764,15 @@ export async function applyShippingStatusTransition(params: {
   releaseResult?: ReleaseEscrowResult | null;
   error?: string;
 }> {
+  const cleanTrackParam =
+    params.trackingNumber && !/^PF-UPS-\d+$/i.test(String(params.trackingNumber).trim())
+      ? String(params.trackingNumber).trim()
+      : null;
+
   const found = await findOrderForEscrow({
     orderId: params.orderId,
     packlinkReference: params.packlinkReference,
+    trackingNumber: cleanTrackParam,
   });
   if (!found) {
     return { found: false, error: 'Ordine non trovato.' };
@@ -733,66 +802,90 @@ export async function applyShippingStatusTransition(params: {
     };
   }
 
+  // Enforce monotonic progression (e.g. ignore delayed `in_transit` event after `delivered`)
+  const currentRank = SHIPPING_STATUS_RANK[state.shippingStatus] ?? 0;
+  const targetRank = SHIPPING_STATUS_RANK[params.nextShippingStatus] ?? 0;
+  const effectiveShippingStatus: CanonicalShippingStatus =
+    targetRank >= currentRank ? params.nextShippingStatus : state.shippingStatus;
+
   const nowIso = new Date().toISOString();
+  const rowTrackClean =
+    row.tracking_number && !/^PF-UPS-\d+$/i.test(String(row.tracking_number).trim())
+      ? String(row.tracking_number).trim()
+      : null;
+  const metaTrackClean =
+    meta.trackingNumber && !/^PF-UPS-\d+$/i.test(String(meta.trackingNumber).trim())
+      ? String(meta.trackingNumber).trim()
+      : null;
+
+  const resolvedPackRef =
+    (params.packlinkReference && String(params.packlinkReference).trim()) ||
+    row.packlink_reference ||
+    meta.packlinkReference ||
+    undefined;
   const resolvedTracking =
-    (params.trackingNumber && String(params.trackingNumber).trim()) ||
-    row.tracking_number ||
-    meta.trackingNumber ||
+    cleanTrackParam ||
+    rowTrackClean ||
+    metaTrackClean ||
+    resolvedPackRef ||
     undefined;
   const resolvedTrackingUrl =
     (params.trackingUrl && String(params.trackingUrl).trim()) ||
     row.tracking_url ||
     meta.trackingUrl ||
     undefined;
+  const resolvedLabelUrl =
+    (params.labelUrl && String(params.labelUrl).trim()) ||
+    row.shipping_label_url ||
+    meta.shippingLabelUrl ||
+    undefined;
   const resolvedCarrier =
     (params.carrier && String(params.carrier).trim()) ||
     row.shipping_carrier ||
     meta.shippingCarrier ||
-    'UPS Standard';
+    undefined;
 
   let nextOrderStatus = row.status || 'PAGATA IN ESCROW';
-  if (params.nextShippingStatus === 'in_transit') {
+  if (effectiveShippingStatus === 'in_transit') {
     nextOrderStatus = 'Spedito (In transito al corriere)';
-  } else if (params.nextShippingStatus === 'out_for_delivery') {
+  } else if (effectiveShippingStatus === 'out_for_delivery') {
     nextOrderStatus = 'In consegna';
-  } else if (params.nextShippingStatus === 'delivered') {
+  } else if (effectiveShippingStatus === 'delivered') {
     nextOrderStatus = state.stripeTransferId ? 'completed' : 'Consegnato';
   }
 
-  const nextNotes =
-    table === 'broadcast_requests'
-      ? serializeMergedBroadcastNotes(row.notes, {
-          shippingStatus: params.nextShippingStatus,
-          isShipped:
-            params.nextShippingStatus === 'in_transit' ||
-            params.nextShippingStatus === 'out_for_delivery' ||
-            params.nextShippingStatus === 'delivered' ||
-            meta.isShipped === true,
-          isDelivered:
-            params.nextShippingStatus === 'delivered' || meta.isDelivered === true,
-          shippedAt:
-            meta.shippedAt ||
-            (params.nextShippingStatus === 'in_transit' ? nowIso : undefined),
-          deliveredAt:
-            params.nextShippingStatus === 'delivered'
-              ? meta.deliveredAt || nowIso
-              : undefined,
-          trackingNumber: resolvedTracking,
-          trackingUrl: resolvedTrackingUrl,
-          shippingCarrier: resolvedCarrier,
-        })
-      : undefined;
+  const isShippedFlag =
+    effectiveShippingStatus === 'in_transit' ||
+    effectiveShippingStatus === 'out_for_delivery' ||
+    effectiveShippingStatus === 'delivered' ||
+    meta.isShipped === true;
+
+  const nextNotes = serializeMergedBroadcastNotes(row.notes, {
+    shippingStatus: effectiveShippingStatus,
+    isShipped: isShippedFlag,
+    isDelivered: effectiveShippingStatus === 'delivered' || meta.isDelivered === true,
+    shippedAt: meta.shippedAt || (isShippedFlag ? nowIso : undefined),
+    deliveredAt:
+      effectiveShippingStatus === 'delivered' ? meta.deliveredAt || nowIso : undefined,
+    ...(resolvedPackRef ? { packlinkReference: resolvedPackRef } : {}),
+    ...(resolvedTracking ? { trackingNumber: resolvedTracking } : {}),
+    ...(resolvedTrackingUrl ? { trackingUrl: resolvedTrackingUrl } : {}),
+    ...(resolvedLabelUrl ? { shippingLabelUrl: resolvedLabelUrl } : {}),
+    ...(resolvedCarrier ? { shippingCarrier: resolvedCarrier } : {}),
+  });
 
   const { data: updatedRow, error: updErr } = await updateOrderRowResilient({
     table,
     orderId,
     payload: {
       status: nextOrderStatus,
-      shipping_status: params.nextShippingStatus,
+      shipping_status: effectiveShippingStatus,
+      ...(resolvedPackRef ? { packlink_reference: resolvedPackRef } : {}),
       ...(resolvedTracking ? { tracking_number: resolvedTracking } : {}),
       ...(resolvedTrackingUrl ? { tracking_url: resolvedTrackingUrl } : {}),
+      ...(resolvedLabelUrl ? { shipping_label_url: resolvedLabelUrl } : {}),
       ...(resolvedCarrier ? { shipping_carrier: resolvedCarrier } : {}),
-      ...(nextNotes !== undefined ? { notes: nextNotes } : {}),
+      notes: nextNotes,
     },
   });
 
@@ -804,14 +897,17 @@ export async function applyShippingStatusTransition(params: {
     };
   }
 
-  if (params.nextShippingStatus === 'in_transit') {
+  if (
+    effectiveShippingStatus === 'in_transit' ||
+    effectiveShippingStatus === 'out_for_delivery'
+  ) {
     await broadcastEscrowRealtimeEvent('parcel_shipped', {
       rfpId: orderId,
       trackingNumber: resolvedTracking || '',
       trackingUrl: resolvedTrackingUrl || '',
-      carrier: resolvedCarrier,
-      shippingStatus: 'in_transit',
-      shippedAt: nowIso,
+      carrier: resolvedCarrier || '',
+      shippingStatus: effectiveShippingStatus,
+      shippedAt: meta.shippedAt || nowIso,
     });
   }
 
@@ -819,14 +915,15 @@ export async function applyShippingStatusTransition(params: {
     requestId: orderId,
     rfpId: orderId,
     status: nextOrderStatus,
-    shippingStatus: params.nextShippingStatus,
+    shippingStatus: effectiveShippingStatus,
     trackingNumber: resolvedTracking,
   });
 
   let releaseResult: ReleaseEscrowResult | null = null;
-  if (params.nextShippingStatus === 'delivered') {
+  if (effectiveShippingStatus === 'delivered') {
     releaseResult = await releaseEscrowOnDelivery({
       orderId,
+      packlinkReference: resolvedPackRef || null,
       triggerSource: params.triggerSource,
       appOrigin: params.appOrigin || null,
     });
@@ -835,7 +932,7 @@ export async function applyShippingStatusTransition(params: {
   return {
     found: true,
     orderId,
-    shippingStatus: params.nextShippingStatus,
+    shippingStatus: effectiveShippingStatus,
     row: updatedRow || row,
     releaseResult,
   };

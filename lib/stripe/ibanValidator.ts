@@ -383,15 +383,11 @@ export interface HolderIdentityCheckResult {
 }
 
 /**
- * Verifies that the bank account holder ("Nome e Cognome / Ragione Sociale")
- * belongs to the authenticated creator's registered identity (full name or registered company name).
+ * Validates that the bank account holder ("Nome e Cognome / Ragione Sociale")
+ * is coherently filled in (full name or company name, non-empty and non-placeholder).
  */
-export function validateAccountHolderMatchesCreator(params: {
+export function validateAccountHolderCoherent(params: {
   accountHolder: unknown;
-  registeredFullName?: unknown;
-  registeredEmail?: unknown;
-  registeredBusinessName?: unknown;
-  creatorData?: Record<string, any> | null;
 }): HolderIdentityCheckResult {
   const rawHolder = String(params.accountHolder || '').trim();
   const normHolder = normalizeIdentityString(rawHolder);
@@ -403,7 +399,7 @@ export function validateAccountHolderMatchesCreator(params: {
       expectedIdentities: [],
       errorCode: 'empty',
       errorMessage:
-        'Inserisci obbligatoriamente Nome e Cognome oppure la Ragione Sociale dell\'intestatario del conto.',
+        'Inserisci Nome e Cognome oppure la Ragione Sociale dell\'intestatario del conto.',
     };
   }
 
@@ -414,91 +410,44 @@ export function validateAccountHolderMatchesCreator(params: {
       expectedIdentities: [],
       errorCode: 'placeholder',
       errorMessage:
-        'Inserisci il tuo vero Nome e Cognome o la Ragione Sociale aziendale (non sono ammessi nomi generici o fittizi).',
+        'Inserisci un Nome e Cognome o una Ragione Sociale validi (non sono ammessi nomi generici o fittizi).',
     };
   }
 
-  const holderTokens = extractIdentityTokens(rawHolder);
-  if (holderTokens.length < 2 && normHolder.length < 4) {
+  const words = normHolder.split(' ').filter(Boolean);
+  const meaningfulTokens = extractIdentityTokens(rawHolder);
+  const hasLegalForm = words.some((w) => LEGAL_FORM_NOISE.has(w));
+  const hasLetters = /[a-z]/.test(normHolder);
+  const hasAtLeastTwoLetterWords = words.filter((w) => /[a-z]/.test(w) && w.length >= 2).length >= 2;
+
+  if (!hasLetters || normHolder.length < 4 || (!hasAtLeastTwoLetterWords && !(hasLegalForm && meaningfulTokens.length >= 1))) {
     return {
       valid: false,
       normalizedHolder: rawHolder,
       expectedIdentities: [],
       errorCode: 'too_short',
       errorMessage:
-        'Inserisci almeno Nome e Cognome completi (o la Ragione Sociale completa) dell\'intestatario.',
+        'Inserisci Nome e Cognome completi oppure la Ragione Sociale dell\'intestatario.',
     };
-  }
-
-  const candidates: string[] = [];
-  const pushCandidate = (v: unknown) => {
-    const s = String(v || '').trim();
-    const n = normalizeIdentityString(s);
-    if (n && !GENERIC_PLACEHOLDER_NAMES.has(n) && !candidates.some((c) => normalizeIdentityString(c) === n)) {
-      candidates.push(s);
-    }
-  };
-
-  pushCandidate(params.registeredFullName);
-  pushCandidate(params.registeredBusinessName);
-  if (params.creatorData && typeof params.creatorData === 'object') {
-    pushCandidate(params.creatorData.accountHolder);
-    pushCandidate(params.creatorData.businessName);
-    pushCandidate(params.creatorData.companyName);
-    pushCandidate(params.creatorData.legalName);
-    pushCandidate(params.creatorData.ragioneSociale);
-  }
-
-  // If no named profile exists yet (legacy email-only account), derive fallback tokens from email local part
-  if (candidates.length === 0 && typeof params.registeredEmail === 'string' && params.registeredEmail.includes('@')) {
-    const emailLocal = params.registeredEmail.split('@')[0].replace(/[._-]+/g, ' ').trim();
-    if (extractIdentityTokens(emailLocal).length >= 1) {
-      pushCandidate(emailLocal);
-    }
-  }
-
-  // If the account genuinely has no identity metadata at all, enforce at least full two-word holder name
-  if (candidates.length === 0) {
-    if (holderTokens.length < 2) {
-      return {
-        valid: false,
-        normalizedHolder: rawHolder,
-        expectedIdentities: [],
-        errorCode: 'too_short',
-        errorMessage: 'Inserisci Nome e Cognome completi o Ragione Sociale dell\'intestatario.',
-      };
-    }
-    return {
-      valid: true,
-      normalizedHolder: rawHolder,
-      expectedIdentities: [],
-    };
-  }
-
-  const holderSet = new Set(holderTokens);
-
-  for (const cand of candidates) {
-    const candTokens = extractIdentityTokens(cand);
-    if (candTokens.length === 0) continue;
-
-    // Require every registered identity token to be present in the entered account holder
-    const allCandTokensPresent = candTokens.every((tok) => holderSet.has(tok));
-    if (allCandTokensPresent) {
-      // Also verify holder does not appear to swap out core identity for a completely unrelated multi-person string
-      return {
-        valid: true,
-        normalizedHolder: rawHolder,
-        matchedIdentity: cand,
-        expectedIdentities: candidates,
-      };
-    }
   }
 
   return {
-    valid: false,
+    valid: true,
     normalizedHolder: rawHolder,
-    expectedIdentities: candidates,
-    errorCode: 'identity_mismatch',
-    errorMessage: `L'intestatario indicato ("${rawHolder}") non corrisponde all'identità registrata (${candidates[0]}). È vietato collegare conti intestati a terzi.`,
+    expectedIdentities: [],
   };
+}
+
+/**
+ * Backward-compatible alias that enforces coherent formal validation of the account holder
+ * (Nome e Cognome / Ragione Sociale non vuoti) without blocking on profile name mismatches.
+ */
+export function validateAccountHolderMatchesCreator(params: {
+  accountHolder: unknown;
+  registeredFullName?: unknown;
+  registeredEmail?: unknown;
+  registeredBusinessName?: unknown;
+  creatorData?: Record<string, any> | null;
+}): HolderIdentityCheckResult {
+  return validateAccountHolderCoherent({ accountHolder: params.accountHolder });
 }

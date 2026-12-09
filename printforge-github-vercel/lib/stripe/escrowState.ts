@@ -210,11 +210,14 @@ export async function persistCreatorStripeConnectState(params: {
   ibanFormatted?: string | null;
   ibanMasked?: string | null;
   ibanCountry?: string | null;
+  fiscalCode?: string | null;
+  vatNumber?: string | null;
   taxId?: string | null;
 }): Promise<{ resolvedEmail: string | null; resolvedUserId: string | null; dbError?: string | null }> {
-  const cleanAccountId = params.stripeAccountId.trim();
+  const cleanAccountId = String(params.stripeAccountId || '').trim();
   let resolvedEmail = isValidEmail(params.email) ? params.email!.toLowerCase().trim() : null;
   let resolvedUserId = isUuid(params.userId) ? params.userId!.trim() : null;
+  try {
   const scopedClient = createUserScopedSupabaseClient(params.userAccessToken);
   const serviceKeyConfigured = Boolean(
     process.env.SUPABASE_SERVICE_ROLE_KEY &&
@@ -223,117 +226,7 @@ export async function persistCreatorStripeConnectState(params: {
   const dbClient = serviceKeyConfigured ? supabaseAdmin : scopedClient || supabaseAdmin;
   let dbWriteErrors: string[] = [];
 
-  // 1. Resolve matching profile record by userId / stripeAccountId / email
-  try {
-    let profRow: any = null;
-    if (resolvedUserId) {
-      const { data } = await dbClient
-        .from('profiles')
-        .select('id, email, full_name, stripe_account_id')
-        .eq('id', resolvedUserId)
-        .maybeSingle();
-      profRow = data;
-    }
-    if (!profRow) {
-      const { data } = await dbClient
-        .from('profiles')
-        .select('id, email, full_name, stripe_account_id')
-        .eq('stripe_account_id', cleanAccountId)
-        .maybeSingle();
-      profRow = data;
-    }
-    if (!profRow && resolvedEmail) {
-      const { data } = await dbClient
-        .from('profiles')
-        .select('id, email, full_name, stripe_account_id')
-        .ilike('email', resolvedEmail)
-        .maybeSingle();
-      profRow = data;
-    }
-
-    if (profRow) {
-      if (!resolvedUserId && isUuid(profRow.id)) resolvedUserId = String(profRow.id).trim();
-      if (!resolvedEmail && isValidEmail(profRow.email)) {
-        resolvedEmail = String(profRow.email).toLowerCase().trim();
-      }
-    }
-
-    const baseProfileUpdate: Record<string, any> = {
-      stripe_account_id: cleanAccountId,
-      stripe_charges_enabled: params.summary.chargesEnabled,
-      stripe_payouts_enabled: params.summary.payoutsEnabled,
-      stripe_details_submitted: params.summary.detailsSubmitted,
-      updated_at: new Date().toISOString(),
-    };
-    const extendedProfileUpdate: Record<string, any> = {
-      ...baseProfileUpdate,
-      payout_verified: params.summary.payoutVerified,
-      ...(params.accountHolder ? { bank_account_holder: params.accountHolder } : {}),
-      ...(params.ibanMasked ? { iban_masked: params.ibanMasked } : {}),
-      ...(params.ibanCountry ? { iban_country: params.ibanCountry } : {}),
-      ...(params.summary.payoutVerified ? { stripe_verified_at: new Date().toISOString() } : {}),
-    };
-
-    const runProfilesWrite = async (client: any) => {
-      if (profRow) {
-        const targetCol = resolvedUserId ? 'id' : resolvedEmail ? 'email' : null;
-        const targetVal = resolvedUserId || resolvedEmail;
-        if (!targetCol || !targetVal) return null;
-        const { error: extErr } = await client
-          .from('profiles')
-          .update(extendedProfileUpdate)
-          .eq(targetCol, targetVal);
-        if (extErr) {
-          const { error: baseErr } = await client
-            .from('profiles')
-            .update(baseProfileUpdate)
-            .eq(targetCol, targetVal);
-          return baseErr || null;
-        }
-        return null;
-      }
-      if (resolvedUserId && resolvedEmail) {
-        const upsertPayload = {
-          id: resolvedUserId,
-          email: resolvedEmail,
-          full_name: params.accountHolder || resolvedEmail.split('@')[0],
-          role: 'maker',
-          ...extendedProfileUpdate,
-        };
-        const { error: upExtErr } = await client
-          .from('profiles')
-          .upsert(upsertPayload, { onConflict: 'id' });
-        if (upExtErr) {
-          const { error: upBaseErr } = await client
-            .from('profiles')
-            .upsert(
-              {
-                id: resolvedUserId,
-                email: resolvedEmail,
-                full_name: params.accountHolder || resolvedEmail.split('@')[0],
-                role: 'maker',
-                ...baseProfileUpdate,
-              },
-              { onConflict: 'id' }
-            );
-          return upBaseErr || null;
-        }
-      }
-      return null;
-    };
-
-    let profWriteErr = await runProfilesWrite(dbClient);
-    if (profWriteErr && scopedClient && dbClient !== scopedClient) {
-      profWriteErr = await runProfilesWrite(scopedClient);
-    }
-    if (profWriteErr?.message) {
-      dbWriteErrors.push(`profiles: ${profWriteErr.message}`);
-    }
-  } catch (err: any) {
-    if (err?.message) dbWriteErrors.push(`profiles: ${err.message}`);
-  }
-
-  // 2. Sync canonical USER-PROFILE-* row inside broadcast_requests
+  // 1. Sync canonical USER-PROFILE-* row inside public.broadcast_requests
   let profileRow: any = null;
   if (resolvedEmail) {
     const profileId = toProfileRowId(resolvedEmail);
@@ -384,7 +277,9 @@ export async function persistCreatorStripeConnectState(params: {
       ...(params.ibanFormatted ? { ibanFormatted: params.ibanFormatted } : {}),
       ...(params.ibanMasked ? { ibanMasked: params.ibanMasked } : {}),
       ...(params.ibanCountry ? { country: params.ibanCountry } : {}),
-      ...(params.taxId !== undefined && params.taxId !== null ? { taxId: params.taxId } : {}),
+      ...(params.fiscalCode !== undefined ? { fiscalCode: params.fiscalCode } : {}),
+      ...(params.vatNumber !== undefined ? { vatNumber: params.vatNumber } : {}),
+      ...(params.taxId !== undefined ? { taxId: params.taxId } : {}),
       stripeAccountId: cleanAccountId,
       payout_verified: params.summary.payoutVerified,
       payouts_enabled: params.summary.payoutsEnabled,
@@ -419,6 +314,14 @@ export async function persistCreatorStripeConnectState(params: {
       detailsSubmitted: params.summary.detailsSubmitted,
       stripeRequirementsDue: params.summary.requirementsDue,
       stripeDisabledReason: params.summary.disabledReason,
+      ...(params.ibanNormalized
+        ? {
+            creatorData: {
+              ...(existingMeta.creatorData || {}),
+              iban: params.ibanNormalized,
+            },
+          }
+        : {}),
       payoutConfig: mergedPayoutConfig,
       syncedAt: new Date().toISOString(),
     };
@@ -529,6 +432,13 @@ export async function persistCreatorStripeConnectState(params: {
     resolvedUserId,
     dbError: dbWriteErrors.length > 0 ? dbWriteErrors.join(' | ') : null,
   };
+  } catch (persistErr: any) {
+    return {
+      resolvedEmail,
+      resolvedUserId,
+      dbError: persistErr?.message || 'Errore non previsto nel salvataggio Stripe Connect su Supabase',
+    };
+  }
 }
 
 export async function findMakerStripeAccount(params: {
@@ -552,35 +462,7 @@ export async function findMakerStripeAccount(params: {
     candidateAcctId = metaAcct.trim();
   }
 
-  // 1. Check profiles table (UUID or email)
-  if (!candidateAcctId) {
-    try {
-      if (isUuid(params.makerUserId)) {
-        const { data: prof } = await supabaseAdmin
-          .from('profiles')
-          .select('stripe_account_id')
-          .eq('id', params.makerUserId!.trim())
-          .maybeSingle();
-        if (isValidLiveStripeAccountId(prof?.stripe_account_id)) {
-          candidateAcctId = prof.stripe_account_id.trim();
-        }
-      }
-      if (!candidateAcctId && isValidEmail(params.makerEmail)) {
-        const { data: profByEmail } = await supabaseAdmin
-          .from('profiles')
-          .select('stripe_account_id')
-          .ilike('email', params.makerEmail!.trim())
-          .maybeSingle();
-        if (isValidLiveStripeAccountId(profByEmail?.stripe_account_id)) {
-          candidateAcctId = profByEmail.stripe_account_id.trim();
-        }
-      }
-    } catch {
-      // profiles lookup is best-effort
-    }
-  }
-
-  // 2. Check USER-PROFILE-* records inside broadcast_requests
+  // 1. Check USER-PROFILE-* records inside public.broadcast_requests
   if (!candidateAcctId && isValidEmail(params.makerEmail)) {
     try {
       const profileId = toProfileRowId(params.makerEmail!);
