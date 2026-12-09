@@ -4520,13 +4520,14 @@
               <span class="text-[10px] font-mono text-zinc-400 uppercase select-none" style="white-space: nowrap !important; flex-shrink: 0 !important;" id="i18n-creatorEarnedTotalLabel">INCASSATO:</span>
               <span class="font-mono font-bold text-emerald-400 text-xs tabular-nums" style="white-space: nowrap !important; word-break: keep-all !important; flex-shrink: 0 !important; display: inline-block !important;" id="creatorEarnedTotalBadge">€&nbsp;0,00</span>
             </div>
-            <button type="button" id="btnCreatorConnectStripe" onclick="openPayoutConfigModal()" class="px-4 py-2.5 rounded-xl bg-[#635BFF] hover:bg-[#5249ea] text-white border border-[#7A73FF] font-cyber font-bold text-xs flex items-center gap-2 transition active:scale-95 shadow-lg cursor-pointer">
+            <button type="button" id="btnCreatorConnectStripe" onclick="connectStripeDirectOrOpenModal(this)" class="px-4 py-2.5 rounded-xl bg-[#635BFF] hover:bg-[#5249ea] text-white border border-[#7A73FF] font-cyber font-bold text-xs flex items-center gap-2 transition active:scale-95 shadow-lg cursor-pointer">
               <i data-lucide="credit-card" class="w-4 h-4 text-white"></i>
-              <span class="text-white font-extrabold tracking-wide drop-shadow-sm" id="i18n-creatorStripeBtn">Inserisci IBAN &amp; Dati Pagamento</span>
+              <span class="text-white font-extrabold tracking-wide drop-shadow-sm" id="i18n-creatorStripeBtn">Collega Stripe Connect</span>
             </button>
             <div id="badgeCreatorIbanConfigured" class="hidden px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-zinc-200 font-mono text-xs flex items-center gap-2 shadow-sm whitespace-nowrap">
               <i data-lucide="credit-card" id="badgeCreatorIbanIcon" class="w-4 h-4 text-emerald-400"></i>
               <span id="badgeCreatorIbanText">IBAN CONFIGURATO</span>
+              <button type="button" id="btnBadgeConnectStripeDirect" onclick="connectStripeDirectOrOpenModal(this)" class="px-2 py-0.5 rounded bg-[#635BFF] hover:bg-[#5249ea] text-white font-sans font-bold text-[10px] ml-1 cursor-pointer transition">Collega Stripe ↗</button>
               <button type="button" onclick="openPayoutConfigModal()" class="text-[10px] text-zinc-400 hover:text-white underline ml-1 cursor-pointer">Modifica</button>
             </div>
             <button type="button" onclick="navigateTo('creator-requests')" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-cyber font-bold text-xs flex items-center gap-2 border border-white/10 transition">
@@ -4627,7 +4628,7 @@
                 <span class="text-[11px] text-zinc-400 font-sans">Per poter pubblicare le tue creazioni e incassare i compensi dagli acquirenti inserisci intestatario e IBAN valido.</span>
               </div>
             </div>
-            <button type="button" onclick="openPayoutConfigModal()" class="btn-kowalski-primary px-3.5 py-2 rounded-lg text-black font-cyber font-bold text-xs shrink-0 cursor-pointer shadow transition active:scale-95">
+            <button type="button" onclick="connectStripeDirectOrOpenModal(this)" class="btn-kowalski-primary px-3.5 py-2 rounded-lg text-black font-cyber font-bold text-xs shrink-0 cursor-pointer shadow transition active:scale-95">
               Inserisci Ora
             </button>
           </div>
@@ -7779,7 +7780,7 @@
             </div>
           </div>
           <button type="button" 
-                  onclick="openPayoutConfigModal()" 
+                  onclick="connectStripeDirectOrOpenModal(this)" 
                   class="btn-kowalski-primary py-2 px-4 rounded-xl font-cyber font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md transition active:scale-95 shrink-0 cursor-pointer">
             <i data-lucide="credit-card" class="w-4 h-4 text-black"></i>
             <span id="escrowPayoutNoticeBtnLabel">INSERISCI IBAN</span>
@@ -14434,7 +14435,7 @@
 
             <h4 class="font-cyber font-bold text-sm text-white">Art. 2 - Pagamenti Stripe Connect Escrow &amp; Rilascio Fondi</h4>
             <p>2.1. Al Checkout Stripe, l'importo concordato viene incassato e trattenuto su Stripe fino al completamento del flusso operativo dell'ordine. I dati di carte e IBAN non vengono gestiti direttamente da server PrintForge ma dai servizi regolamentati di Stripe Payments Europe Ltd.</p>
-            <p>2.2. Per il trasferimento automatico dei fondi tramite Stripe Connect Express (<code>/api/stripe/transfer</code>), il Maker deve aver completato l'onboarding KYC con account verificato (<code>payouts_enabled</code>). Lo svincolo al Maker avviene dopo il collaudo visivo in Escrow Room (3 foto per richieste personalizzate) e la conferma della consegna allo Step 4, salva apertura di contestazione prima dello svincolo.</p>
+            <p>2.2. Per il trasferimento automatico dei fondi tramite Stripe Connect Express (<code>/api/stripe/transfer</code>), il Maker deve aver collegato e completato il proprio account su Stripe Connect. Lo svincolo al Maker avviene dopo il collaudo visivo in Escrow Room (3 foto per richieste personalizzate) e la conferma della consegna allo Step 4, salva apertura di contestazione prima dello svincolo.</p>
 
             <h4 class="font-cyber font-bold text-sm text-white">Art. 3 - Obblighi di Specifiche, Imballaggio &amp; Tolleranze Indicative</h4>
             <p>3.1. Le tolleranze selezionate nei moduli hanno valore indicativo di riferimento tra le parti in base alla tecnologia concordata; il Maker verifica visivamente l'oggetto con fotografie prima della spedizione.</p>
@@ -14731,7 +14732,7 @@
 
             <h4 class="font-cyber font-bold text-sm text-white">Art. 2 - Stripe Connect Escrow &amp; Fund Release</h4>
             <p>2.1. Upon Stripe Checkout completion, agreed funds are held via Stripe until operational order stages finish. Card details and IBANs are handled by regulated Stripe Payments Europe Ltd services.</p>
-            <p>2.2. Payout transfers through Stripe Connect Express (<code>/api/stripe/transfer</code>) require verified Maker KYC (<code>payouts_enabled</code>). Release occurs after visual inspection (3 QC photos for custom requests) and Step 4 delivery confirmation, unless paused by an open dispute prior to release.</p>
+            <p>2.2. Payout transfers through Stripe Connect Express (<code>/api/stripe/transfer</code>) require a connected Stripe Connect Maker account. Release occurs after visual inspection (3 QC photos for custom requests) and Step 4 delivery confirmation, unless paused by an open dispute prior to release.</p>
 
             <h4 class="font-cyber font-bold text-sm text-white">Art. 3 - Specifications, Packaging &amp; Indicative Tolerances</h4>
             <p>3.1. Tolerance options in order forms serve as non-certified indicative parameters between parties; the Maker documents the completed part visually via photographs before shipping.</p>
@@ -14764,7 +14765,7 @@
             <p>2.2. For custom requests, Client confirmation of the 3 photos unlocks the Maker's Packlink PRO PDF label generation button.</p>
 
             <h4 class="font-cyber font-bold text-sm text-white">Stage 3 &amp; 4 - Tracked Shipping &amp; Stripe Connect Release</h4>
-            <p>3.1. Automated payout via <code>/api/stripe/transfer</code> is gated on verified Stripe Connect KYC status (<code>payouts_enabled</code>).</p>
+            <p>3.1. Automated payout via <code>/api/stripe/transfer</code> transfers directly to the connected Maker Stripe Connect account.</p>
             <p>3.2. Release occurs at Step 4 (tracked delivery confirmation). If the Client opens a dispute prior to release, payout is paused for P2P mediation.</p>
           </div>
         `
@@ -15028,7 +15029,7 @@
 
             <h4 class="font-cyber font-bold text-sm text-white">Art. 2 - Stripe Connect Escrow &amp; Liberación de Fondos</h4>
             <p>2.1. Al confirmar Stripe Checkout, el importe acordado queda retenido en custodia hasta completarse las fases del pedido. Los datos de tarjeta e IBAN son procesados directamente por Stripe Payments Europe Ltd.</p>
-            <p>2.2. La transferencia al Maker mediante Stripe Connect Express (<code>/api/stripe/transfer</code>) requiere verificación KYC completada (<code>payouts_enabled</code>). La liberación se realiza tras las fotos de verificación (3 fotos en pedidos personalizados) y la confirmación de entrega en el Paso 4, salvo disputa previa.</p>
+            <p>2.2. La transferencia al Maker mediante Stripe Connect Express (<code>/api/stripe/transfer</code>) requiere cuenta Stripe Connect vinculada y activa. La liberación se realiza tras las fotos de verificación (3 fotos en pedidos personalizados) y la confirmación de entrega en el Paso 4, salvo disputa previa.</p>
 
             <h4 class="font-cyber font-bold text-sm text-white">Art. 3 - Especificaciones, Embalaje y Tolerancias Indicativas</h4>
             <p>3.1. Las clases de tolerancia seleccionadas tienen carácter indicativo de referencia entre las partes; el Maker documenta visualmente la pieza antes del envío.</p>
@@ -15061,7 +15062,7 @@
             <p>2.2. La confirmación del Cliente en la Sala Escrow habilita la descarga de la etiqueta PDF Packlink PRO para pedidos personalizados.</p>
 
             <h4 class="font-cyber font-bold text-sm text-white">Fase 3 &amp; 4 - Envío con Seguimiento &amp; Pago Connect</h4>
-            <p>3.1. La transferencia neta mediante <code>/api/stripe/transfer</code> exige cuenta Stripe Connect verificada (<code>payouts_enabled</code>).</p>
+            <p>3.1. La transferencia neta mediante <code>/api/stripe/transfer</code> utiliza la cuenta Stripe Connect conectada del Maker.</p>
             <p>3.2. La liberación se produce al confirmarse la entrega (Paso 4), quedando suspendida si el Cliente abre una disputa antes del desembolso.</p>
           </div>
         `
@@ -28410,16 +28411,16 @@ const warnBox = document.getElementById('budgetWarningBox');
             <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-mono text-[10px] font-bold shrink-0">DELIVERED · RELEASED</span>
           `;
         } else if (isStep1Paid && shippingStOrd === 'delivered') {
-          custodyBanner.className = 'p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left transition-all';
+          custodyBanner.className = 'p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white/[0.04] border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left transition-all';
           custodyBanner.innerHTML = `
             <div class="flex items-start gap-2.5 min-w-0">
-              <i data-lucide="clock" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+              <i data-lucide="clock" class="w-4 h-4 text-zinc-200 shrink-0 mt-0.5"></i>
               <div class="space-y-0.5 min-w-0">
-                <div class="text-xs font-cyber font-bold text-amber-200 uppercase tracking-wider">${isEn ? 'Delivered · Finalizing Stripe Connect Transfer' : 'Consegnato · Finalizzazione Trasferimento Stripe'}</div>
-                <p class="text-[11px] text-zinc-200 font-sans leading-snug">${isEn ? 'Delivery confirmed. Transfer to Maker executes as soon as Maker Stripe Connect payouts_enabled is verified.' : 'Consegna registrata (delivered). Lo sblocco fondi viene completato non appena il conto Stripe Connect del Maker risulta abilitato.'}</p>
+                <div class="text-xs font-cyber font-bold text-white uppercase tracking-wider">${isEn ? 'Delivered · Finalizing Stripe Connect Transfer' : 'Consegnato · Finalizzazione Trasferimento Stripe'}</div>
+                <p class="text-[11px] text-zinc-300 font-sans leading-snug">${isEn ? 'Delivery confirmed. Transfer to Maker executes via Stripe Connect.' : 'Consegna registrata (delivered). Lo sblocco fondi al Maker avviene tramite Stripe Connect.'}</p>
               </div>
             </div>
-            <button type="button" onclick="scanCourierDelivery()" class="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 font-mono text-[10px] font-bold shrink-0 cursor-pointer">${isEn ? 'VERIFY RELEASE' : 'VERIFICA SBLOCCO'}</button>
+            <button type="button" onclick="scanCourierDelivery()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-mono text-[10px] font-bold shrink-0 cursor-pointer">${isEn ? 'VERIFY RELEASE' : 'VERIFICA SBLOCCO'}</button>
           `;
         } else if (isStep1Paid && (shippingStOrd === 'in_transit' || shippingStOrd === 'out_for_delivery')) {
           custodyBanner.className = 'p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left transition-all';
@@ -39711,6 +39712,13 @@ function renderDealChat(rfpId) {
           if (ibanText && typeof getPayoutMaskedIban === 'function') {
             ibanText.innerText = `IBAN ${getPayoutMaskedIban()}`;
           }
+          const directConnectBadgeBtn = document.getElementById('btnBadgeConnectStripeDirect');
+          if (directConnectBadgeBtn) {
+            const hasStripeAcct = typeof isValidLiveStripeAccountIdClient === 'function' && isValidLiveStripeAccountIdClient(AppState.user?.stripeAccountId || AppState.user?.payoutConfig?.stripeAccountId);
+            directConnectBadgeBtn.innerText = hasStripeAcct
+              ? (isEn ? 'Stripe Connect ↗' : 'Stripe Connect ↗')
+              : (isEn ? 'Connect Stripe ↗' : 'Collega Stripe ↗');
+          }
         }
         if (lockedBanner) lockedBanner.classList.add('hidden');
         if (submitBtn) {
@@ -39723,7 +39731,7 @@ function renderDealChat(rfpId) {
           stripeBtn.style.display = 'inline-flex';
           stripeBtn.classList.remove('hidden');
           const stripeBtnText = document.getElementById('i18n-creatorStripeBtn');
-          if (stripeBtnText) stripeBtnText.innerText = isEn ? 'Add IBAN & Payout Details' : 'Inserisci IBAN & Dati Pagamento';
+          if (stripeBtnText) stripeBtnText.innerText = isEn ? 'Connect Stripe Connect' : 'Collega Stripe Connect';
         }
         if (ibanBadge) { ibanBadge.classList.add('hidden'); }
         if (lockedBanner) lockedBanner.classList.remove('hidden');
@@ -41188,6 +41196,106 @@ function renderDealChat(rfpId) {
     }
     window.initiateStripeConnectOnboarding = initiateStripeConnectOnboarding;
 
+    async function connectStripeDirectOrOpenModal(triggerBtn) {
+      let storedConfig = null;
+      try {
+        const myEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
+        if (myEmail) {
+          const rawStored = localStorage.getItem('printforge_payout_details_' + myEmail.replace(/[^a-z0-9]/g, '_'));
+          if (rawStored) storedConfig = JSON.parse(rawStored);
+        }
+      } catch (e) {}
+
+      const cfg = (AppState.user && AppState.user.payoutConfig) || storedConfig || {};
+      const holder = (document.getElementById('payoutAccountHolder')?.value?.trim() || cfg.accountHolder || AppState.user?.name || '').trim();
+      const ibanRaw = (document.getElementById('payoutIban')?.value?.trim() || cfg.iban || AppState.user?.creatorData?.iban || '').trim();
+      const holderCheck = validateCreatorAccountHolder(holder);
+      const ibanCheck = validateCreatorIbanStrict(ibanRaw);
+
+      const authCtx = await getSupabaseAuthContext({ ensureFresh: true });
+      if (!authCtx.isAuthenticated || !authCtx.userToken) {
+        if (typeof openPayoutConfigModal === 'function') openPayoutConfigModal();
+        const hasLocal = Boolean(typeof AppState !== 'undefined' && AppState.user && AppState.user.isLoggedIn);
+        const loginMsg = getStripeConnectLoginRequiredMessage(hasLocal);
+        if (typeof showPayoutSubmitErrorBanner === 'function') {
+          showPayoutSubmitErrorBanner(loginMsg, { showLoginAction: true });
+        }
+        showToast(loginMsg, 'warning');
+        return;
+      }
+
+      if (!holderCheck.valid || !ibanCheck.valid) {
+        if (typeof openPayoutConfigModal === 'function') openPayoutConfigModal();
+        return;
+      }
+
+      const fiscalCode = (document.getElementById('payoutFiscalCode')?.value?.trim() || cfg.fiscalCode || '').toUpperCase().trim() || null;
+      const vatNumber = (document.getElementById('payoutVatNumber')?.value?.trim() || cfg.vatNumber || '').toUpperCase().trim() || null;
+      const taxId = [fiscalCode, vatNumber].filter(Boolean).join(' / ') || (cfg.taxId || null);
+
+      const prevDisabled = triggerBtn ? Boolean(triggerBtn.disabled) : false;
+      const prevHtml = triggerBtn ? triggerBtn.innerHTML : '';
+      let isRedirecting = false;
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.innerHTML = '<span>' + (currentLang === 'en' ? 'CONNECTING TO STRIPE...' : 'CONNESSIONE A STRIPE...') + '</span>';
+      }
+
+      try {
+        showToast(currentLang === 'it' ? 'Collegamento a Stripe Connect in corso...' : 'Connecting to Stripe Connect...', 'info');
+        const apiRes = await authorizedStripeConnectRequest('POST', '/api/stripe/connect', {
+          action: 'onboarding_link',
+          accountHolder: holderCheck.normalizedHolder,
+          iban: ibanCheck.normalized,
+          fiscalCode: fiscalCode,
+          vatNumber: vatNumber,
+          taxId: taxId,
+          businessType: AppState.user?.creatorData?.profileType === 'business' ? 'business' : 'individual',
+          businessName: AppState.user?.creatorData?.businessName || holderCheck.normalizedHolder,
+          returnOrigin: window.location.origin
+        });
+        const data = apiRes && apiRes.data ? apiRes.data : {};
+        if (!apiRes || !apiRes.ok || !data.url || !/^https?:\/\//i.test(String(data.url))) {
+          const errMsg = data?.error || (currentLang === 'en'
+            ? 'Unable to start Stripe Connect onboarding.'
+            : 'Impossibile avviare il collegamento su Stripe Connect.');
+          if (typeof openPayoutConfigModal === 'function') openPayoutConfigModal();
+          const needsLogin = Boolean(apiRes && (apiRes.isAuthRequired || apiRes.isSessionExpired || apiRes.status === 401));
+          if (typeof showPayoutSubmitErrorBanner === 'function') {
+            showPayoutSubmitErrorBanner(errMsg, { showLoginAction: needsLogin });
+          }
+          showToast(errMsg, needsLogin ? 'warning' : 'error');
+          return;
+        }
+
+        if (AppState.user) {
+          if (data.accountId && isValidLiveStripeAccountIdClient(data.accountId)) {
+            AppState.user.stripeAccountId = data.accountId;
+          }
+          try {
+            localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user));
+          } catch (e) {}
+        }
+
+        isRedirecting = true;
+        window.location.assign(data.url);
+      } catch (e) {
+        console.warn('connectStripeDirectOrOpenModal error:', e);
+        if (typeof openPayoutConfigModal === 'function') openPayoutConfigModal();
+        const netMsg = currentLang === 'en'
+          ? 'Connection error while starting Stripe Connect.'
+          : 'Errore di connessione durante l\'avvio di Stripe Connect.';
+        if (typeof showPayoutSubmitErrorBanner === 'function') showPayoutSubmitErrorBanner(netMsg);
+        showToast(netMsg, 'error');
+      } finally {
+        if (!isRedirecting && triggerBtn) {
+          triggerBtn.disabled = prevDisabled;
+          triggerBtn.innerHTML = prevHtml;
+        }
+      }
+    }
+    window.connectStripeDirectOrOpenModal = connectStripeDirectOrOpenModal;
+
     async function syncCreatorStripeVerificationStatus(accountIdParam) {
       try {
         const query = accountIdParam && isValidLiveStripeAccountIdClient(accountIdParam)
@@ -41212,7 +41320,7 @@ function renderDealChat(rfpId) {
             AppState.user.payoutConfig.payouts_enabled = AppState.user.payoutsEnabled;
             AppState.user.payoutConfig.details_submitted = AppState.user.detailsSubmitted;
             AppState.user.payoutConfig.charges_enabled = AppState.user.chargesEnabled;
-            AppState.user.payoutConfig.verificationStatus = AppState.user.payoutVerified ? 'verified' : 'pending_stripe_kyc';
+            delete AppState.user.payoutConfig.verificationStatus;
           } else if (data.payoutConfig) {
             AppState.user.payoutConfig = data.payoutConfig;
           }
@@ -41269,7 +41377,7 @@ function renderDealChat(rfpId) {
         if (!res.ok) {
           const isUnverified = data && (data.code === 'PAYOUT_ACCOUNT_NOT_VERIFIED' || data.code === 'PAYOUT_ACCOUNT_MISSING' || data.code === 'INVALID_STRIPE_ACCOUNT');
           showToast(
-            data?.error || 'Trasferimento Stripe bloccato in attesa della verifica KYC/IBAN del Creator.',
+            data?.error || 'Completa il collegamento su Stripe Connect per ricevere il trasferimento.',
             isUnverified ? 'warning' : 'error'
           );
           return { success: false, blocked: isUnverified, data };
@@ -41295,10 +41403,8 @@ function renderDealChat(rfpId) {
         const hasValidAcct = isValidLiveStripeAccountIdClient(
           AppState.user.stripeAccountId || (AppState.user.payoutConfig && AppState.user.payoutConfig.stripeAccountId)
         );
-        if (!hasValidAcct) return false;
-        const verifiedFlag = AppState.user.payoutVerified === true || Boolean(AppState.user.payoutConfig && AppState.user.payoutConfig.payout_verified === true);
-        const payoutsFlag = AppState.user.payoutsEnabled === true || Boolean(AppState.user.payoutConfig && AppState.user.payoutConfig.payouts_enabled === true);
-        return Boolean(verifiedFlag && payoutsFlag);
+        if (hasValidAcct) return true;
+        return typeof isPayoutConfigured === 'function' ? isPayoutConfigured() : false;
       } catch(e) {
         return false;
       }
