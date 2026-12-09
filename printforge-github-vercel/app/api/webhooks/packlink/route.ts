@@ -165,7 +165,7 @@ export async function POST(req: NextRequest) {
           dataObj?.tracking_number ||
           body?.trackingNumber
       ) || null;
-    if (trackingNumber && /^PF-UPS-\d+$/i.test(trackingNumber)) {
+    if (trackingNumber && /^PF-/i.test(trackingNumber)) {
       trackingNumber = null;
     }
 
@@ -276,7 +276,11 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const effectiveTracking = trackingNumber || packlinkReference || found.row.tracking_number || null;
+        const existingRowTrack =
+          found.row.tracking_number && !/^PF-/i.test(String(found.row.tracking_number).trim())
+            ? String(found.row.tracking_number).trim()
+            : null;
+        const effectiveTracking = trackingNumber || packlinkReference || existingRowTrack || null;
         const syncedNotes = serializeMergedBroadcastNotes(found.row.notes, {
           ...(packlinkReference ? { packlinkReference } : {}),
           ...(effectiveTracking ? { trackingNumber: effectiveTracking } : {}),

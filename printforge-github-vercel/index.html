@@ -8012,11 +8012,11 @@
               <div class="border-t border-white/[0.07] pt-3 flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
                 <div class="flex items-center gap-1.5">
                   <span class="text-zinc-500 text-[11px]" id="i18n-escrowCarrierLabel">Corriere:</span>
-                  <span id="liveCarrierBadge" class="font-semibold text-white">UPS STANDARD</span>
+                  <span id="liveCarrierBadge" class="font-semibold text-zinc-400">Non ancora generato</span>
                 </div>
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="text-zinc-500 text-[11px] shrink-0" id="i18n-escrowTrackingLabel">Tracking:</span>
-                  <strong id="liveTrackingNumDisplay" class="text-zinc-200 font-semibold tracking-wider cursor-pointer hover:underline truncate" onclick="trackShipmentClient()">IN ATTESA DI RITIRO</strong>
+                  <strong id="liveTrackingNumDisplay" class="text-zinc-400 font-semibold tracking-wider cursor-pointer hover:underline truncate" onclick="trackShipmentClient()">Etichetta non ancora generata</strong>
                 </div>
               </div>
 
@@ -9595,6 +9595,41 @@
     }
     window.isUuidString = isUuidString;
 
+    function cleanRealTrackingCodeClient(value) {
+      if (value === null || value === undefined) return null;
+      const s = String(value).trim();
+      if (!s) return null;
+      const upper = s.toUpperCase();
+      if (
+        /^PF-/i.test(s) ||
+        upper === 'TRACKED' ||
+        upper === 'N/A' ||
+        upper.includes('IN ATTESA') ||
+        upper.includes('AWAITING') ||
+        upper.includes('NON ANCORA')
+      ) {
+        return null;
+      }
+      return s;
+    }
+    window.cleanRealTrackingCodeClient = cleanRealTrackingCodeClient;
+
+    function resolveRealShipmentCarrierClient(obj) {
+      if (!obj || typeof obj !== 'object') return null;
+      const hasShipment = Boolean(
+        obj.packlinkReference ||
+        obj.packlink_reference ||
+        obj.shippingLabelUrl ||
+        obj.shipping_label_url ||
+        cleanRealTrackingCodeClient(obj.trackingNumber || obj.tracking_number)
+      );
+      if (!hasShipment) return null;
+      const raw = obj.shippingCarrier || obj.shipping_carrier || obj.carrier || '';
+      const clean = String(raw || '').trim();
+      return clean || null;
+    }
+    window.resolveRealShipmentCarrierClient = resolveRealShipmentCarrierClient;
+
     function getUserStorageScope(userObj) {
       const u = userObj || (typeof AppState !== 'undefined' && AppState.user) || null;
       if (!u || !u.isLoggedIn) return 'anon';
@@ -10756,9 +10791,9 @@
         isShipped: extra.isShipped !== undefined ? extra.isShipped : Boolean(rfp && rfp.isShipped === true),
         packlinkReference: extra.packlinkReference !== undefined ? extra.packlinkReference : ((rfp && rfp.packlinkReference) || undefined),
         shippingLabelUrl: extra.shippingLabelUrl !== undefined ? extra.shippingLabelUrl : ((rfp && rfp.shippingLabelUrl) || undefined),
-        trackingNumber: extra.trackingNumber !== undefined ? extra.trackingNumber : ((rfp && rfp.trackingNumber && !/^PF-UPS-\d+$/i.test(String(rfp.trackingNumber))) ? rfp.trackingNumber : undefined),
+        trackingNumber: extra.trackingNumber !== undefined ? cleanRealTrackingCodeClient(extra.trackingNumber) : (rfp ? cleanRealTrackingCodeClient(rfp.trackingNumber) : undefined),
         trackingUrl: extra.trackingUrl !== undefined ? extra.trackingUrl : ((rfp && rfp.trackingUrl) || undefined),
-        shippingCarrier: extra.shippingCarrier !== undefined ? extra.shippingCarrier : ((rfp && rfp.shippingCarrier) || undefined),
+        shippingCarrier: extra.shippingCarrier !== undefined ? extra.shippingCarrier : ((rfp && (rfp.packlinkReference || rfp.shippingLabelUrl || cleanRealTrackingCodeClient(rfp.trackingNumber)) && rfp.shippingCarrier) || undefined),
         shippingName: extra.shippingName !== undefined ? extra.shippingName : ((rfp && rfp.shippingName) || undefined),
         shippingPhone: extra.shippingPhone !== undefined ? extra.shippingPhone : ((rfp && rfp.shippingPhone) || undefined),
         shippingStreet: extra.shippingStreet !== undefined ? extra.shippingStreet : ((rfp && rfp.shippingStreet) || undefined),
@@ -11765,10 +11800,12 @@
         !isDisputedReq && (resolvedShippingStatus === 'delivered' || isCompletedReq)
       );
       const rawTrackCandidate = dbR.tracking_number || meta.trackingNumber || meta.tracking_number || null;
-      const resolvedTracking = (rawTrackCandidate && !/^PF-UPS-\d+$/i.test(String(rawTrackCandidate).trim()))
-        ? String(rawTrackCandidate).trim()
-        : (dbR.packlink_reference || meta.packlinkReference || null);
-      const resolvedCarrier = dbR.shipping_carrier || meta.shippingCarrier || meta.carrier || 'Packlink PRO';
+      const resolvedTracking = (typeof cleanRealTrackingCodeClient === 'function')
+        ? cleanRealTrackingCodeClient(rawTrackCandidate)
+        : (rawTrackCandidate && !/^PF-/i.test(String(rawTrackCandidate).trim()) ? String(rawTrackCandidate).trim() : null);
+      const hasRealPacklink = Boolean(dbR.packlink_reference || meta.packlinkReference || dbR.shipping_label_url || meta.shippingLabelUrl || resolvedTracking);
+      const rawCarrier = dbR.shipping_carrier || meta.shippingCarrier || meta.carrier || null;
+      const resolvedCarrier = hasRealPacklink && rawCarrier ? String(rawCarrier).trim() : null;
       const resolvedMakerPayoutAmount =
         typeof dbR.maker_payout_amount === 'number' && dbR.maker_payout_amount > 0
           ? dbR.maker_payout_amount
@@ -12020,7 +12057,7 @@
         manufacturingEur: req.manufacturingEur,
         shippingEur: req.shippingEur,
         shippingPrice: typeof req.shippingPrice === 'number' ? req.shippingPrice : 6.05,
-        shippingCost: req.shippingCost || (isEn ? 'Included (UPS / Poste)' : isEs ? 'Incluido (UPS / Correos)' : 'Inclusa (UPS / Poste)'),
+        shippingCost: req.shippingCost || (isEn ? 'Packlink PRO Shipping Included' : isEs ? 'Envío Packlink PRO incluido' : 'Spedizione Packlink PRO inclusa'),
         maker: req.maker || req.acceptedBy || req.maker_name || 'Maker Certificato PrintForge',
         makerEmail: req.makerEmail || '',
         makerUserId: req.makerUserId || req.maker_id || req.assigned_creator_id || '',
@@ -12030,9 +12067,9 @@
         userId: req.userId || req.client_id || '',
         packlinkReference: req.packlinkReference || null,
         shippingLabelUrl: req.shippingLabelUrl || null,
-        trackingNumber: (req.trackingNumber && !/^PF-UPS-\d+$/i.test(String(req.trackingNumber))) ? req.trackingNumber : null,
+        trackingNumber: cleanRealTrackingCodeClient(req.trackingNumber),
         trackingUrl: req.trackingUrl || null,
-        carrier: req.shippingCarrier || 'Packlink PRO',
+        carrier: (req.packlinkReference || req.shippingLabelUrl || cleanRealTrackingCodeClient(req.trackingNumber)) ? (req.shippingCarrier || null) : null,
         timestamp: orderIsShipped
           ? (isEn ? 'In Transit with Courier' : isEs ? 'En Tránsito con el Transportista' : 'In Transito con il Corriere')
           : (isPaid
@@ -12979,9 +13016,12 @@
           const rfp = (AppState.broadcastRequests || []).find(r => r && r.id === payload.rfpId);
           if (!rfp || (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(rfp))) return;
 
+          const validRtTracking = cleanRealTrackingCodeClient(payload.trackingNumber);
+          const validRtCarrier = payload.carrier ? String(payload.carrier).trim() : null;
           rfp.isShipped = true;
           rfp.shippingStatus = payload.shippingStatus || 'in_transit';
-          rfp.trackingNumber = payload.trackingNumber || rfp.trackingNumber;
+          if (validRtTracking) rfp.trackingNumber = validRtTracking;
+          if (validRtCarrier) rfp.shippingCarrier = validRtCarrier;
           rfp.status = 'Spedito (In transito al corriere)';
           if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === payload.rfpId) {
             AppState.isShipped = true;
@@ -12990,18 +13030,24 @@
             AppState.activeEscrowOrder.isShipped = true;
             AppState.activeEscrowOrder.isDelivered = false;
             AppState.activeEscrowOrder.shippingStatus = payload.shippingStatus || 'in_transit';
-            AppState.activeEscrowOrder.trackingNumber = payload.trackingNumber || AppState.activeEscrowOrder.trackingNumber;
-            AppState.activeEscrowOrder.carrier = payload.carrier || 'UPS Standard';
+            if (validRtTracking) AppState.activeEscrowOrder.trackingNumber = validRtTracking;
+            if (validRtCarrier) AppState.activeEscrowOrder.carrier = validRtCarrier;
             AppState.activeEscrowOrder.timestamp = 'In Transito con il Corriere';
           }
 
           const liveTrackingNumDisplay = document.getElementById('liveTrackingNumDisplay');
           if (liveTrackingNumDisplay && AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === payload.rfpId) {
-            liveTrackingNumDisplay.innerHTML = '<span class="text-emerald-400 font-bold">' + payload.trackingNumber + '</span>';
+            if (validRtTracking) {
+              liveTrackingNumDisplay.innerHTML = '<span class="text-emerald-400 font-bold">' + escapeHtml(validRtTracking) + '</span>';
+            } else {
+              liveTrackingNumDisplay.innerText = currentLang === 'en' ? 'Label not generated yet' : 'Etichetta non ancora generata';
+            }
           }
           const liveCarrierBadge = document.getElementById('liveCarrierBadge');
           if (liveCarrierBadge && AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === payload.rfpId) {
-            liveCarrierBadge.innerText = (payload.carrier || 'UPS Standard').toUpperCase();
+            liveCarrierBadge.innerText = validRtCarrier
+              ? validRtCarrier.toUpperCase()
+              : (currentLang === 'en' ? 'Not generated yet' : 'Non ancora generato');
           }
 
           if (typeof loadCreatorSenderAddress === 'function') loadCreatorSenderAddress();
@@ -13014,7 +13060,8 @@
                 sendParcelShippedEmailToClient(rfp || AppState.activeEscrowOrder);
               }
             } catch(e) {}
-            showToast('📦 Il tuo pacco è stato affidato al corriere (' + (payload.carrier || 'UPS') + ': ' + payload.trackingNumber + ')!', 'info');
+            const rtInfo = [validRtCarrier, validRtTracking].filter(Boolean).join(': ');
+            showToast('📦 Il tuo pacco è stato affidato al corriere' + (rtInfo ? (' (' + rtInfo + ')') : '') + '!', 'info');
           }
         });
 
@@ -19755,8 +19802,12 @@ END-ISO-10303-21;`;
       }
 
       const liveTrack = document.getElementById('liveTrackingNumDisplay');
-      if (liveTrack && (liveTrack.innerText.includes('ATTESA') || liveTrack.innerText.includes('AWAITING') || liveTrack.innerText.includes('ESPERA'))) {
-        liveTrack.innerText = isEn ? 'AWAITING PICKUP' : isEs ? 'EN ESPERA DE RECOGIDA' : 'IN ATTESA DI RITIRO';
+      if (liveTrack && !cleanRealTrackingCodeClient(liveTrack.innerText)) {
+        liveTrack.innerText = isEn ? 'Label not generated yet' : isEs ? 'Etiqueta aún no generada' : 'Etichetta non ancora generata';
+      }
+      const liveCarrierEl = document.getElementById('liveCarrierBadge');
+      if (liveCarrierEl && typeof resolveRealShipmentCarrierClient === 'function' && !resolveRealShipmentCarrierClient(AppState.activeEscrowOrder)) {
+        liveCarrierEl.innerText = isEn ? 'Not generated yet' : isEs ? 'Aún no generado' : 'Non ancora generato';
       }
 
       if (typeof autoSelectIdealPackaging === 'function') {
@@ -24401,7 +24452,7 @@ END-ISO-10303-21;`;
           title: data.title || 'Componente Meccanico',
           maker: data.makerName || 'Maker Certificato PrintForge',
           budget: data.budget || (data.escrowTotal ? formatEuroClean(data.escrowTotal) : '€ 0,00'),
-          trackingNumber: (data.trackingNumber && !/^PF-UPS-\d+$/i.test(String(data.trackingNumber))) ? data.trackingNumber : null,
+          trackingNumber: cleanRealTrackingCodeClient(data.trackingNumber),
           status: eventType === 'maker_accepted' ? 'IN_PRODUCTION' : (eventType === 'qc_photos_ready' ? 'QC_PHOTOS_READY' : 'PENDING')
         },
         actionUrl: (window.location.origin || 'http://localhost:3000') + (window.location.pathname || '/') + '#order-room',
@@ -24931,7 +24982,7 @@ END-ISO-10303-21;`;
         makerName: makerName,
         title: partTitle,
         budget: budgetStr,
-        trackingNumber: (req.trackingNumber && !/^PF-UPS-\d+$/i.test(String(req.trackingNumber))) ? req.trackingNumber : ''
+        trackingNumber: cleanRealTrackingCodeClient(req.trackingNumber) || ''
       });
     }
     window.sendProjectAcceptedEmailToClient = sendProjectAcceptedEmailToClient;
@@ -25094,7 +25145,7 @@ END-ISO-10303-21;`;
         makerName: makerName,
         title: partTitle,
         budget: budgetStr,
-        trackingNumber: (order.trackingNumber && !/^PF-UPS-\d+$/i.test(String(order.trackingNumber))) ? order.trackingNumber : '',
+        trackingNumber: cleanRealTrackingCodeClient(order.trackingNumber) || '',
         photosCount: AppState.cadQcFiles ? AppState.cadQcFiles.length : 3
       });
     }
@@ -25236,10 +25287,9 @@ END-ISO-10303-21;`;
       const clientName = order.clientName || AppState.user?.name || (isEn ? 'Client' : 'Cliente');
       const makerName = order.maker || order.acceptedBy || 'Maker Certificato PrintForge';
       const partTitle = order.title || 'Componente 3D';
-      const trackingCode = (order.trackingNumber && !/^PF-UPS-\d+$/i.test(String(order.trackingNumber)))
-        ? order.trackingNumber
-        : (isEn ? 'Pending Packlink PRO generation' : isEs ? 'Pendiente Packlink PRO' : 'In attesa di codice Packlink PRO');
-      const carrier = order.shippingCarrier || order.carrier || 'Packlink PRO';
+      const trackingCode = cleanRealTrackingCodeClient(order.trackingNumber)
+        || (isEn ? 'Pending Packlink PRO generation' : isEs ? 'Pendiente Packlink PRO' : 'Etichetta non ancora generata');
+      const carrier = resolveRealShipmentCarrierClient(order) || (isEn ? 'Packlink PRO Carrier' : 'Corriere Packlink PRO');
       const budgetStr = formatEuroClean(order.escrowTotal || order.budget || '€ 0,00');
       const escrowUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl('/escrow') : 'https://print-forge-seven.vercel.app/escrow';
 
@@ -25641,15 +25691,17 @@ END-ISO-10303-21;`;
             budget: req.budget,
             itemBudget: req.itemBudget || req.budget,
             shippingPrice: req.shippingPrice || 6.05,
-            shippingCost: req.shippingCost || (isEn ? 'Included (UPS / Poste)' : 'Inclusa (UPS / Poste)'),
+            shippingCost: req.shippingCost || (isEn ? 'Packlink PRO Shipping Included' : 'Spedizione Packlink PRO inclusa'),
             maker: req.acceptedBy,
             makerEmail: req.makerEmail,
             makerUserId: req.makerUserId,
             clientName: req.clientName,
             clientEmail: req.clientEmail,
             userId: req.userId || '',
-            trackingNumber: (req.trackingNumber && !/^PF-UPS-\d+$/i.test(String(req.trackingNumber))) ? req.trackingNumber : null,
-            carrier: req.shippingCarrier || 'Packlink PRO',
+            packlinkReference: req.packlinkReference || null,
+            shippingLabelUrl: req.shippingLabelUrl || null,
+            trackingNumber: cleanRealTrackingCodeClient(req.trackingNumber),
+            carrier: resolveRealShipmentCarrierClient(req),
             timestamp: req.escrowPaid ? 'Pagata in Stripe Escrow' : (isEn ? 'Accepted · Awaiting Client Checkout' : 'Richiesta Accettata dal Maker · Attesa Checkout'),
             shippingStreet: req.shippingStreet || '',
             shippingCity: req.shippingCity || 'Milano',
@@ -28036,30 +28088,41 @@ const warnBox = document.getElementById('budgetWarningBox');
           throw new Error(data.error || 'Impossibile generare la spedizione Packlink PRO');
         }
 
-        const realTracking = data.trackingNumber || data.reference || null;
+        const realTracking = cleanRealTrackingCodeClient(data.trackingNumber || data.reference);
+        const realCarrier = data.carrier ? String(data.carrier).trim() : null;
         if (AppState.activeEscrowOrder) {
           if (data.reference) AppState.activeEscrowOrder.packlinkReference = data.reference;
           if (data.labelUrl) AppState.activeEscrowOrder.shippingLabelUrl = data.labelUrl;
           if (realTracking) AppState.activeEscrowOrder.trackingNumber = realTracking;
           if (data.trackingUrl) AppState.activeEscrowOrder.trackingUrl = data.trackingUrl;
-          if (data.carrier) AppState.activeEscrowOrder.carrier = data.carrier;
+          if (realCarrier) {
+            AppState.activeEscrowOrder.carrier = realCarrier;
+            AppState.activeEscrowOrder.shippingCarrier = realCarrier;
+          }
         }
         if (matchingReqForLabel) {
           if (data.reference) matchingReqForLabel.packlinkReference = data.reference;
           if (data.labelUrl) matchingReqForLabel.shippingLabelUrl = data.labelUrl;
           if (realTracking) matchingReqForLabel.trackingNumber = realTracking;
           if (data.trackingUrl) matchingReqForLabel.trackingUrl = data.trackingUrl;
-          if (data.carrier) matchingReqForLabel.shippingCarrier = data.carrier;
+          if (realCarrier) matchingReqForLabel.shippingCarrier = realCarrier;
         }
 
         const liveTrackingDisp = document.getElementById('liveTrackingNumDisplay');
-        if (liveTrackingDisp && realTracking) {
-          liveTrackingDisp.innerHTML = `<span class="text-emerald-400 font-bold">${escapeHtml(realTracking)}</span>`;
+        if (liveTrackingDisp) {
+          if (realTracking) {
+            liveTrackingDisp.innerHTML = `<span class="text-emerald-400 font-bold">${escapeHtml(realTracking)}</span>`;
+          } else {
+            liveTrackingDisp.innerText = currentLang === 'en' ? 'Label not generated yet' : 'Etichetta non ancora generata';
+          }
         }
         const liveCarrierBadge = document.getElementById('liveCarrierBadge');
-        if (liveCarrierBadge && data.carrier) {
-          liveCarrierBadge.innerText = String(data.carrier).toUpperCase();
+        if (liveCarrierBadge) {
+          liveCarrierBadge.innerText = realCarrier
+            ? realCarrier.toUpperCase()
+            : (currentLang === 'en' ? 'Not generated yet' : 'Non ancora generato');
         }
+        if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
         if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
 
         if (data.labelUrl) {
@@ -28172,8 +28235,15 @@ const warnBox = document.getElementById('budgetWarningBox');
           return;
         }
 
-        const realTracking = data.trackingNumber || data.reference || order.trackingNumber || '';
-        const realCarrier = data.carrier || order.carrier || (rfp && rfp.shippingCarrier) || 'Packlink PRO';
+        const realTracking = cleanRealTrackingCodeClient(data.trackingNumber || order.trackingNumber);
+        const realCarrier = (data.carrier ? String(data.carrier).trim() : null)
+          || resolveRealShipmentCarrierClient({
+            ...order,
+            packlinkReference: data.reference || order.packlinkReference,
+            shippingLabelUrl: data.labelUrl || order.shippingLabelUrl,
+            trackingNumber: realTracking || order.trackingNumber,
+            shippingCarrier: (rfp && rfp.shippingCarrier) || order.shippingCarrier || order.carrier
+          });
         if (rfp) {
           if (data.reference) rfp.packlinkReference = data.reference;
           if (realTracking) rfp.trackingNumber = realTracking;
@@ -28197,7 +28267,10 @@ const warnBox = document.getElementById('budgetWarningBox');
           if (realTracking) AppState.activeEscrowOrder.trackingNumber = realTracking;
           if (data.trackingUrl) AppState.activeEscrowOrder.trackingUrl = data.trackingUrl;
           if (data.labelUrl) AppState.activeEscrowOrder.shippingLabelUrl = data.labelUrl;
-          if (realCarrier) AppState.activeEscrowOrder.carrier = realCarrier;
+          if (realCarrier) {
+            AppState.activeEscrowOrder.carrier = realCarrier;
+            AppState.activeEscrowOrder.shippingCarrier = realCarrier;
+          }
           if (data.shippingStatus) AppState.activeEscrowOrder.shippingStatus = data.shippingStatus;
           if (data.shippingStatus === 'delivered') {
             AppState.isDelivered = true;
@@ -28213,12 +28286,18 @@ const warnBox = document.getElementById('budgetWarningBox');
         }
 
         const liveTrackingDisp = document.getElementById('liveTrackingNumDisplay');
-        if (liveTrackingDisp && realTracking) {
-          liveTrackingDisp.innerHTML = `<span class="text-emerald-400 font-bold">${escapeHtml(realTracking)}</span>`;
+        if (liveTrackingDisp) {
+          if (realTracking) {
+            liveTrackingDisp.innerHTML = `<span class="text-emerald-400 font-bold">${escapeHtml(realTracking)}</span>`;
+          } else {
+            liveTrackingDisp.innerText = isEn ? 'Label not generated yet' : 'Etichetta non ancora generata';
+          }
         }
         const liveCarrierBadge = document.getElementById('liveCarrierBadge');
-        if (liveCarrierBadge && realCarrier) {
-          liveCarrierBadge.innerText = String(realCarrier).toUpperCase();
+        if (liveCarrierBadge) {
+          liveCarrierBadge.innerText = realCarrier
+            ? String(realCarrier).toUpperCase()
+            : (isEn ? 'Not generated yet' : 'Non ancora generato');
         }
         if (typeof syncPipelineUI === 'function') syncPipelineUI();
         if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
@@ -28848,11 +28927,10 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
 
       const orderId = (activeReq && activeReq.id) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || '';
-      const existingTrackCandidate = (activeReq && activeReq.trackingNumber) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.trackingNumber) || '';
-      let trackingCode = (existingTrackCandidate && !/^PF-UPS-\d+$/i.test(String(existingTrackCandidate)))
-        ? String(existingTrackCandidate).trim()
-        : ((activeReq && activeReq.packlinkReference) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.packlinkReference) || '');
-      let carrierName = (activeReq && activeReq.shippingCarrier) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.carrier) || 'Packlink PRO';
+      let trackingCode = cleanRealTrackingCodeClient(
+        (activeReq && activeReq.trackingNumber) || (AppState.activeEscrowOrder && AppState.activeEscrowOrder.trackingNumber)
+      );
+      let carrierName = resolveRealShipmentCarrierClient(activeReq) || resolveRealShipmentCarrierClient(AppState.activeEscrowOrder);
 
       try {
         const authCtx = (typeof getSupabaseAuthContext === 'function')
@@ -28869,7 +28947,7 @@ const warnBox = document.getElementById('budgetWarningBox');
               action: 'confirm_shipped',
               orderId,
               trackingNumber: trackingCode || undefined,
-              carrier: carrierName,
+              carrier: carrierName || undefined,
               accessToken: authCtx.accessToken
             })
           });
@@ -28880,10 +28958,9 @@ const warnBox = document.getElementById('budgetWarningBox');
             }
             if (shipRes.status === 400 || shipRes.status === 403 || shipRes.status === 409) return;
           } else {
-            if (shipData.trackingNumber && !/^PF-UPS-\d+$/i.test(String(shipData.trackingNumber))) {
-              trackingCode = shipData.trackingNumber;
-            }
-            if (shipData.carrier) carrierName = shipData.carrier;
+            const cleanedShipTrack = cleanRealTrackingCodeClient(shipData.trackingNumber);
+            if (cleanedShipTrack) trackingCode = cleanedShipTrack;
+            if (shipData.carrier) carrierName = String(shipData.carrier).trim() || carrierName;
             if (shipData.trackingUrl && activeReq) activeReq.trackingUrl = shipData.trackingUrl;
             if (shipData.trackingUrl && AppState.activeEscrowOrder) AppState.activeEscrowOrder.trackingUrl = shipData.trackingUrl;
           }
@@ -28899,10 +28976,11 @@ const warnBox = document.getElementById('budgetWarningBox');
         activeReq.shippedAt = new Date().toISOString();
         activeReq.status = isEn ? 'Spedito · In transito' : isEs ? 'Enviado · En tránsito' : 'Spedito (In transito al corriere)';
         if (trackingCode) activeReq.trackingNumber = trackingCode;
-        activeReq.shippingCarrier = carrierName;
+        if (carrierName) activeReq.shippingCarrier = carrierName;
 
         if (!activeReq.messages) activeReq.messages = [];
-        const trackingLabel = trackingCode || (isEn ? 'Pending carrier code' : 'In attesa codice corriere');
+        const trackingLabel = trackingCode || (isEn ? 'Label not generated yet' : 'Etichetta non ancora generata');
+        const carrierLabel = carrierName || (isEn ? 'Packlink PRO Courier' : 'Corriere Packlink PRO');
         const shipMsg = {
           id: 'msg-ship-' + Date.now(),
           requestId: activeReq.id,
@@ -28911,8 +28989,8 @@ const warnBox = document.getElementById('budgetWarningBox');
           createdAt: new Date().toISOString(),
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           text: isEn 
-            ? `📦 Package shipped and handed over to courier (${carrierName}, Tracking: ${trackingLabel}). Funds remain held in PrintForge Stripe Escrow until courier confirms delivery (delivered).` 
-            : `📦 Pacco sigillato e affidato al corriere (${carrierName}, Tracking: ${trackingLabel}). I fondi restano custoditi in Stripe Escrow fino alla consegna certificata del corriere (stato delivered).`
+            ? `📦 Package shipped and handed over to courier (${carrierLabel}, Tracking: ${trackingLabel}). Funds remain held in PrintForge Stripe Escrow until courier confirms delivery (delivered).` 
+            : `📦 Pacco sigillato e affidato al corriere (${carrierLabel}, Tracking: ${trackingLabel}). I fondi restano custoditi in Stripe Escrow fino alla consegna certificata del corriere (stato delivered).`
         };
         activeReq.messages.push(shipMsg);
 
@@ -28923,7 +29001,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           updateRequestInSupabase(activeReq.id, {
             status: activeReq.status,
             notes: typeof buildNotesPayload === 'function'
-              ? buildNotesPayload(activeReq, { isShipped: true, isDelivered: false, shippingStatus: 'in_transit', shippedAt: activeReq.shippedAt, ...(trackingCode ? { trackingNumber: trackingCode } : {}), shippingCarrier: carrierName })
+              ? buildNotesPayload(activeReq, { isShipped: true, isDelivered: false, shippingStatus: 'in_transit', shippedAt: activeReq.shippedAt, ...(trackingCode ? { trackingNumber: trackingCode } : {}), ...(carrierName ? { shippingCarrier: carrierName } : {}) })
               : undefined
           });
         }
@@ -28931,7 +29009,10 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       if (AppState.activeEscrowOrder) {
         if (trackingCode) AppState.activeEscrowOrder.trackingNumber = trackingCode;
-        AppState.activeEscrowOrder.carrier = carrierName;
+        if (carrierName) {
+          AppState.activeEscrowOrder.carrier = carrierName;
+          AppState.activeEscrowOrder.shippingCarrier = carrierName;
+        }
         AppState.activeEscrowOrder.isShipped = true;
         AppState.activeEscrowOrder.isDelivered = false;
         AppState.activeEscrowOrder.shippingStatus = 'in_transit';
@@ -28943,12 +29024,18 @@ const warnBox = document.getElementById('budgetWarningBox');
       AppState.stage4Completed = false;
 
       const liveTrackingNumDisplay = document.getElementById('liveTrackingNumDisplay');
-      if (liveTrackingNumDisplay && trackingCode) {
-        liveTrackingNumDisplay.innerHTML = `<span class="text-cyan-300 font-bold">${escapeHtml(trackingCode)}</span>`;
+      if (liveTrackingNumDisplay) {
+        if (trackingCode) {
+          liveTrackingNumDisplay.innerHTML = `<span class="text-cyan-300 font-bold">${escapeHtml(trackingCode)}</span>`;
+        } else {
+          liveTrackingNumDisplay.innerText = isEn ? 'Label not generated yet' : 'Etichetta non ancora generata';
+        }
       }
       const liveCarrierBadge = document.getElementById('liveCarrierBadge');
       if (liveCarrierBadge) {
-        liveCarrierBadge.innerText = String(carrierName).toUpperCase();
+        liveCarrierBadge.innerText = carrierName
+          ? String(carrierName).toUpperCase()
+          : (isEn ? 'Not generated yet' : 'Non ancora generato');
       }
 
       // Sincronizza stepper 4 fasi & banner custodia Escrow
@@ -29145,8 +29232,10 @@ const warnBox = document.getElementById('budgetWarningBox');
 
         const liveTrackingNumDisplay = document.getElementById('liveTrackingNumDisplay');
         if (liveTrackingNumDisplay) {
-          const trackingNum = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.trackingNumber) || 'TRACKED';
-          liveTrackingNumDisplay.innerHTML = `<span class="text-emerald-400 font-bold">${escapeHtml(trackingNum)} (✓ CONSEGNATO)</span>`;
+          const trackingNum = cleanRealTrackingCodeClient(AppState.activeEscrowOrder && AppState.activeEscrowOrder.trackingNumber);
+          liveTrackingNumDisplay.innerHTML = trackingNum
+            ? `<span class="text-emerald-400 font-bold">${escapeHtml(trackingNum)} (✓ CONSEGNATO)</span>`
+            : `<span class="text-emerald-400 font-bold">✓ CONSEGNATO</span>`;
         }
 
         stopEscrow72hTimer();
@@ -30197,18 +30286,18 @@ const warnBox = document.getElementById('budgetWarningBox');
               title: activeReq.title,
               budget: activeReq.budget,
               itemBudget: activeReq.itemBudget || activeReq.budget,
-              shippingCost: isEn ? 'Included (UPS / Poste)' : isEs ? 'Incluido (UPS / Correos)' : 'Inclusa (UPS / Poste)',
+              shippingCost: isEn ? 'Packlink PRO Shipping Included' : isEs ? 'Envío Packlink PRO incluido' : 'Spedizione Packlink PRO inclusa',
               maker: activeReq.maker || activeReq.acceptedBy || 'Maker Certificato PrintForge',
               makerEmail: activeReq.makerEmail || '',
               makerUserId: activeReq.makerUserId || '',
               clientName: activeReq.clientName || 'Cliente',
               clientEmail: activeReq.clientEmail || '',
               userId: activeReq.userId || '',
-              trackingNumber: (activeReq.trackingNumber && !/^PF-UPS-\d+$/i.test(String(activeReq.trackingNumber))) ? activeReq.trackingNumber : null,
+              trackingNumber: cleanRealTrackingCodeClient(activeReq.trackingNumber),
               trackingUrl: activeReq.trackingUrl || null,
               packlinkReference: activeReq.packlinkReference || null,
               shippingLabelUrl: activeReq.shippingLabelUrl || null,
-              carrier: activeReq.shippingCarrier || 'Packlink PRO',
+              carrier: resolveRealShipmentCarrierClient(activeReq),
               shippingStatus: activeReq.shippingStatus || 'pending',
               makerPayoutAmount: activeReq.makerPayoutAmount,
               stripeTransferId: activeReq.stripeTransferId || null,
@@ -34079,7 +34168,7 @@ const warnBox = document.getElementById('budgetWarningBox');
               budget: req.budget,
               itemBudget: req.budget,
               shippingPrice: typeof req.shippingPrice === 'number' ? req.shippingPrice : 6.05,
-              shippingCost: 'Inclusa (UPS / Poste)',
+              shippingCost: 'Spedizione Packlink PRO inclusa',
               maker: req.maker || 'Maker Certificato PrintForge',
               makerEmail: req.makerEmail || '',
               makerUserId: req.makerUserId || '',
@@ -34087,9 +34176,9 @@ const warnBox = document.getElementById('budgetWarningBox');
               clientEmail: req.clientEmail,
               packlinkReference: req.packlinkReference || null,
               shippingLabelUrl: req.shippingLabelUrl || null,
-              trackingNumber: (req.trackingNumber && !/^PF-UPS-\d+$/i.test(String(req.trackingNumber))) ? req.trackingNumber : null,
+              trackingNumber: cleanRealTrackingCodeClient(req.trackingNumber),
               trackingUrl: req.trackingUrl || null,
-              carrier: req.shippingCarrier || 'Packlink PRO',
+              carrier: resolveRealShipmentCarrierClient(req),
               timestamp: req.escrowPaid ? 'Pagata in Stripe Escrow' : 'Richiesta Accettata dal Maker · Attesa Checkout',
               shippingStreet: req.shippingStreet || '',
               shippingCity: req.shippingCity || 'Milano',
@@ -34125,7 +34214,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           budget: req.budget,
           itemBudget: req.budget,
           shippingPrice: req.shippingPrice || 6.05,
-          shippingCost: 'Inclusa (UPS / Poste)',
+          shippingCost: 'Spedizione Packlink PRO inclusa',
           maker: req.maker || (AppState.user && AppState.user.name) || 'Maker Certificato PrintForge',
           makerEmail: req.makerEmail || '',
           makerUserId: req.makerUserId || '',
@@ -34133,9 +34222,9 @@ const warnBox = document.getElementById('budgetWarningBox');
           clientEmail: req.clientEmail,
           packlinkReference: req.packlinkReference || null,
           shippingLabelUrl: req.shippingLabelUrl || null,
-          trackingNumber: (req.trackingNumber && !/^PF-UPS-\d+$/i.test(String(req.trackingNumber))) ? req.trackingNumber : null,
+          trackingNumber: cleanRealTrackingCodeClient(req.trackingNumber),
           trackingUrl: req.trackingUrl || null,
-          carrier: req.shippingCarrier || 'Packlink PRO',
+          carrier: resolveRealShipmentCarrierClient(req),
           timestamp: req.escrowPaid ? 'Pagata in Stripe Escrow' : 'Presa in carico · Attesa Checkout',
           shippingStreet: req.shippingStreet || '',
           shippingCity: req.shippingCity || 'Milano',
@@ -34780,7 +34869,8 @@ const warnBox = document.getElementById('budgetWarningBox');
         escrowPaid: false,
         paymentStatus: 'awaiting_maker',
         paymentMethod: null,
-        shippingCarrier: selectedShippingCarrierId.includes('ups') ? 'UPS Standard' : selectedShippingCarrierId.includes('dhl') ? 'DHL Express' : selectedShippingCarrierId.includes('gls') ? 'GLS Parcel' : 'Poste Italiane',
+        preferredShippingService: selectedShippingCarrierId,
+        shippingCarrier: null,
         trackingNumber: null,
         packLengthCm: parseFloat(document.getElementById('packLength')?.value || '22') || 22,
         packWidthCm: parseFloat(document.getElementById('packWidth')?.value || '22') || 22,
@@ -37218,13 +37308,20 @@ function renderDealChat(rfpId) {
           }).catch(() => {});
         }
 
+        const validTrack = cleanRealTrackingCodeClient(order.trackingNumber);
+        const realCarrier = resolveRealShipmentCarrierClient(order);
         if (trackingDisp) {
-          const validTrack = (order.trackingNumber && !/^PF-UPS-\d+$/i.test(String(order.trackingNumber)))
-            ? order.trackingNumber
-            : null;
-          trackingDisp.innerText = validTrack || (isEn ? 'AWAITING PICKUP' : isEs ? 'EN ESPERA DE RECOGIDA' : 'IN ATTESA DI RITIRO');
+          if (validTrack) {
+            trackingDisp.innerHTML = `<span class="text-emerald-400 font-bold">${escapeHtml(validTrack)}</span>`;
+          } else {
+            trackingDisp.innerText = isEn ? 'Label not generated yet' : isEs ? 'Etiqueta aún no generada' : 'Etichetta non ancora generata';
+          }
         }
-        if (carrierBadge) carrierBadge.innerText = (order.carrier || 'PACKLINK PRO').toUpperCase();
+        if (carrierBadge) {
+          carrierBadge.innerText = realCarrier
+            ? String(realCarrier).toUpperCase()
+            : (isEn ? 'Not generated yet' : isEs ? 'Aún no generado' : 'Non ancora generato');
+        }
         
         const recEl = document.getElementById('escrowRecipientDisplay');
         if (recEl) recEl.innerText = order.clientName || AppState.user.name || (isEn ? 'Verified Client' : isEs ? 'Cliente Verificado' : 'Cliente Verificato');
@@ -37476,8 +37573,10 @@ function renderDealChat(rfpId) {
               itemBudget: activeReq.itemBudget || activeReq.budget,
               maker: AppState.user?.name || (isEn ? 'PrintForge Certified Maker' : isEs ? 'Creador Certificado PrintForge' : 'Maker Certificato PrintForge'),
               clientName: activeReq.clientName || 'Cliente Verificato',
-              carrier: activeReq.shippingCarrier || 'Packlink PRO',
-              trackingNumber: (activeReq.trackingNumber && !/^PF-UPS-\d+$/i.test(String(activeReq.trackingNumber))) ? activeReq.trackingNumber : null,
+              packlinkReference: activeReq.packlinkReference || null,
+              shippingLabelUrl: activeReq.shippingLabelUrl || null,
+              carrier: resolveRealShipmentCarrierClient(activeReq),
+              trackingNumber: cleanRealTrackingCodeClient(activeReq.trackingNumber),
               status: 'IN PRODUCTION'
             };
           }
@@ -37755,8 +37854,10 @@ function renderDealChat(rfpId) {
         makerUserId: myMakerUid,
         clientName: activeReq.clientName || 'Cliente Verificato',
         clientEmail: activeReq.clientEmail || '',
-        carrier: activeReq.shippingCarrier || 'Packlink PRO',
-        trackingNumber: (activeReq.trackingNumber && !/^PF-UPS-\d+$/i.test(String(activeReq.trackingNumber))) ? activeReq.trackingNumber : null,
+        packlinkReference: activeReq.packlinkReference || null,
+        shippingLabelUrl: activeReq.shippingLabelUrl || null,
+        carrier: resolveRealShipmentCarrierClient(activeReq),
+        trackingNumber: cleanRealTrackingCodeClient(activeReq.trackingNumber),
         status: 'IN PRODUCTION (QC CONVALIDATO)',
         hasQcPhotos: true,
         qcPhotos: AppState.cadQcFiles
@@ -42556,9 +42657,9 @@ function renderDealChat(rfpId) {
                       clientEmail: paidReq.clientEmail,
                       packlinkReference: paidReq.packlinkReference || null,
                       shippingLabelUrl: paidReq.shippingLabelUrl || null,
-                      trackingNumber: (paidReq.trackingNumber && !/^PF-UPS-\d+$/i.test(String(paidReq.trackingNumber))) ? paidReq.trackingNumber : null,
+                      trackingNumber: cleanRealTrackingCodeClient(paidReq.trackingNumber),
                       trackingUrl: paidReq.trackingUrl || null,
-                      carrier: paidReq.shippingCarrier || 'Packlink PRO',
+                      carrier: resolveRealShipmentCarrierClient(paidReq),
                       shippingStatus: paidReq.shippingStatus || 'pending',
                       makerPayoutAmount: paidReq.makerPayoutAmount,
                       escrowRoomId: paidReq.escrowRoomId || paidReq.id,

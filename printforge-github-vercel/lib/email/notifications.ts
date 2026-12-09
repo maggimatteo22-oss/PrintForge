@@ -836,8 +836,12 @@ export async function sendOrderLifecycleEmails(params: {
     }
 
     case 'parcel_shipped': {
-      const tracking = params.trackingNumber || row.tracking_number || meta.trackingNumber || 'In aggiornamento';
-      const carrier = params.carrier || row.shipping_carrier || meta.shippingCarrier || 'Corriere Espresso';
+      const rawTrack = params.trackingNumber || row.tracking_number || meta.trackingNumber || '';
+      const tracking =
+        rawTrack && !/^PF-/i.test(String(rawTrack).trim())
+          ? String(rawTrack).trim()
+          : 'In aggiornamento';
+      const carrier = params.carrier || row.shipping_carrier || meta.shippingCarrier || 'Corriere Packlink PRO';
       if (p.clientEmail) {
         const subject = `Pacco Spedito! Tracking: ${tracking} (${carrier}) #${params.orderId}`;
         const html = buildHtmlEmailShell({

@@ -77,7 +77,7 @@ export async function findOrderForEscrow(params: {
     if (brByRef) return { table: 'broadcast_requests', row: brByRef };
   }
 
-  if (cleanTracking && !/^PF-UPS-\d+$/i.test(cleanTracking)) {
+  if (cleanTracking && !/^PF-/i.test(cleanTracking)) {
     const { data: brByTrack } = await supabaseAdmin
       .from('broadcast_requests')
       .select('*')
@@ -87,7 +87,7 @@ export async function findOrderForEscrow(params: {
   }
 
   // Fallback scan in `notes` JSON metadata inside `broadcast_requests` if indexed columns weren't yet populated
-  if (cleanPackRef || (cleanTracking && !/^PF-UPS-\d+$/i.test(cleanTracking))) {
+  if (cleanPackRef || (cleanTracking && !/^PF-/i.test(cleanTracking))) {
     const { data: candidates } = await supabaseAdmin
       .from('broadcast_requests')
       .select('*')
@@ -765,7 +765,7 @@ export async function applyShippingStatusTransition(params: {
   error?: string;
 }> {
   const cleanTrackParam =
-    params.trackingNumber && !/^PF-UPS-\d+$/i.test(String(params.trackingNumber).trim())
+    params.trackingNumber && !/^PF-/i.test(String(params.trackingNumber).trim())
       ? String(params.trackingNumber).trim()
       : null;
 
@@ -810,11 +810,11 @@ export async function applyShippingStatusTransition(params: {
 
   const nowIso = new Date().toISOString();
   const rowTrackClean =
-    row.tracking_number && !/^PF-UPS-\d+$/i.test(String(row.tracking_number).trim())
+    row.tracking_number && !/^PF-/i.test(String(row.tracking_number).trim())
       ? String(row.tracking_number).trim()
       : null;
   const metaTrackClean =
-    meta.trackingNumber && !/^PF-UPS-\d+$/i.test(String(meta.trackingNumber).trim())
+    meta.trackingNumber && !/^PF-/i.test(String(meta.trackingNumber).trim())
       ? String(meta.trackingNumber).trim()
       : null;
 

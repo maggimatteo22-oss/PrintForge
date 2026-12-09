@@ -44,8 +44,18 @@ function splitPersonName(rawName: string, fallbackSurname: string): {
 function cleanRealTrackingCode(value: unknown): string | null {
   const s = cleanText(value);
   if (!s) return null;
-  // Never accept legacy client-side mock tracking placeholders
-  if (/^PF-UPS-\d+$/i.test(s)) return null;
+  const upper = s.toUpperCase();
+  // Never accept legacy client-side mock tracking placeholders (PF-*) or status strings
+  if (
+    /^PF-/i.test(s) ||
+    upper === 'TRACKED' ||
+    upper === 'N/A' ||
+    upper.includes('IN ATTESA') ||
+    upper.includes('AWAITING') ||
+    upper.includes('NON ANCORA')
+  ) {
+    return null;
+  }
   return s;
 }
 
@@ -194,7 +204,7 @@ export async function POST(req: NextRequest) {
       const cachedTracking =
         cleanRealTrackingCode(order?.tracking_number) ||
         cleanRealTrackingCode(meta.trackingNumber) ||
-        cachedReference;
+        cleanRealTrackingCode(cachedReference);
 
       if (cachedLabelUrl && cachedReference) {
         return NextResponse.json({
@@ -365,15 +375,15 @@ export async function POST(req: NextRequest) {
 
         const immediateExtract = extractTrackingFromPacklinkShipment(shipmentResponse);
         const immediateTracking =
-          cleanRealTrackingCode(immediateExtract.trackingNumber) || reference;
-        resolvedCarrier = immediateExtract.carrier || resolvedCarrier || 'Packlink PRO';
+          cleanRealTrackingCode(immediateExtract.trackingNumber) || cleanRealTrackingCode(reference);
+        resolvedCarrier = cleanText(immediateExtract.carrier || resolvedCarrier) || '';
 
         const immediateNotes = serializeMergedBroadcastNotes(order.notes, {
           packlinkReference: reference,
           ...(chosenServiceId ? { packlinkServiceId: chosenServiceId } : {}),
-          trackingNumber: immediateTracking,
+          ...(immediateTracking ? { trackingNumber: immediateTracking } : {}),
           ...(immediateExtract.trackingUrl ? { trackingUrl: immediateExtract.trackingUrl } : {}),
-          shippingCarrier: resolvedCarrier,
+          ...(resolvedCarrier ? { shippingCarrier: resolvedCarrier } : {}),
         });
 
         await updateOrderRowResilient({
@@ -381,9 +391,9 @@ export async function POST(req: NextRequest) {
           orderId: String(orderId).trim(),
           payload: {
             packlink_reference: reference,
-            tracking_number: immediateTracking,
+            ...(immediateTracking ? { tracking_number: immediateTracking } : {}),
             ...(immediateExtract.trackingUrl ? { tracking_url: immediateExtract.trackingUrl } : {}),
-            shipping_carrier: resolvedCarrier,
+            ...(resolvedCarrier ? { shipping_carrier: resolvedCarrier } : {}),
             notes: immediateNotes,
           },
         });
@@ -394,8 +404,8 @@ export async function POST(req: NextRequest) {
       const pollResult = await packlinkClient.pollForLabelAndTracking(reference, 4, 2000);
 
       const finalTracking =
-        cleanRealTrackingCode(pollResult.trackingNumber) || reference;
-      const finalCarrier = pollResult.carrier || resolvedCarrier || 'Packlink PRO';
+        cleanRealTrackingCode(pollResult.trackingNumber) || cleanRealTrackingCode(reference);
+      const finalCarrier = cleanText(pollResult.carrier || resolvedCarrier) || null;
       const finalTrackingUrl = cleanText(pollResult.trackingUrl) || null;
       const finalLabelUrl = cleanText(pollResult.labelUrl) || null;
 
@@ -404,10 +414,10 @@ export async function POST(req: NextRequest) {
       const latestNotesRaw = latestFound?.row?.notes ?? order.notes;
       const syncedNotes = serializeMergedBroadcastNotes(latestNotesRaw, {
         packlinkReference: reference,
-        trackingNumber: finalTracking,
+        ...(finalTracking ? { trackingNumber: finalTracking } : {}),
         ...(finalTrackingUrl ? { trackingUrl: finalTrackingUrl } : {}),
         ...(finalLabelUrl ? { shippingLabelUrl: finalLabelUrl } : {}),
-        shippingCarrier: finalCarrier,
+        ...(finalCarrier ? { shippingCarrier: finalCarrier } : {}),
       });
 
       const { data: updatedRow, error: persistErr } = await updateOrderRowResilient({
@@ -415,10 +425,10 @@ export async function POST(req: NextRequest) {
         orderId: String(orderId).trim(),
         payload: {
           packlink_reference: reference,
-          tracking_number: finalTracking,
+          ...(finalTracking ? { tracking_number: finalTracking } : {}),
           ...(finalTrackingUrl ? { tracking_url: finalTrackingUrl } : {}),
           ...(finalLabelUrl ? { shipping_label_url: finalLabelUrl } : {}),
-          shipping_carrier: finalCarrier,
+          ...(finalCarrier ? { shipping_carrier: finalCarrier } : {}),
           notes: syncedNotes,
         },
       });
