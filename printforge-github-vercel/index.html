@@ -11591,16 +11591,96 @@
     }
     window.openDealChatFromEscrow = openDealChatFromEscrow;
 
+    function isMissingSupabaseTableError(resOrErr, tableName) {
+      if (!resOrErr) return false;
+      const statusNum = Number(resOrErr.status || (resOrErr.error && resOrErr.error.status) || 0);
+      const errMsg = String(
+        (resOrErr.error && resOrErr.error.message) ||
+        resOrErr.message ||
+        ''
+      );
+      if (statusNum === 404) return true;
+      if (/PGRST205|42P01|Could not find the table|does not exist|schema cache/i.test(errMsg)) {
+        if (!tableName || errMsg.toLowerCase().includes(String(tableName).toLowerCase())) return true;
+      }
+      return false;
+    }
+
+    function markSupabaseTableMissing(tableName) {
+      if (typeof window === 'undefined' || !tableName) return;
+      if (!window.__pfMissingSupabaseTables) window.__pfMissingSupabaseTables = new Set();
+      window.__pfMissingSupabaseTables.add(String(tableName));
+    }
+
+    function isSupabaseTableKnownMissing(tableName) {
+      return Boolean(
+        typeof window !== 'undefined' &&
+        window.__pfMissingSupabaseTables &&
+        window.__pfMissingSupabaseTables.has(String(tableName))
+      );
+    }
+
     async function loadDealChatMessages(rfpId) {
       if (!rfpId || !AppState.user || !AppState.user.isLoggedIn) return [];
       const rfp = (AppState.broadcastRequests || []).find(r => r && r.id === rfpId);
       if (!rfp || (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(rfp))) return [];
 
+      const mergeMessagesIntoRfp = (msgs) => {
+        const byId = new Map();
+        const existing = Array.isArray(rfp.messages) ? rfp.messages : [];
+        existing.forEach(em => {
+          if (em && em.id && (!em.requestId || em.requestId === rfpId)) {
+            byId.set(em.id, { ...em, requestId: rfpId });
+          }
+        });
+        (msgs || []).forEach(dm => {
+          if (dm && dm.id) {
+            const prev = byId.get(dm.id);
+            byId.set(dm.id, prev ? { ...prev, ...dm, time: dm.time || prev.time, createdAt: dm.createdAt || prev.createdAt } : dm);
+          }
+        });
+        const merged = Array.from(byId.values());
+        merged.sort((a, b) => {
+          const ta = a && a.createdAt ? Date.parse(a.createdAt) : NaN;
+          const tb = b && b.createdAt ? Date.parse(b.createdAt) : NaN;
+          if (!Number.isNaN(ta) && !Number.isNaN(tb)) return ta - tb;
+          return 0;
+        });
+        rfp.messages = merged;
+        return rfp.messages;
+      };
+
+      const loadChatFromBroadcastNotesFallback = async () => {
+        try {
+          const notesRes = await rawSupabaseRest(`broadcast_requests?select=notes&id=eq.${encodeURIComponent(rfpId)}&limit=1`);
+          if (notesRes && !notesRes.error && Array.isArray(notesRes.data) && notesRes.data[0] && notesRes.data[0].notes) {
+            const parsed = JSON.parse(notesRes.data[0].notes);
+            if (parsed && Array.isArray(parsed.qcPhotos) && parsed.qcPhotos.length > 0 && (!Array.isArray(rfp.qcPhotos) || rfp.qcPhotos.length === 0)) {
+              rfp.qcPhotos = parsed.qcPhotos;
+              rfp.hasQcPhotos = true;
+            }
+            if (parsed && Array.isArray(parsed.messages)) {
+              return mergeMessagesIntoRfp(parsed.messages.map(m => m ? { ...m, requestId: m.requestId || rfpId } : m).filter(Boolean));
+            }
+          }
+        } catch (_) {}
+        return Array.isArray(rfp.messages) ? rfp.messages : [];
+      };
+
       try {
+        if (isSupabaseTableKnownMissing('deal_chat_messages')) {
+          return await loadChatFromBroadcastNotesFallback();
+        }
+
         const res = await rawSupabaseRest(
           `deal_chat_messages?select=*&request_id=eq.${encodeURIComponent(rfpId)}&order=created_at.asc`
         );
-        if (!res.error && Array.isArray(res.data)) {
+        if (isMissingSupabaseTableError(res, 'deal_chat_messages')) {
+          // public.deal_chat_messages assente su Supabase (HTTP 404 / PGRST205): fallback non bloccante su broadcast_requests.notes
+          markSupabaseTableMissing('deal_chat_messages');
+          return await loadChatFromBroadcastNotesFallback();
+        }
+        if (res && !res.error && Array.isArray(res.data)) {
           const dbMsgs = res.data
             .filter(m => m && m.request_id === rfpId)
             .map(m => ({
@@ -11620,38 +11700,17 @@
               photoSize: m.photo_size || null,
               attachment: m.attachment || null
             }));
-
-          const byId = new Map();
-          const existing = Array.isArray(rfp.messages) ? rfp.messages : [];
-          existing.forEach(em => {
-            if (em && em.id && (!em.requestId || em.requestId === rfpId)) {
-              byId.set(em.id, { ...em, requestId: rfpId });
-            }
-          });
-          dbMsgs.forEach(dm => {
-            if (dm && dm.id) {
-              const prev = byId.get(dm.id);
-              byId.set(dm.id, prev ? { ...prev, ...dm, time: dm.time || prev.time, createdAt: dm.createdAt || prev.createdAt } : dm);
-            }
-          });
-          const merged = Array.from(byId.values());
-          merged.sort((a, b) => {
-            const ta = a && a.createdAt ? Date.parse(a.createdAt) : NaN;
-            const tb = b && b.createdAt ? Date.parse(b.createdAt) : NaN;
-            if (!Number.isNaN(ta) && !Number.isNaN(tb)) return ta - tb;
-            return 0;
-          });
-          rfp.messages = merged;
-          return rfp.messages;
+          return mergeMessagesIntoRfp(dbMsgs);
         }
       } catch (e) {}
-      return Array.isArray(rfp.messages) ? rfp.messages : [];
+      return await loadChatFromBroadcastNotesFallback();
     }
     window.loadDealChatMessages = loadDealChatMessages;
 
     async function persistDealChatMessage(rfp, msgObj) {
       if (!rfp || !rfp.id || !msgObj) return;
       if (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(rfp)) return;
+      if (isSupabaseTableKnownMissing('deal_chat_messages')) return;
       try {
         const authCtx = await getSupabaseAuthContext();
         const senderUuid = authCtx.authUid || (isUuidString(AppState.user && AppState.user.id) ? AppState.user.id : null);
@@ -11674,7 +11733,10 @@
             photo_size: msgObj.photoSize || null,
             attachment: msgObj.attachment || null
           };
-          await rawSupabaseRest('deal_chat_messages', 'POST', rowPayload, { 'Prefer': 'return=minimal' });
+          const postRes = await rawSupabaseRest('deal_chat_messages', 'POST', rowPayload, { 'Prefer': 'return=minimal' });
+          if (isMissingSupabaseTableError(postRes, 'deal_chat_messages')) {
+            markSupabaseTableMissing('deal_chat_messages');
+          }
         }
       } catch (e) {
         console.warn('Note persistenza deal_chat_messages:', e);
@@ -13545,17 +13607,20 @@
                 window.__pfDbChannelKey = expectedDbKey;
                 const ch = supabaseClient.channel('db_changes_sync_' + expectedDbKey);
 
+                const canSubscribeDealChat = !isSupabaseTableKnownMissing('deal_chat_messages');
                 if (authUidDed && !isCreatorDed) {
                   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `client_id=eq.${authUidDed}` }, handlePostgresBroadcastRequestChange);
-                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `client_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
+                  if (canSubscribeDealChat) ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `client_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
                 } else if (authUidDed && isCreatorDed) {
                   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `maker_id=eq.${authUidDed}` }, handlePostgresBroadcastRequestChange);
                   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests', filter: `status=eq.open` }, handlePostgresBroadcastRequestChange);
-                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `maker_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
-                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `client_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
+                  if (canSubscribeDealChat) {
+                    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `maker_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
+                    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages', filter: `client_id=eq.${authUidDed}` }, handlePostgresDealChatMessage);
+                  }
                 } else {
                   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_requests' }, handlePostgresBroadcastRequestChange);
-                  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages' }, handlePostgresDealChatMessage);
+                  if (canSubscribeDealChat) ch.on('postgres_changes', { event: '*', schema: 'public', table: 'deal_chat_messages' }, handlePostgresDealChatMessage);
                 }
 
                 window._supabaseDbChangesChannel = ch;
@@ -14584,7 +14649,12 @@
       // CASO STANDARD: Eliminazione bozza non presa in carico da nessun maker
       try {
         await rawSupabaseRest("broadcast_requests?id=eq." + encodeURIComponent(requestId), 'DELETE');
-        await rawSupabaseRest("deal_chat_messages?request_id=eq." + encodeURIComponent(requestId), 'DELETE');
+        if (!isSupabaseTableKnownMissing('deal_chat_messages')) {
+          const delChatRes = await rawSupabaseRest("deal_chat_messages?request_id=eq." + encodeURIComponent(requestId), 'DELETE');
+          if (isMissingSupabaseTableError(delChatRes, 'deal_chat_messages')) {
+            markSupabaseTableMissing('deal_chat_messages');
+          }
+        }
       } catch(e) {}
       if (supabaseClient && typeof supabaseClient.from === 'function') {
         try {
@@ -34192,6 +34262,9 @@ const warnBox = document.getElementById('budgetWarningBox');
       AppState.activeDealRfpId = req.id;
       AppState.loadedRequestInStudio = req;
       AppState.stage2Completed = true;
+      if (Array.isArray(req.qcPhotos) && req.qcPhotos.length > 0) {
+        AppState.cadQcFiles = req.qcPhotos;
+      }
       AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
         ? buildActiveEscrowOrderFromRequest(req)
         : {
@@ -37336,13 +37409,38 @@ function renderDealChat(rfpId) {
           }
         }
 
-        // Precarica messaggi Chat 1-1 in background per badge unread e apertura rapida dal pulsante in alto
-        const matchedRfpForChat = (AppState.broadcastRequests || []).find(r => r && r.id === order.id);
-        if (matchedRfpForChat && typeof loadDealChatMessages === 'function' && window.__pfLastEscrowChatSyncId !== order.id) {
-          window.__pfLastEscrowChatSyncId = order.id;
-          loadDealChatMessages(order.id).then(() => {
-            if (typeof updateChatNotificationBadges === 'function') updateChatNotificationBadges();
-          }).catch(() => {});
+        // Sincronizzazione immediata delle 3 foto QC per il Cliente e per il Creator prima di eventuali chiamate chat secondarie
+        const orderPhotosList = (Array.isArray(mergedOrd.qcPhotos) && mergedOrd.qcPhotos.length > 0)
+          ? mergedOrd.qcPhotos
+          : ((linkedRfp && Array.isArray(linkedRfp.qcPhotos) && linkedRfp.qcPhotos.length > 0) ? linkedRfp.qcPhotos : []);
+        if (orderPhotosList.length > 0) {
+          AppState.cadQcFiles = orderPhotosList;
+          if (typeof updateCadQcStatusUI === 'function') updateCadQcStatusUI();
+        } else if (typeof rawSupabaseRest === 'function' && window.__pfLastEscrowPhotoSyncId !== order.id) {
+          window.__pfLastEscrowPhotoSyncId = order.id;
+          rawSupabaseRest(`broadcast_requests?select=notes,status&id=eq.${encodeURIComponent(order.id)}&limit=1`)
+            .then((photoRes) => {
+              if (!photoRes || photoRes.error || !Array.isArray(photoRes.data) || !photoRes.data[0] || !photoRes.data[0].notes) return;
+              try {
+                const parsedNotes = JSON.parse(photoRes.data[0].notes);
+                if (parsedNotes && Array.isArray(parsedNotes.qcPhotos) && parsedNotes.qcPhotos.length > 0) {
+                  if (linkedRfp) {
+                    linkedRfp.qcPhotos = parsedNotes.qcPhotos;
+                    linkedRfp.hasQcPhotos = true;
+                  }
+                  if (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id === order.id) {
+                    AppState.activeEscrowOrder.qcPhotos = parsedNotes.qcPhotos;
+                    AppState.activeEscrowOrder.hasQcPhotos = true;
+                    AppState.cadQcFiles = parsedNotes.qcPhotos;
+                    if (typeof updateCadQcStatusUI === 'function') updateCadQcStatusUI();
+                    if (typeof renderClientQcDecisionUI === 'function') renderClientQcDecisionUI();
+                  }
+                }
+              } catch (_) {}
+            })
+            .catch(() => {});
+        } else if (typeof updateCadQcStatusUI === 'function') {
+          updateCadQcStatusUI();
         }
 
         const validTrack = cleanRealTrackingCodeClient(order.trackingNumber);
@@ -37369,6 +37467,17 @@ function renderDealChat(rfpId) {
         if (typeof syncPipelineUI === 'function') syncPipelineUI();
         if (typeof renderClientQcDecisionUI === 'function') renderClientQcDecisionUI();
         lucide.createIcons();
+
+        // Precarica messaggi Chat 1-1 in background in modo non bloccante (gestisce eventuale 404 su deal_chat_messages)
+        const matchedRfpForChat = (AppState.broadcastRequests || []).find(r => r && r.id === order.id);
+        if (matchedRfpForChat && typeof loadDealChatMessages === 'function' && window.__pfLastEscrowChatSyncId !== order.id) {
+          window.__pfLastEscrowChatSyncId = order.id;
+          try {
+            loadDealChatMessages(order.id).then(() => {
+              if (typeof updateChatNotificationBadges === 'function') updateChatNotificationBadges();
+            }).catch(() => {});
+          } catch (_) {}
+        }
       }
     }
 
@@ -37821,12 +37930,12 @@ function renderDealChat(rfpId) {
         }
       }
 
+      if (typeof renderClientQcDecisionUI === 'function') renderClientQcDecisionUI();
+
       if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
         lucide.createIcons();
       }
     }
-    
-      if (typeof renderClientQcDecisionUI === "function") renderClientQcDecisionUI();
     window.updateCadQcStatusUI = updateCadQcStatusUI;
 
     function completeJobAndUploadProof() {
@@ -40293,6 +40402,9 @@ function renderDealChat(rfpId) {
       AppState.loadedRequestInStudio = order;
       AppState.activeDealRfpId = order.id;
       AppState.stage2Completed = true;
+      if (Array.isArray(order.qcPhotos) && order.qcPhotos.length > 0) {
+        AppState.cadQcFiles = order.qcPhotos;
+      }
       AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
         ? buildActiveEscrowOrderFromRequest(order)
         : order;
