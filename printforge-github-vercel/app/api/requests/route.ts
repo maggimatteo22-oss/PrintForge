@@ -8,6 +8,7 @@ import {
 import {
   isUuid,
   parseBroadcastNotes,
+  requireVerifiedCreatorStripeAccount,
   serializeMergedBroadcastNotes,
 } from '@/lib/stripe/escrowState';
 import { sendOrderLifecycleEmails } from '@/lib/email/notifications';
@@ -335,6 +336,33 @@ export async function POST(req: NextRequest) {
             fieldErrors: validation.errors,
           },
           { status: 400 }
+        );
+      }
+
+      const stripeVerify = await requireVerifiedCreatorStripeAccount({
+        makerUserId: authUser.id,
+        makerEmail: authUser.email,
+        makerName:
+          cleanText(body.creatorName) ||
+          cleanText(authUser.user_metadata?.full_name) ||
+          cleanText(authUser.user_metadata?.name) ||
+          null,
+        userAccessToken: accessToken,
+      });
+      if (!stripeVerify.verified) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'STRIPE_CONNECT_REQUIRED',
+            error:
+              'Pubblicazione in Vetrina 2D bloccata: completa prima il collegamento e la verifica del tuo account su Stripe Connect.',
+            payout_verified: stripeVerify.payoutVerified,
+            payouts_enabled: stripeVerify.payoutsEnabled,
+            details_submitted: stripeVerify.detailsSubmitted,
+            stripeAccountId: stripeVerify.stripeAccountId,
+            requirements_due: stripeVerify.requirementsDue,
+          },
+          { status: 403 }
         );
       }
 

@@ -4617,19 +4617,19 @@
             <span class="text-[10px] font-mono text-zinc-500 uppercase" id="i18n-portfolioPublishSub">Foto 2D Reale · Specifiche Tecniche</span>
           </div>
 
-          <!-- BANNER BLOCCO CREATOR SENZA STRIPE/IBAN -->
-          <div id="creatorUploadLockedBanner" class="hidden p-3.5 sm:p-4 rounded-xl bg-white/[0.04] border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs mb-3">
+          <!-- BANNER BLOCCO CREATOR SENZA VERIFICA STRIPE CONNECT -->
+          <div id="creatorUploadLockedBanner" class="hidden p-3.5 sm:p-4 rounded-xl bg-white/[0.04] border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs mb-3">
             <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-lg bg-white/10 text-zinc-200 border border-white/15 flex items-center justify-center shrink-0">
+              <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0">
                 <i data-lucide="lock" class="w-4 h-4"></i>
               </div>
               <div>
-                <span class="font-cyber font-bold text-white text-xs block">Vetrina Bloccata: Inserisci Dati di Pagamento / IBAN</span>
-                <span class="text-[11px] text-zinc-400 font-sans">Per poter pubblicare le tue creazioni e incassare i compensi dagli acquirenti inserisci intestatario e IBAN valido.</span>
+                <span id="creatorUploadLockedTitle" class="font-cyber font-bold text-white text-xs block">Vetrina 2D Bloccata: Completa la Verifica su Stripe Connect</span>
+                <span id="creatorUploadLockedDesc" class="text-[11px] text-zinc-300 font-sans">Finché non completi il collegamento e la verifica su Stripe Connect non puoi pubblicare opere nelle Vetrine 2D né ricevere bonifici.</span>
               </div>
             </div>
-            <button type="button" onclick="connectStripeDirectOrOpenModal(this)" class="btn-kowalski-primary px-3.5 py-2 rounded-lg text-black font-cyber font-bold text-xs shrink-0 cursor-pointer shadow transition active:scale-95">
-              Inserisci Ora
+            <button type="button" id="btnCreatorUploadLockedVerify" onclick="connectStripeDirectOrOpenModal(this)" class="btn-kowalski-primary px-3.5 py-2 rounded-lg text-black font-cyber font-bold text-xs shrink-0 cursor-pointer shadow transition active:scale-95">
+              Verifica su Stripe ↗
             </button>
           </div>
 
@@ -23941,6 +23941,7 @@ END-ISO-10303-21;`;
           : (isCreator 
               ? (currentLang === 'it' ? 'CREATOR ACCREDITATO' : currentLang === 'es' ? 'CREADOR VERIFICADO' : 'VERIFIED MAKER') 
               : (currentLang === 'it' ? 'CLIENTE VERIFICATO' : currentLang === 'es' ? 'CLIENTE VERIFICADO' : 'VERIFIED CLIENT'));
+        const hasVerifiedStripe = typeof isPayoutVerifiedAndEnabled === 'function' && isPayoutVerifiedAndEnabled();
         const hasConfiguredIban = typeof isPayoutConfigured === 'function' && isPayoutConfigured();
 
         const isEn = currentLang === 'en';
@@ -24061,21 +24062,29 @@ END-ISO-10303-21;`;
                   </button>
                   ` : ''}
                   <div class="pt-1 mt-1 border-t border-white/[0.08]">
-                    ${hasConfiguredIban ? `
-                      <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-zinc-200 text-[11px] font-mono">
+                    ${hasVerifiedStripe ? `
+                      <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-[11px] font-mono">
                         <div class="flex items-center gap-1.5 truncate">
-                          <i data-lucide="credit-card" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                          <span class="truncate">IBAN · ${getPayoutMaskedIban()}</span>
+                          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                          <span class="truncate">Stripe ✓ · ${getPayoutMaskedIban() || 'Verificato'}</span>
                         </div>
+                        <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="text-[10px] text-emerald-300 hover:text-white underline shrink-0 ml-1 cursor-pointer">${payoutManageLbl}</button>
+                      </div>
+                    ` : hasConfiguredIban ? `
+                      <div class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/35 text-amber-200 text-[11px] font-mono">
+                        <button type="button" onclick="connectStripeDirectOrOpenModal(this); closeUserProfileDropdown();" class="flex items-center gap-1.5 truncate text-left hover:text-white cursor-pointer">
+                          <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                          <span class="truncate">${isEn ? 'Verify Stripe Connect ↗' : 'Verifica Stripe ↗'}</span>
+                        </button>
                         <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="text-[10px] text-zinc-300 hover:text-white underline shrink-0 ml-1 cursor-pointer">${payoutManageLbl}</button>
                       </div>
                     ` : `
                       <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
                         <div class="flex items-center gap-1.5">
-                          <i data-lucide="credit-card" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                          <i data-lucide="credit-card" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
                           <span class="font-medium text-[11px]">${payoutMenuLabel}</span>
                         </div>
-                        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-300 border border-white/15">${payoutConfigureLbl}</span>
+                        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">${payoutConfigureLbl}</span>
                       </button>
                     `}
                   </div>
@@ -28170,6 +28179,13 @@ const warnBox = document.getElementById('budgetWarningBox');
         );
         return;
       }
+      if (typeof ensureCreatorStripeConnectVerified === 'function') {
+        const verifiedStripe = await ensureCreatorStripeConnectVerified({
+          context: 'escrow',
+          triggerBtn: document.getElementById('btnDownloadPacklinkPdf')
+        });
+        if (!verifiedStripe) return;
+      }
       const cAddr = (typeof getCreatorSavedAddress === 'function') ? getCreatorSavedAddress() : null;
 
       const btnLabel = document.getElementById('btnDownloadPacklinkPdf');
@@ -28585,7 +28601,12 @@ const warnBox = document.getElementById('budgetWarningBox');
     }
     window.renderEscrowResolutionBanner = renderEscrowResolutionBanner;
 
-    function closeEscrowAfterCompletion() {
+    async function closeEscrowAfterCompletion() {
+      const isCreatorRoleClose = Boolean(AppState.user && AppState.user.role === 'creator');
+      if (isCreatorRoleClose && typeof ensureCreatorStripeConnectVerified === 'function') {
+        const verifiedStripe = await ensureCreatorStripeConnectVerified({ context: 'escrow' });
+        if (!verifiedStripe) return;
+      }
       const activeOrderId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id);
       
       AppState.stage4Completed = true;
@@ -28957,9 +28978,15 @@ const warnBox = document.getElementById('budgetWarningBox');
         (AppState.activeEscrowOrder && AppState.activeEscrowOrder.escrowPaid === true) ||
         (activePipelineReq && activePipelineReq.escrowPaid === true)
       );
+      const isCreatorStripeVerifiedPipe = !isCreatorRoleStep1 || (
+        typeof isPayoutVerifiedAndEnabled === 'function' && isPayoutVerifiedAndEnabled()
+      );
       const btnLabel = document.getElementById('btnDownloadPacklinkPdf');
       if (btnLabel) {
-        if (!isEscrowFundedPipeline) {
+        if (!isCreatorStripeVerifiedPipe) {
+          btnLabel.className = 'w-full py-3 px-4 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-200 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer hover:bg-amber-500/20 transition';
+          btnLabel.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-amber-400"></i> <span id="labelDownloadPacklinkPdf">' + (isEn ? '🔒 VERIFY STRIPE TO UNLOCK LABEL' : isEs ? '🔒 VERIFICA STRIPE PARA DESBLOQUEAR' : '🔒 VERIFICA STRIPE PER ETICHETTA PDF') + '</span>';
+        } else if (!isEscrowFundedPipeline) {
           btnLabel.className = 'w-full py-3 px-4 rounded-xl bg-white/5 border border-white/10 text-zinc-400 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer hover:border-amber-400/40 transition';
           btnLabel.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-amber-400"></i> <span id="labelDownloadPacklinkPdf">' + (isEn ? '🔒 LABEL LOCKED (AWAITING CLIENT CHECKOUT)' : isEs ? '🔒 ETIQUETA BLOQUEADA (ESPERANDO CHECKOUT CLIENTE)' : '🔒 ETICHETTA BLOCCATA (IN ATTESA CHECKOUT CLIENTE)') + '</span>';
         } else if (!AppState.clientApprovedQc) {
@@ -28991,13 +29018,20 @@ const warnBox = document.getElementById('budgetWarningBox');
         } else if (shippingStOrd === 'delivered') {
           btnShip.classList.remove('hidden');
           btnShip.className = 'w-full py-3 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-cyber font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-amber-400/40 shadow-sm cursor-pointer';
-          btnShip.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-amber-300 shrink-0"></i> <span>${isEn ? 'DELIVERED · VERIFY STRIPE RELEASE' : 'CONSEGNATO · VERIFICA SBLOCCO'}</span>`;
+          btnShip.innerHTML = isCreatorStripeVerifiedPipe
+            ? `<i data-lucide="check-circle" class="w-4 h-4 text-amber-300 shrink-0"></i> <span>${isEn ? 'DELIVERED · VERIFY STRIPE RELEASE' : 'CONSEGNATO · VERIFICA SBLOCCO'}</span>`
+            : `<i data-lucide="lock" class="w-4 h-4 text-amber-300 shrink-0"></i> <span>${isEn ? '🔒 VERIFY STRIPE TO UNLOCK PAYOUT' : isEs ? '🔒 VERIFICA STRIPE PARA COBRAR' : '🔒 VERIFICA STRIPE PER SBLOCCARE I FONDI'}</span>`;
           btnShip.onclick = scanCourierDelivery;
         } else if (isStage3Done) {
           btnShip.classList.remove('hidden');
           btnShip.className = 'w-full py-3 px-4 rounded-xl bg-cyan-500/10 text-cyan-200 font-cyber font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-cyan-400/30 shadow-sm cursor-default select-none';
           btnShip.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> <i data-lucide="truck" class="w-4 h-4 text-cyan-300 shrink-0"></i> <span id="labelScanCourierDelivery">${isEn ? 'IN TRANSIT · HELD UNTIL DELIVERY' : isEs ? 'EN TRÁNSITO · EN CUSTODIA' : 'IN TRANSITO · CUSTODIA ATTIVA'}</span>`;
           btnShip.onclick = null;
+        } else if (!isCreatorStripeVerifiedPipe) {
+          btnShip.classList.remove('hidden');
+          btnShip.className = 'w-full py-3 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 border border-amber-400/40 shadow-sm active:scale-95 transition cursor-pointer';
+          btnShip.innerHTML = `<i data-lucide="lock" class="w-4 h-4 text-amber-300"></i> <span id="labelEscrowShipParcel">${isEn ? '🔒 VERIFY STRIPE CONNECT TO COMPLETE' : isEs ? '🔒 VERIFICA STRIPE PARA COMPLETAR' : '🔒 VERIFICA STRIPE PER COMPLETARE & SPEDIRE'}</span>`;
+          btnShip.onclick = shipParcelAndCloseActivity;
         } else {
           btnShip.classList.remove('hidden');
           btnShip.className = 'w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 shadow-xl active:scale-95 transition border border-emerald-400/40 cursor-pointer';
@@ -29016,6 +29050,14 @@ const warnBox = document.getElementById('budgetWarningBox');
     async function shipParcelAndCloseActivity() {
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
+
+      if (AppState.user && AppState.user.role === 'creator' && typeof ensureCreatorStripeConnectVerified === 'function') {
+        const verifiedStripe = await ensureCreatorStripeConnectVerified({
+          context: 'escrow',
+          triggerBtn: document.getElementById('btnEscrowShipParcel')
+        });
+        if (!verifiedStripe) return;
+      }
 
       if (!AppState.cadQcFiles || AppState.cadQcFiles.length < 3) {
         const msg = isEn 
@@ -29192,8 +29234,13 @@ const warnBox = document.getElementById('budgetWarningBox');
     /* ========================================================================= */
     /* CONCLUDE AND RESET AFTER DELIVERY (FASE 4 CHIUSURA E AZZERAMENTO)         */
     /* ========================================================================= */
-    function concludeAndResetAfterDelivery() {
+    async function concludeAndResetAfterDelivery() {
       const isEn = currentLang === 'en';
+      const isCreatorRoleConclude = Boolean(AppState.user && AppState.user.role === 'creator');
+      if (isCreatorRoleConclude && typeof ensureCreatorStripeConnectVerified === 'function') {
+        const verifiedStripe = await ensureCreatorStripeConnectVerified({ context: 'escrow' });
+        if (!verifiedStripe) return;
+      }
       const cId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || (AppState.loadedRequestInStudio && AppState.loadedRequestInStudio.id);
       if (typeof resetAndLockAllDealChatsAfterStage4 === 'function') {
         resetAndLockAllDealChatsAfterStage4(cId);
@@ -29288,6 +29335,14 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (activeReq && (activeReq.isDisputed || activeReq.shippingStatus === 'disputed' || String(activeReq.status || '').toLowerCase() === 'disputed')) {
         showToast(isEn ? 'Escrow release locked: active dispute on this order.' : 'Sblocco fondi bloccato: ordine in contestazione aperta.', 'warning');
         return;
+      }
+
+      if (AppState.user && AppState.user.role === 'creator' && typeof ensureCreatorStripeConnectVerified === 'function') {
+        const verifiedStripe = await ensureCreatorStripeConnectVerified({
+          context: 'payout',
+          triggerBtn: document.getElementById('btnEscrowShipParcel')
+        });
+        if (!verifiedStripe) return;
       }
 
       try {
@@ -37227,17 +37282,17 @@ function renderDealChat(rfpId) {
 
       const payoutNotice = document.getElementById('escrowCreatorPayoutNotice');
       if (payoutNotice) {
-        const isConfigured = typeof isPayoutConfigured === 'function' ? isPayoutConfigured() : false;
-        if (isCreator && !isConfigured && hasValidatedOrder) {
+        const isStripeVerifiedEsc = typeof isPayoutVerifiedAndEnabled === 'function' ? isPayoutVerifiedAndEnabled() : false;
+        if (isCreator && !isStripeVerifiedEsc && hasValidatedOrder) {
           payoutNotice.classList.remove('hidden');
           const nTitle = document.getElementById('escrowPayoutNoticeTitle');
           const nDesc = document.getElementById('escrowPayoutNoticeDesc');
           const nBtn = document.getElementById('escrowPayoutNoticeBtnLabel');
-          if (nTitle) nTitle.innerText = isEn ? 'Missing Payout Bank Details' : 'Coordinate Bancarie di Pagamento Mancanti';
+          if (nTitle) nTitle.innerText = isEn ? 'Stripe Connect Verification Required' : 'Verifica Stripe Connect Obbligatoria';
           if (nDesc) nDesc.innerText = isEn
-            ? 'To receive order payouts, enter the account holder and a valid IBAN code in your payment settings.'
-            : 'Per ricevere i compensi degli ordini, inserisci l\'intestatario e un codice IBAN valido nelle tue coordinate bancarie.';
-          if (nBtn) nBtn.innerText = isEn ? 'ENTER IBAN' : 'INSERISCI IBAN';
+            ? 'Until you complete Stripe Connect onboarding and verification, you cannot complete this Escrow Room order at 100%, unlock funds, or receive payouts.'
+            : 'Finché non completi il collegamento e la verifica su Stripe Connect non puoi completare al 100% la commessa in Escrow Room, sbloccare i fondi né ricevere bonifici.';
+          if (nBtn) nBtn.innerText = isEn ? 'VERIFY ON STRIPE ↗' : 'VERIFICA SU STRIPE ↗';
         } else {
           payoutNotice.classList.add('hidden');
         }
@@ -39665,15 +39720,14 @@ function renderDealChat(rfpId) {
       ]);
       if (!portfolioValid) return;
 
-      // 2. REQUISITO BLOCCANTE: Il creator DEVE avere intestatario e IBAN validi prima di pubblicare
-      const isConfigured = typeof isPayoutConfigured === 'function' ? isPayoutConfigured() : false;
-      if (!isConfigured) {
-        const blockMsg = currentLang === 'it' 
-          ? 'Per pubblicare opere nella Vetrina Globale (/esplora) e ricevere ordini, inserisci prima intestatario e codice IBAN valido nelle coordinate di pagamento!'
-          : currentLang === 'es'
-          ? '¡Para publicar obras en la vitrina global y recibir pedidos, primero introduce el titular y un IBAN válido!'
-          : 'To publish works to the global showcase and receive orders, please enter a valid account holder and IBAN first!';
-        showToast(blockMsg, 'warning');
+      // 2. REQUISITO BLOCCANTE: Il creator DEVE aver completato collegamento e verifica su Stripe Connect prima di pubblicare nelle Vetrine 2D
+      if (typeof ensureCreatorStripeConnectVerified === 'function') {
+        const isVerifiedStripe = await ensureCreatorStripeConnectVerified({
+          context: 'showcase',
+          triggerBtn: document.getElementById('btnPublishPortfolioSubmit')
+        });
+        if (!isVerifiedStripe) return;
+      } else if (!(typeof isPayoutVerifiedAndEnabled === 'function' && isPayoutVerifiedAndEnabled())) {
         openPayoutConfigModal();
         return;
       }
@@ -39771,6 +39825,10 @@ function renderDealChat(rfpId) {
             if (apiRes.ok && apiData && apiData.success) {
               insertedViaApi = true;
               savedWorkObj = apiData.work || workObj;
+            } else if (apiData && apiData.code === 'STRIPE_CONNECT_REQUIRED') {
+              showToast('❌ ' + (apiData.error || 'Verifica Stripe Connect obbligatoria per pubblicare in Vetrina 2D.'), 'warning');
+              if (typeof connectStripeDirectOrOpenModal === 'function') connectStripeDirectOrOpenModal();
+              return;
             } else if (apiRes.status === 404 || apiRes.status === 405) {
               allowStaticFallback = true;
             } else {
@@ -39791,6 +39849,16 @@ function renderDealChat(rfpId) {
         }
 
         if (!insertedViaApi && allowStaticFallback && supabaseClient) {
+          if (!(typeof isPayoutVerifiedAndEnabled === 'function' && isPayoutVerifiedAndEnabled())) {
+            showToast(
+              currentLang === 'en'
+                ? 'Complete Stripe Connect verification before publishing in 2D Showcase.'
+                : 'Completa prima la verifica su Stripe Connect per pubblicare nelle Vetrine 2D.',
+              'warning'
+            );
+            if (typeof connectStripeDirectOrOpenModal === 'function') connectStripeDirectOrOpenModal();
+            return;
+          }
           const resolvedAuthUid = (typeof isUuidString === 'function' && isUuidString(creatorUid)) ? creatorUid : null;
           const portfolioInsertPayload = {
             id: workId,
@@ -40132,10 +40200,11 @@ function renderDealChat(rfpId) {
       const container = document.getElementById('creatorPublishedCardsContainer');
       if (!container) return;
 
-      // Gestione visibilità coordinate bancarie salvate nella sezione I Miei Progetti
+      // Gestione visibilità stato Stripe Connect & IBAN nella sezione I Miei Progetti
       const stripeBtn = document.getElementById('btnCreatorConnectStripe');
       const ibanBadge = document.getElementById('badgeCreatorIbanConfigured');
       const ibanBadgeIcon = document.getElementById('badgeCreatorIbanIcon');
+      const isStripeVerified = typeof isPayoutVerifiedAndEnabled === 'function' ? isPayoutVerifiedAndEnabled() : false;
       const isConfigured = typeof isPayoutConfigured === 'function' ? isPayoutConfigured() : false;
       const lockedBanner = document.getElementById('creatorUploadLockedBanner');
       const submitBtn = document.getElementById('btnPublishPortfolioSubmit');
@@ -40143,24 +40212,23 @@ function renderDealChat(rfpId) {
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
-      if (isConfigured) {
+      if (isStripeVerified) {
         if (stripeBtn) {
           stripeBtn.style.display = 'none';
           stripeBtn.classList.add('hidden');
         }
         if (ibanBadge) {
-          ibanBadge.className = 'px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-zinc-200 font-mono text-xs flex items-center gap-2 shadow-sm whitespace-nowrap';
+          ibanBadge.className = 'px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/35 text-emerald-100 font-mono text-xs flex items-center gap-2 shadow-sm whitespace-nowrap';
           if (ibanBadgeIcon) ibanBadgeIcon.className = 'w-4 h-4 text-emerald-400';
           const ibanText = document.getElementById('badgeCreatorIbanText');
-          if (ibanText && typeof getPayoutMaskedIban === 'function') {
-            ibanText.innerText = `IBAN ${getPayoutMaskedIban()}`;
+          const maskedIbanStr = typeof getPayoutMaskedIban === 'function' ? getPayoutMaskedIban() : '';
+          if (ibanText) {
+            ibanText.innerText = maskedIbanStr ? `STRIPE ✓ · IBAN ${maskedIbanStr}` : (isEn ? 'STRIPE VERIFIED ✓' : 'STRIPE VERIFICATO ✓');
           }
           const directConnectBadgeBtn = document.getElementById('btnBadgeConnectStripeDirect');
           if (directConnectBadgeBtn) {
-            const hasStripeAcct = typeof isValidLiveStripeAccountIdClient === 'function' && isValidLiveStripeAccountIdClient(AppState.user?.stripeAccountId || AppState.user?.payoutConfig?.stripeAccountId);
-            directConnectBadgeBtn.innerText = hasStripeAcct
-              ? (isEn ? 'Stripe Connect ↗' : 'Stripe Connect ↗')
-              : (isEn ? 'Connect Stripe ↗' : 'Collega Stripe ↗');
+            directConnectBadgeBtn.className = 'px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/35 font-sans font-bold text-[10px] ml-1 cursor-pointer transition';
+            directConnectBadgeBtn.innerText = isEn ? 'Stripe Panel ↗' : 'Pannello Stripe ↗';
           }
         }
         if (lockedBanner) lockedBanner.classList.add('hidden');
@@ -40168,6 +40236,30 @@ function renderDealChat(rfpId) {
           submitBtn.classList.remove('opacity-60');
           const txtSpan = document.getElementById('i18n-btnPublishPortfolioText');
           if (txtSpan) txtSpan.innerText = isEn ? 'Add to Portfolio & Showcase' : 'Aggiungi al Portfolio & Vetrina';
+        }
+      } else if (isConfigured) {
+        if (stripeBtn) {
+          stripeBtn.style.display = 'none';
+          stripeBtn.classList.add('hidden');
+        }
+        if (ibanBadge) {
+          ibanBadge.className = 'px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-100 font-mono text-xs flex items-center gap-2 shadow-sm whitespace-nowrap';
+          if (ibanBadgeIcon) ibanBadgeIcon.className = 'w-4 h-4 text-amber-400';
+          const ibanText = document.getElementById('badgeCreatorIbanText');
+          if (ibanText && typeof getPayoutMaskedIban === 'function') {
+            ibanText.innerText = `IBAN ${getPayoutMaskedIban()}`;
+          }
+          const directConnectBadgeBtn = document.getElementById('btnBadgeConnectStripeDirect');
+          if (directConnectBadgeBtn) {
+            directConnectBadgeBtn.className = 'px-2.5 py-0.5 rounded bg-[#635BFF] hover:bg-[#5249ea] text-white font-sans font-bold text-[10px] ml-1 cursor-pointer transition';
+            directConnectBadgeBtn.innerText = isEn ? 'Complete Stripe Verification ↗' : 'Completa Verifica Stripe ↗';
+          }
+        }
+        if (lockedBanner) lockedBanner.classList.remove('hidden');
+        if (submitBtn) {
+          submitBtn.classList.add('opacity-60');
+          const txtSpan = document.getElementById('i18n-btnPublishPortfolioText');
+          if (txtSpan) txtSpan.innerText = isEn ? '🔒 Verify Stripe Connect to Publish' : '🔒 Verifica Stripe Connect per Pubblicare';
         }
       } else {
         if (stripeBtn) {
@@ -40181,7 +40273,7 @@ function renderDealChat(rfpId) {
         if (submitBtn) {
           submitBtn.classList.add('opacity-60');
           const txtSpan = document.getElementById('i18n-btnPublishPortfolioText');
-          if (txtSpan) txtSpan.innerText = isEn ? '🔒 Add IBAN to Publish' : '🔒 Inserisci IBAN per Pubblicare';
+          if (txtSpan) txtSpan.innerText = isEn ? '🔒 Verify Stripe Connect to Publish' : '🔒 Verifica Stripe Connect per Pubblicare';
         }
       }
 
@@ -41700,8 +41792,11 @@ function renderDealChat(rfpId) {
 
       try {
         showToast(currentLang === 'it' ? 'Collegamento a Stripe Connect in corso...' : 'Connecting to Stripe Connect...', 'info');
+        const desiredAction = (typeof isPayoutVerifiedAndEnabled === 'function' && isPayoutVerifiedAndEnabled())
+          ? 'dashboard_link'
+          : 'onboarding_link';
         const apiRes = await authorizedStripeConnectRequest('POST', '/api/stripe/connect', {
-          action: 'onboarding_link',
+          action: desiredAction,
           accountHolder: holderCheck.normalizedHolder,
           iban: ibanCheck.normalized,
           fiscalCode: fiscalCode,
@@ -41787,6 +41882,7 @@ function renderDealChat(rfpId) {
           if (typeof renderNavUserArea === 'function') renderNavUserArea();
           if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
           if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+          if (typeof applyRoleGatingForLabelDownload === 'function') applyRoleGatingForLabelDownload();
           if (typeof renderPayoutModalStatusBanner === 'function') renderPayoutModalStatusBanner();
         }
         return data;
@@ -41800,6 +41896,10 @@ function renderDealChat(rfpId) {
     async function executeStripeEscrowTransfer(orderId, amountEur, makerStripeAccountId) {
       try {
         if (!orderId) return { success: false, blocked: true };
+        if (AppState.user && AppState.user.role === 'creator' && typeof ensureCreatorStripeConnectVerified === 'function') {
+          const okStripe = await ensureCreatorStripeConnectVerified({ context: 'payout' });
+          if (!okStripe) return { success: false, blocked: true };
+        }
         const amountCents = Math.round((parseFloat(amountEur) || 0) * 100);
         if (amountCents < 50) return { success: false, blocked: true };
 
@@ -41857,16 +41957,62 @@ function renderDealChat(rfpId) {
     function isPayoutVerifiedAndEnabled() {
       try {
         if (!AppState.user || !AppState.user.isLoggedIn) return false;
-        const hasValidAcct = isValidLiveStripeAccountIdClient(
-          AppState.user.stripeAccountId || (AppState.user.payoutConfig && AppState.user.payoutConfig.stripeAccountId)
-        );
-        if (hasValidAcct) return true;
-        return typeof isPayoutConfigured === 'function' ? isPayoutConfigured() : false;
-      } catch(e) {
+        const cfg = AppState.user.payoutConfig || null;
+        const acctId = AppState.user.stripeAccountId || (cfg && cfg.stripeAccountId) || null;
+        if (!isValidLiveStripeAccountIdClient(acctId)) return false;
+        const payoutsEnabled = Boolean(AppState.user.payoutsEnabled === true || (cfg && cfg.payouts_enabled === true));
+        const payoutVerified = Boolean(AppState.user.payoutVerified === true || (cfg && cfg.payout_verified === true));
+        return Boolean(payoutsEnabled && payoutVerified);
+      } catch (e) {
         return false;
       }
     }
     window.isPayoutVerifiedAndEnabled = isPayoutVerifiedAndEnabled;
+
+    async function ensureCreatorStripeConnectVerified(options = {}) {
+      const role = String(AppState.user && AppState.user.role || '').toLowerCase().trim();
+      if (role !== 'creator') return true;
+      if (isPayoutVerifiedAndEnabled()) return true;
+
+      if (typeof syncCreatorStripeVerificationStatus === 'function') {
+        try {
+          await syncCreatorStripeVerificationStatus(AppState.user && AppState.user.stripeAccountId);
+        } catch (_) {}
+        if (isPayoutVerifiedAndEnabled()) return true;
+      }
+
+      const ctx = options.context || 'general';
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
+      let msg = '';
+      if (ctx === 'showcase') {
+        msg = isEn
+          ? '2D Showcase locked: complete Stripe Connect onboarding & verification before publishing works or receiving payouts.'
+          : isEs
+          ? 'Vitrina 2D bloqueada: completa primero la verificación en Stripe Connect para publicar obras y cobrar.'
+          : 'Vetrina 2D bloccata: completa prima il collegamento e la verifica su Stripe Connect per poter pubblicare opere e ricevere bonifici.';
+      } else if (ctx === 'payout') {
+        msg = isEn
+          ? 'Payout locked: complete Stripe Connect onboarding & verification to receive Escrow transfers.'
+          : isEs
+          ? 'Pago bloqueado: completa la verificación en Stripe Connect para recibir fondos Escrow.'
+          : 'Bonifico bloccato: completa la verifica su Stripe Connect per poter sbloccare i fondi Escrow e ricevere il payout.';
+      } else {
+        msg = isEn
+          ? 'Action locked: complete Stripe Connect verification before completing this Escrow Room order at 100%.'
+          : isEs
+          ? 'Operación bloqueada: completa la verificación en Stripe Connect antes de completar este pedido al 100%.'
+          : 'Operazione bloccata: completa prima la verifica su Stripe Connect per completare al 100% l\'ordine in Escrow Room e sbloccare i fondi.';
+      }
+      if (typeof showToast === 'function') showToast(msg, 'warning');
+      if (typeof connectStripeDirectOrOpenModal === 'function') {
+        await connectStripeDirectOrOpenModal(options.triggerBtn || null);
+      } else if (typeof openPayoutConfigModal === 'function') {
+        openPayoutConfigModal();
+      }
+      return false;
+    }
+    window.ensureCreatorStripeConnectVerified = ensureCreatorStripeConnectVerified;
 
     function isPayoutConfigured() {
       try {
@@ -42313,8 +42459,11 @@ function renderDealChat(rfpId) {
         }
 
         // 3. Creazione/recupero account Stripe Connect + link onboarding reale e salvataggio su broadcast_requests
+        const desiredAction = (typeof isPayoutVerifiedAndEnabled === 'function' && isPayoutVerifiedAndEnabled())
+          ? 'dashboard_link'
+          : 'onboarding_link';
         const apiRes = await authorizedStripeConnectRequest('POST', '/api/stripe/connect', {
-          action: 'onboarding_link',
+          action: desiredAction,
           accountHolder: holderCheck.normalizedHolder,
           iban: ibanCheck.normalized,
           fiscalCode: fiscalCode,
@@ -42570,7 +42719,12 @@ function renderDealChat(rfpId) {
                 if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
                 if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
               }
+              if (AppState.user && AppState.user.role === 'creator' && AppState.user.stripeAccountId && !isPayoutVerifiedAndEnabled() && typeof syncCreatorStripeVerificationStatus === 'function') {
+                syncCreatorStripeVerificationStatus(AppState.user.stripeAccountId).catch(() => {});
+              }
             }).catch(e => console.warn('Silent cloud profile check:', e));
+          } else if (AppState.user && AppState.user.role === 'creator' && AppState.user.stripeAccountId && !isPayoutVerifiedAndEnabled() && typeof syncCreatorStripeVerificationStatus === 'function') {
+            syncCreatorStripeVerificationStatus(AppState.user.stripeAccountId).catch(() => {});
           }
         }
       } catch(e) {}
@@ -42913,12 +43067,19 @@ function renderDealChat(rfpId) {
           try {
             if (typeof syncCreatorStripeVerificationStatus === 'function') {
               const syncRes = await syncCreatorStripeVerificationStatus(stripeConnectAcctId);
-              if (stripeConnectReturn && syncRes && (syncRes.payouts_enabled || syncRes.details_submitted)) {
+              if (stripeConnectReturn && syncRes && syncRes.payout_verified && syncRes.payouts_enabled) {
                 showToast(
                   currentLang === 'en'
-                    ? '✓ Stripe Connect onboarding completed!'
-                    : '✓ Collegamento Stripe Connect completato!',
+                    ? '✓ Stripe Connect verification complete! 2D Showcase, Escrow Room completion & payouts unlocked.'
+                    : '✓ Verifica Stripe Connect completata! Vetrine 2D, completamento Escrow Room e bonifici sbloccati.',
                   'success'
+                );
+              } else if (stripeConnectReturn && syncRes && syncRes.details_submitted && !syncRes.payouts_enabled) {
+                showToast(
+                  currentLang === 'en'
+                    ? 'Details submitted to Stripe Connect, payouts not yet active (payouts_enabled = false). Complete remaining Stripe requirements to unlock publishing & payouts.'
+                    : 'Dati inviati su Stripe Connect, verifica bonifici non ancora attiva (payouts_enabled = false). Completa eventuali verifiche su Stripe per sbloccare Vetrine 2D ed Escrow.',
+                  'warning'
                 );
               }
             }

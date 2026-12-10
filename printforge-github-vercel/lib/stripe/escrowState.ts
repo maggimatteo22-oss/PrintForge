@@ -539,14 +539,13 @@ export async function findMakerStripeAccount(params: {
     };
   }
 
-  // Verify live Stripe Connect account verification & payout status
+  // Verify live Stripe Connect account verification & payout status (supports both Express v1 & v2)
   try {
-    const account = await stripe.accounts.retrieve(candidateAcctId, {
-      expand: ['external_accounts'],
-    });
-    const summary = summarizeStripeConnectAccount(account);
+    const { retrieveConnectedAccountUnified } = await import('@/lib/stripe/accountsV2');
+    const unified = await retrieveConnectedAccountUnified(candidateAcctId, stripe);
+    const summary = unified.summary;
     return {
-      stripeAccountId: candidateAcctId,
+      stripeAccountId: unified.accountId || candidateAcctId,
       transfersActive: summary.transfersActive,
       payoutVerified: summary.payoutVerified,
       payoutsEnabled: summary.payoutsEnabled,
@@ -565,6 +564,94 @@ export async function findMakerStripeAccount(params: {
       requirementsDue: [],
     };
   }
+}
+
+export async function requireVerifiedCreatorStripeAccount(params: {
+  makerUserId?: string | null;
+  makerEmail?: string | null;
+  makerName?: string | null;
+  meta?: Record<string, any>;
+  userAccessToken?: string | null;
+}): Promise<{
+  verified: boolean;
+  stripeAccountId: string | null;
+  payoutVerified: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+  chargesEnabled: boolean;
+  transfersActive: boolean;
+  requirementsDue: string[];
+  code?: 'PAYOUT_ACCOUNT_MISSING' | 'PAYOUT_ACCOUNT_NOT_VERIFIED' | 'STRIPE_CONFIG_MISSING';
+  errorMessage?: string;
+}> {
+  const stripeKey = String(process.env.STRIPE_SECRET_KEY || '').trim();
+  if (!stripeKey || stripeKey.includes('placeholder')) {
+    return {
+      verified: false,
+      stripeAccountId: null,
+      payoutVerified: false,
+      payoutsEnabled: false,
+      detailsSubmitted: false,
+      chargesEnabled: false,
+      transfersActive: false,
+      requirementsDue: [],
+      code: 'STRIPE_CONFIG_MISSING',
+      errorMessage: 'Configurazione Stripe Connect non disponibile sul server.',
+    };
+  }
+
+  const resolved = await findMakerStripeAccount(params);
+  if (!resolved.stripeAccountId || !isValidLiveStripeAccountId(resolved.stripeAccountId)) {
+    return {
+      verified: false,
+      ...resolved,
+      stripeAccountId: null,
+      code: 'PAYOUT_ACCOUNT_MISSING',
+      errorMessage:
+        'Devi prima collegare e completare la verifica del tuo account su Stripe Connect.',
+    };
+  }
+
+  try {
+    await persistCreatorStripeConnectState({
+      stripeAccountId: resolved.stripeAccountId,
+      userId: params.makerUserId || null,
+      email: params.makerEmail || null,
+      userAccessToken: params.userAccessToken || null,
+      summary: {
+        stripeAccountId: resolved.stripeAccountId,
+        payoutVerified: resolved.payoutVerified,
+        payoutsEnabled: resolved.payoutsEnabled,
+        chargesEnabled: resolved.chargesEnabled,
+        detailsSubmitted: resolved.detailsSubmitted,
+        transfersActive: resolved.transfersActive,
+        requirementsDue: resolved.requirementsDue,
+        disabledReason: null,
+        externalAccountLast4: null,
+        bankName: null,
+      },
+    });
+  } catch {
+    // Non-blocking DB sync
+  }
+
+  const verified = Boolean(
+    resolved.payoutVerified && resolved.payoutsEnabled && resolved.transfersActive
+  );
+  if (!verified) {
+    return {
+      verified: false,
+      ...resolved,
+      code: 'PAYOUT_ACCOUNT_NOT_VERIFIED',
+      errorMessage:
+        'Verifica Stripe Connect incompleta (payouts_enabled = false): completa l\'onboarding su Stripe prima di procedere.',
+    };
+  }
+
+  return {
+    verified: true,
+    ...resolved,
+  };
 }
 
 export async function broadcastEscrowRealtimeEvent(

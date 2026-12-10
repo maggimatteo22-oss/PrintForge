@@ -15,6 +15,7 @@ import {
 import {
   extractEscrowShippingAndDisputeState,
   parseBroadcastNotes,
+  requireVerifiedCreatorStripeAccount,
   serializeMergedBroadcastNotes,
   updateOrderRowResilient,
 } from '@/lib/stripe/escrowState';
@@ -196,6 +197,28 @@ export async function POST(req: NextRequest) {
             error: 'Ordine in contestazione attiva: creazione etichetta sospesa.',
           },
           { status: 409 }
+        );
+      }
+
+      const stripeVerifyLabel = await requireVerifiedCreatorStripeAccount({
+        makerUserId: order?.maker_id || meta?.maker_id || meta?.makerUserId || null,
+        makerEmail: meta?.makerEmail || null,
+        makerName: order?.maker_name || meta?.makerName || null,
+        meta,
+        userAccessToken: effectiveToken,
+      });
+      if (!stripeVerifyLabel.verified) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'STRIPE_CONNECT_REQUIRED',
+            error:
+              'Completa prima la verifica su Stripe Connect per generare l\'etichetta Packlink PRO, completare la commessa e sbloccare i fondi.',
+            payout_verified: stripeVerifyLabel.payoutVerified,
+            payouts_enabled: stripeVerifyLabel.payoutsEnabled,
+            details_submitted: stripeVerifyLabel.detailsSubmitted,
+          },
+          { status: 403 }
         );
       }
 
@@ -497,6 +520,28 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           { success: false, code: 'ESCROW_DISPUTED', error: 'Ordine in contestazione attiva.' },
           { status: 409 }
+        );
+      }
+
+      const stripeVerifyShip = await requireVerifiedCreatorStripeAccount({
+        makerUserId: row.maker_id || state.meta.maker_id || state.meta.makerUserId || authRes.user.id,
+        makerEmail: state.meta.makerEmail || authRes.user.email,
+        makerName: row.maker_name || state.meta.makerName || null,
+        meta: state.meta,
+        userAccessToken: effectiveToken,
+      });
+      if (!stripeVerifyShip.verified) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'STRIPE_CONNECT_REQUIRED',
+            error:
+              'Operazione bloccata: completa prima il collegamento e la verifica su Stripe Connect per poter spedire, completare l\'ordine al 100% e ricevere il payout.',
+            payout_verified: stripeVerifyShip.payoutVerified,
+            payouts_enabled: stripeVerifyShip.payoutsEnabled,
+            details_submitted: stripeVerifyShip.detailsSubmitted,
+          },
+          { status: 403 }
         );
       }
 
