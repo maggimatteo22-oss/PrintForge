@@ -208,11 +208,19 @@ export async function GET(req: NextRequest) {
       console.warn('[Stripe Connect GET] Persistenza non bloccante:', persistErr?.message || persistErr);
     }
 
+    const isFullyVerified = Boolean(
+      summary.payoutVerified &&
+        summary.payoutsEnabled &&
+        summary.detailsSubmitted &&
+        summary.transfersActive
+    );
+
     return NextResponse.json({
       success: true,
       connected: true,
       accountId: unified.accountId,
-      payout_verified: summary.payoutVerified,
+      stripe_onboarding_completed: isFullyVerified,
+      payout_verified: isFullyVerified,
       payouts_enabled: summary.payoutsEnabled,
       charges_enabled: summary.chargesEnabled,
       details_submitted: summary.detailsSubmitted,
@@ -416,12 +424,19 @@ export async function POST(req: NextRequest) {
       console.warn('[Stripe Connect POST] Eccezione persistenza non bloccante:', persistWarning);
     }
 
+    const isFullyVerified = Boolean(
+      summary.payoutVerified &&
+        summary.payoutsEnabled &&
+        summary.detailsSubmitted &&
+        summary.transfersActive
+    );
+
     // Step 4: Generate official Stripe-hosted onboarding / dashboard link (Accounts v2 compatible)
     const origin = resolveOrigin(req, body?.returnOrigin);
     const linkResult = await createConnectedAccountLinkUnified({
       stripe,
       accountId,
-      action: action === 'dashboard_link' && summary.payoutVerified ? 'dashboard_link' : 'onboarding_link',
+      action: action === 'dashboard_link' && isFullyVerified ? 'dashboard_link' : 'onboarding_link',
       origin,
       v2Account: v2AccountForLink || unifiedAccount.v2Account,
     });
@@ -442,7 +457,8 @@ export async function POST(req: NextRequest) {
       url,
       linkType,
       accountId,
-      payout_verified: summary.payoutVerified,
+      stripe_onboarding_completed: isFullyVerified,
+      payout_verified: isFullyVerified,
       payouts_enabled: summary.payoutsEnabled,
       charges_enabled: summary.chargesEnabled,
       details_submitted: summary.detailsSubmitted,

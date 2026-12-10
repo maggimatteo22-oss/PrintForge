@@ -285,20 +285,37 @@ export async function persistCreatorStripeConnectState(params: {
       payouts_enabled: params.summary.payoutsEnabled,
       charges_enabled: params.summary.chargesEnabled,
       details_submitted: params.summary.detailsSubmitted,
+      transfers_active: params.summary.transfersActive,
       requirements_due: params.summary.requirementsDue,
       disabled_reason: params.summary.disabledReason,
       external_account_last4:
         params.summary.externalAccountLast4 || existingPayout.external_account_last4 || null,
       bank_name: params.summary.bankName || existingPayout.bank_name || null,
-      verificationStatus: params.summary.payoutVerified ? 'verified' : 'pending_stripe_kyc',
+      verificationStatus:
+        params.summary.payoutVerified &&
+        params.summary.payoutsEnabled &&
+        params.summary.transfersActive
+          ? 'verified'
+          : 'pending_stripe_kyc',
       configuredAt: existingPayout.configuredAt || new Date().toISOString(),
-      ...(params.summary.payoutVerified ? { verifiedAt: new Date().toISOString() } : {}),
+      ...(params.summary.payoutVerified &&
+      params.summary.payoutsEnabled &&
+      params.summary.transfersActive
+        ? { verifiedAt: new Date().toISOString() }
+        : {}),
     };
 
     const resolvedName =
       existingMeta.name ||
       params.accountHolder ||
       (resolvedEmail ? resolvedEmail.split('@')[0] : 'Creator');
+
+    const isFullyConnected = Boolean(
+      params.summary.payoutVerified &&
+        params.summary.payoutsEnabled &&
+        params.summary.detailsSubmitted &&
+        params.summary.transfersActive
+    );
 
     const mergedMeta: Record<string, any> = {
       ...existingMeta,
@@ -307,11 +324,12 @@ export async function persistCreatorStripeConnectState(params: {
       name: resolvedName,
       role: existingMeta.role || 'creator',
       stripeAccountId: cleanAccountId,
-      stripeConnected: params.summary.payoutVerified,
-      payoutVerified: params.summary.payoutVerified,
+      stripeConnected: isFullyConnected,
+      payoutVerified: isFullyConnected,
       payoutsEnabled: params.summary.payoutsEnabled,
       chargesEnabled: params.summary.chargesEnabled,
       detailsSubmitted: params.summary.detailsSubmitted,
+      transfersActive: params.summary.transfersActive,
       stripeRequirementsDue: params.summary.requirementsDue,
       stripeDisabledReason: params.summary.disabledReason,
       ...(params.ibanNormalized
@@ -406,11 +424,22 @@ export async function persistCreatorStripeConnectState(params: {
                 payload: {
                   email: resolvedEmail,
                   stripeAccountId: cleanAccountId,
-                  stripeConnected: params.summary.payoutVerified,
-                  payoutVerified: params.summary.payoutVerified,
+                  stripeConnected: Boolean(
+                    params.summary.payoutVerified &&
+                      params.summary.payoutsEnabled &&
+                      params.summary.detailsSubmitted &&
+                      params.summary.transfersActive
+                  ),
+                  payoutVerified: Boolean(
+                    params.summary.payoutVerified &&
+                      params.summary.payoutsEnabled &&
+                      params.summary.detailsSubmitted &&
+                      params.summary.transfersActive
+                  ),
                   payoutsEnabled: params.summary.payoutsEnabled,
                   chargesEnabled: params.summary.chargesEnabled,
                   detailsSubmitted: params.summary.detailsSubmitted,
+                  transfersActive: params.summary.transfersActive,
                   payoutConfig: mergedPayoutConfig,
                 },
               },

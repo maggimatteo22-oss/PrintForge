@@ -98,6 +98,10 @@ function sanitizeIncomingPayoutConfig(params: {
 
   const {
     payout_verified: _omitPv,
+    payouts_enabled: _omitPe,
+    charges_enabled: _omitCe,
+    details_submitted: _omitDs,
+    transfers_active: _omitTa,
     verificationStatus: _omitVs,
     ...cleanExistingPayout
   } = (existingPayout || {}) as Record<string, any>;
@@ -218,7 +222,17 @@ async function upsertSafeCloudProfile(params: {
   const chargesEnabled = Boolean(
     verifiedStripeAccountId && existingMeta?.chargesEnabled === true
   );
-  const payoutVerified = Boolean(verifiedStripeAccountId && payoutsEnabled && detailsSubmitted);
+  const transfersActive = Boolean(
+    verifiedStripeAccountId &&
+      payoutsEnabled &&
+      detailsSubmitted &&
+      (existingMeta?.transfersActive === true ||
+        existingMeta?.payoutConfig?.transfers_active === true ||
+        chargesEnabled)
+  );
+  const payoutVerified = Boolean(
+    verifiedStripeAccountId && payoutsEnabled && detailsSubmitted && transfersActive
+  );
   const resolvedCreatorAddress =
     params.creatorAddress ?? existingMeta.creatorAddress ?? null;
 
@@ -237,8 +251,19 @@ async function upsertSafeCloudProfile(params: {
     payoutsEnabled,
     chargesEnabled,
     detailsSubmitted,
+    transfersActive,
     creatorData: params.creatorData ?? existingMeta.creatorData ?? null,
-    payoutConfig: params.payoutConfig ?? existingMeta.payoutConfig ?? null,
+    payoutConfig: params.payoutConfig
+      ? {
+          ...params.payoutConfig,
+          stripeAccountId: verifiedStripeAccountId,
+          payout_verified: payoutVerified,
+          payouts_enabled: payoutsEnabled,
+          charges_enabled: chargesEnabled,
+          details_submitted: detailsSubmitted,
+          transfers_active: transfersActive,
+        }
+      : existingMeta.payoutConfig ?? null,
     ...(resolvedCreatorAddress ? { creatorAddress: resolvedCreatorAddress } : {}),
     syncedAt: new Date().toISOString(),
   };
@@ -481,7 +506,17 @@ export async function POST(req: NextRequest) {
         const chargesEnabled = Boolean(
           stripeAccountId && existingMeta?.chargesEnabled === true
         );
-        const payoutVerified = Boolean(stripeAccountId && payoutsEnabled && detailsSubmitted);
+        const transfersActive = Boolean(
+          stripeAccountId &&
+            payoutsEnabled &&
+            detailsSubmitted &&
+            (existingMeta?.transfersActive === true ||
+              existingMeta?.payoutConfig?.transfers_active === true ||
+              chargesEnabled)
+        );
+        const payoutVerified = Boolean(
+          stripeAccountId && payoutsEnabled && detailsSubmitted && transfersActive
+        );
 
         return NextResponse.json({
           success: true,
@@ -497,6 +532,7 @@ export async function POST(req: NextRequest) {
                 payoutsEnabled,
                 chargesEnabled,
                 detailsSubmitted,
+                transfersActive,
                 stripeConnected: payoutVerified,
                 ...(storedCreatorAddress ? { creatorAddress: storedCreatorAddress } : {}),
                 payoutConfig: existingMeta?.payoutConfig
@@ -507,6 +543,7 @@ export async function POST(req: NextRequest) {
                       payouts_enabled: payoutsEnabled,
                       charges_enabled: chargesEnabled,
                       details_submitted: detailsSubmitted,
+                      transfers_active: transfersActive,
                     }
                   : null,
               }

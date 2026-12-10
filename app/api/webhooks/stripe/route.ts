@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { stripe } from '@/lib/stripe/stripeClient';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { retrieveConnectedAccountUnified } from '@/lib/stripe/accountsV2';
 import {
   buildOrderTransferGroup,
   isUuid,
@@ -228,7 +229,13 @@ export async function POST(req: NextRequest) {
 
       case 'account.updated': {
         const account = event.data.object as Stripe.Account;
-        const summary = summarizeStripeConnectAccount(account);
+        let summary = summarizeStripeConnectAccount(account);
+        try {
+          const unified = await retrieveConnectedAccountUnified(account.id, stripe);
+          summary = unified.summary;
+        } catch {
+          // Fallback to webhook event payload summary
+        }
         await persistCreatorStripeConnectState({
           stripeAccountId: account.id,
           userId: account.metadata?.makerId || null,

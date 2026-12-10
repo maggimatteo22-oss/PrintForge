@@ -4047,21 +4047,87 @@
       width: 100%;
     }
   
-    /* STRIPE CONNECT BUTTON IN LIGHT MODE & HIGH CONTRAST */
-    html.light #btnCreatorConnectStripe,
-    #btnCreatorConnectStripe {
-      background-color: #635BFF !important;
+    .pf-stripe-connected-btn,
+    html.light .pf-stripe-connected-btn,
+    #creatorHubHeaderActions > button.pf-stripe-connected-btn,
+    html.light #creatorHubHeaderActions > button.pf-stripe-connected-btn {
+      background-color: #000000 !important;
       color: #FFFFFF !important;
-      border-color: #4E44E6 !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45) !important;
     }
-    html.light #btnCreatorConnectStripe span,
-    html.light #btnCreatorConnectStripe i,
-    html.light #btnCreatorConnectStripe svg,
-    #btnCreatorConnectStripe span,
-    #btnCreatorConnectStripe i,
-    #btnCreatorConnectStripe svg {
+    .pf-stripe-connected-btn:hover,
+    html.light .pf-stripe-connected-btn:hover,
+    #creatorHubHeaderActions > button.pf-stripe-connected-btn:hover,
+    html.light #creatorHubHeaderActions > button.pf-stripe-connected-btn:hover {
+      background-color: #111114 !important;
       color: #FFFFFF !important;
-      fill: none !important;
+      border-color: rgba(255, 255, 255, 0.45) !important;
+    }
+    .pf-stripe-connected-btn span,
+    .pf-stripe-connected-btn i,
+    .pf-stripe-connected-btn svg,
+    html.light .pf-stripe-connected-btn span,
+    html.light .pf-stripe-connected-btn i,
+    html.light .pf-stripe-connected-btn svg,
+    #creatorHubHeaderActions > button.pf-stripe-connected-btn span,
+    html.light #creatorHubHeaderActions > button.pf-stripe-connected-btn span,
+    #creatorHubHeaderActions > button.pf-stripe-connected-btn svg,
+    html.light #creatorHubHeaderActions > button.pf-stripe-connected-btn svg {
+      color: #FFFFFF !important;
+      stroke: #FFFFFF !important;
+    }
+
+    /* CREATOR HUB HEADER: MONOCHROME BUTTONS & MOBILE RESPONSIVE LAYOUT */
+    #creatorHubHeaderActions > button {
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+    #creatorHubHeaderActions > button.hidden {
+      display: none !important;
+    }
+    html.light #creatorHubHeaderActions > button:not(.pf-stripe-connected-btn),
+    html.light #creatorHubHeaderActions > button:not(.pf-stripe-connected-btn) span {
+      color: #0F172A !important;
+    }
+    html.light #creatorHubHeaderActions #i18n-creatorEarnedTotalLabel {
+      color: #475569 !important;
+    }
+    html.light #creatorHubHeaderActions > button:not(.pf-stripe-connected-btn) svg {
+      stroke: #0F172A !important;
+    }
+    @media screen and (max-width: 768px) {
+      #creatorHubHeader {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.875rem !important;
+      }
+      #creatorHubHeaderActions {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        gap: 0.5rem !important;
+      }
+      #creatorHubHeaderActions > button:not(.hidden),
+      #creatorHubHeaderActions > div:not(.hidden) {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        justify-content: space-between !important;
+        padding: 0.65rem 0.875rem !important;
+        box-sizing: border-box !important;
+        white-space: normal !important;
+      }
+      #creatorHubHeaderActions > button,
+      #creatorHubHeaderActions > button span {
+        font-size: 12.5px !important;
+        line-height: 1.3 !important;
+      }
+      #creatorHubHeaderActions #i18n-creatorEarnedTotalLabel {
+        font-size: 11px !important;
+      }
     }
 
     /* Validazione rigorosa campi obbligatori (massima specificità sopra ogni tema) */
@@ -4501,8 +4567,8 @@
       <div class="max-w-6xl mx-auto space-y-8 px-3 sm:px-0">
         
         <!-- Header Sezione Creator -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-5">
-          <div class="space-y-1">
+        <div id="creatorHubHeader" class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+          <div class="space-y-1 min-w-0">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono text-zinc-300">
               <span class="uppercase tracking-wider font-bold" id="i18n-creatorHubOverline">Gestione Portfolio · Creator Hub</span>
             </div>
@@ -4514,25 +4580,34 @@
             </p>
           </div>
           
-          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-            <div onclick="openCreatorEarningsModal()" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 inline-flex items-center gap-2 shadow-sm whitespace-nowrap shrink-0 flex-nowrap cursor-pointer hover:bg-emerald-500/15 transition active:scale-95" style="white-space: nowrap !important; flex-shrink: 0 !important; min-width: max-content !important;" title="Visualizza registro incassi privato (Stripe Connect)">
-              <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-              <span class="text-[10px] font-mono text-zinc-400 uppercase select-none" style="white-space: nowrap !important; flex-shrink: 0 !important;" id="i18n-creatorEarnedTotalLabel">INCASSATO:</span>
-              <span class="font-mono font-bold text-emerald-400 text-xs tabular-nums" style="white-space: nowrap !important; word-break: keep-all !important; flex-shrink: 0 !important; display: inline-block !important;" id="creatorEarnedTotalBadge">€&nbsp;0,00</span>
-            </div>
-            <button type="button" id="btnCreatorConnectStripe" onclick="connectStripeDirectOrOpenModal(this)" class="px-4 py-2.5 rounded-xl bg-[#635BFF] hover:bg-[#5249ea] text-white border border-[#7A73FF] font-cyber font-bold text-xs flex items-center gap-2 transition active:scale-95 shadow-lg cursor-pointer">
-              <i data-lucide="credit-card" class="w-4 h-4 text-white"></i>
-              <span class="text-white font-extrabold tracking-wide drop-shadow-sm" id="i18n-creatorStripeBtn">Collega Stripe Connect</span>
+          <div id="creatorHubHeaderActions" class="flex flex-wrap items-center gap-2 w-full md:w-auto min-w-0">
+            <button type="button" id="btnCreatorEarningsBadge" onclick="openCreatorEarningsModal()" class="btn-kowalski-secondary px-3.5 py-2 rounded-xl inline-flex items-center justify-between md:justify-start gap-2 shadow-sm cursor-pointer transition active:scale-95 min-w-0" title="Visualizza registro incassi privato">
+              <span class="inline-flex items-center gap-2 min-w-0">
+                <i data-lucide="wallet" class="w-3.5 h-3.5 text-zinc-300 shrink-0"></i>
+                <span class="text-[10px] font-mono text-zinc-400 uppercase select-none whitespace-nowrap" id="i18n-creatorEarnedTotalLabel">INCASSATO:</span>
+              </span>
+              <span class="font-mono font-bold text-white text-xs tabular-nums whitespace-nowrap shrink-0" id="creatorEarnedTotalBadge">€&nbsp;0,00</span>
             </button>
-            <div id="badgeCreatorIbanConfigured" class="hidden px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-zinc-200 font-mono text-xs flex items-center gap-2 shadow-sm whitespace-nowrap">
-              <i data-lucide="credit-card" id="badgeCreatorIbanIcon" class="w-4 h-4 text-emerald-400"></i>
-              <span id="badgeCreatorIbanText">IBAN CONFIGURATO</span>
-              <button type="button" id="btnBadgeConnectStripeDirect" onclick="connectStripeDirectOrOpenModal(this)" class="px-2 py-0.5 rounded bg-[#635BFF] hover:bg-[#5249ea] text-white font-sans font-bold text-[10px] ml-1 cursor-pointer transition">Collega Stripe ↗</button>
-              <button type="button" onclick="openPayoutConfigModal()" class="text-[10px] text-zinc-400 hover:text-white underline ml-1 cursor-pointer">Modifica</button>
-            </div>
-            <button type="button" onclick="navigateTo('creator-requests')" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-cyber font-bold text-xs flex items-center gap-2 border border-white/10 transition">
-              <i data-lucide="inbox" class="w-4 h-4"></i>
-              <span id="i18n-creatorHubRequestsFeedBtn">Bacheca Richieste</span>
+            <button type="button" id="btnCreatorConnectStripe" onclick="connectStripeDirectOrOpenModal(this)" class="btn-kowalski-secondary px-3.5 py-2 rounded-xl text-white font-cyber font-bold text-xs inline-flex items-center justify-between md:justify-center gap-2 transition active:scale-95 shadow-sm cursor-pointer min-w-0" title="Prosegui su Stripe Connect per collegare e verificare il conto">
+              <span class="inline-flex items-center gap-2 min-w-0">
+                <i data-lucide="credit-card" id="creatorStripeBtnIcon" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+                <span class="font-bold tracking-wide truncate" id="i18n-creatorStripeBtn">Prosegui su Stripe Connect</span>
+              </span>
+              <i data-lucide="arrow-up-right" id="creatorStripeBtnArrow" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+            </button>
+            <button type="button" id="badgeCreatorIbanConfigured" onclick="openPayoutConfigModal()" class="hidden btn-kowalski-secondary px-3.5 py-2 rounded-xl text-zinc-200 font-mono text-xs inline-flex items-center justify-between md:justify-center gap-2 shadow-sm cursor-pointer transition active:scale-95 min-w-0" title="Apri coordinate bancarie e verifica Stripe Connect">
+              <span class="inline-flex items-center gap-2 min-w-0">
+                <i data-lucide="credit-card" id="badgeCreatorIbanIcon" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+                <span id="badgeCreatorIbanText" class="truncate">IBAN CONFIGURATO</span>
+              </span>
+              <i data-lucide="settings" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+            </button>
+            <button type="button" id="btnCreatorHubRequestsFeed" onclick="navigateTo('creator-requests')" class="btn-kowalski-secondary px-3.5 py-2 rounded-xl text-white font-cyber font-bold text-xs inline-flex items-center justify-between md:justify-center gap-2 transition active:scale-95 cursor-pointer min-w-0">
+              <span class="inline-flex items-center gap-2 min-w-0">
+                <i data-lucide="inbox" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+                <span id="i18n-creatorHubRequestsFeedBtn" class="truncate">Bacheca Richieste</span>
+              </span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-400 shrink-0 md:hidden"></i>
             </button>
           </div>
         </div>
@@ -4618,9 +4693,9 @@
           </div>
 
           <!-- BANNER BLOCCO CREATOR SENZA VERIFICA STRIPE CONNECT -->
-          <div id="creatorUploadLockedBanner" class="hidden p-3.5 sm:p-4 rounded-xl bg-white/[0.04] border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs mb-3">
+          <div id="creatorUploadLockedBanner" class="hidden p-3.5 sm:p-4 rounded-xl bg-white/[0.04] border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs mb-3">
             <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <div class="w-8 h-8 rounded-lg bg-white/10 text-white border border-white/15 flex items-center justify-center shrink-0">
                 <i data-lucide="lock" class="w-4 h-4"></i>
               </div>
               <div>
@@ -4629,7 +4704,7 @@
               </div>
             </div>
             <button type="button" id="btnCreatorUploadLockedVerify" onclick="connectStripeDirectOrOpenModal(this)" class="btn-kowalski-primary px-3.5 py-2 rounded-lg text-black font-cyber font-bold text-xs shrink-0 cursor-pointer shadow transition active:scale-95">
-              Verifica su Stripe ↗
+              Prosegui su Stripe Connect
             </button>
           </div>
 
@@ -5760,7 +5835,7 @@
     <!-- ===================================================================== -->
     <section id="view-client-request" class="space-y-8 hidden">
       
-      <div class="border-b border-white/[0.08] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div id="clientRequestCreationHeader" class="border-b border-white/[0.08] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-white border border-white/20" id="i18n-reqHeaderBadge">INSTANT QUOTING ENGINE</span>
@@ -6866,12 +6941,12 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
           <div class="space-y-1">
             <div class="flex items-center gap-2">
-              <span class="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider">PANNELLO COMMESSE ATTIVE</span>
+              <span id="clientRequestsSectionKicker" class="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider">PANNELLO COMMESSE ATTIVE</span>
             </div>
-            <h3 class="text-base sm:text-xl font-cyber font-bold text-white uppercase tracking-wide">
+            <h3 id="clientRequestsSectionTitle" class="text-base sm:text-xl font-cyber font-bold text-white uppercase tracking-wide">
               LE TUE RICHIESTE DI MANIFATTURA 3D · STATO ORDINI
             </h3>
-            <p class="text-xs text-zinc-400 font-sans">
+            <p id="clientRequestsSectionSubtitle" class="text-xs text-zinc-400 font-sans">
               Monitora lo stato di lavorazione in tempo reale (In attesa del Creator, In lavorazione, Completato) e lascia la recensione certificata.
             </p>
           </div>
@@ -8323,8 +8398,8 @@
           <!-- Pulsante Stripe Connect Onboarding -->
           <div class="pt-1 space-y-2">
             <button type="submit" id="btnPayoutSubmit" class="btn-kowalski-primary w-full py-3 rounded-xl font-cyber font-bold text-xs tracking-wider flex items-center justify-center gap-2 shadow-lg transition active:scale-95 cursor-pointer">
-              <i data-lucide="arrow-up-right" class="w-4 h-4 text-black"></i>
-              <span id="btnPayoutSubmitText">Prosegui su Stripe Connect per verificare</span>
+              <i data-lucide="arrow-up-right" id="btnPayoutSubmitIcon" class="w-4 h-4 text-black"></i>
+              <span id="btnPayoutSubmitText">Prosegui su Stripe Connect</span>
             </button>
           </div>
 
@@ -8854,8 +8929,7 @@
       <span class="w-2 h-2 rounded-full bg-[#FFFFFF] shadow-[0_0_10px_#FFFFFF] animate-pulse"></span>
     </div>
     <div class="flex flex-col">
-      <span class="text-[9px] font-mono text-[#FFFFFF] font-bold uppercase tracking-wider">PrintForge System</span>
-      <span id="toastMessage" class="text-white font-medium tracking-tight text-xs">Operazione completata con successo</span>
+      <span id="toastMessage" class="text-white font-medium tracking-tight text-xs"></span>
     </div>
   </div>
 
@@ -12087,6 +12161,42 @@
     }
     window.getClientVisibleBroadcastRequests = getClientVisibleBroadcastRequests;
 
+    function isClientBroadcastRequestActive(r) {
+      if (!r || !r.id || r.isDeleted || r.deletedByClient || r.hiddenForClient || r.isRejected) return false;
+      if (typeof getDeletedRequestIds === 'function' && getDeletedRequestIds().has(r.id)) return false;
+      if (r.isCompleted === true || r.isClosed === true || r.isDelivered === true || r.escrowReleased === true) return false;
+      if (r.stripeTransferId && String(r.stripeTransferId).trim()) return false;
+      const paySt = String(r.paymentStatus || '').toLowerCase().trim();
+      if (paySt === 'released_to_maker' || paySt === 'refunded' || paySt === 'cancelled' || paySt === 'canceled') return false;
+      const shipSt = String(r.shippingStatus || '').toLowerCase().trim();
+      if (shipSt === 'delivered' || shipSt === 'cancelled' || shipSt === 'canceled') return false;
+      const stUp = String(r.status || '').toUpperCase().trim();
+      if (
+        stUp.includes('COMPLETAT') ||
+        stUp.includes('CONSEGNAT') ||
+        stUp.includes('SVINCOLAT') ||
+        stUp.includes('RIMBORSAT') ||
+        stUp.includes('CANCELLAT') ||
+        stUp.includes('ANNULLAT') ||
+        stUp.includes('RIFIUTAT') ||
+        stUp === 'COMPLETED' ||
+        stUp === 'DELIVERED' ||
+        stUp === 'CLOSED' ||
+        stUp === 'CANCELLED' ||
+        stUp === 'REFUNDED' ||
+        stUp === 'DELETED'
+      ) {
+        return false;
+      }
+      return true;
+    }
+    window.isClientBroadcastRequestActive = isClientBroadcastRequestActive;
+
+    function getClientActiveBroadcastRequests() {
+      return getClientVisibleBroadcastRequests().filter(isClientBroadcastRequestActive);
+    }
+    window.getClientActiveBroadcastRequests = getClientActiveBroadcastRequests;
+
     function findExistingActiveShowcaseRequest(showcaseWorkId) {
       const workId = String(showcaseWorkId || '').trim();
       if (!workId || !AppState.user || !AppState.user.isLoggedIn) return null;
@@ -12290,7 +12400,7 @@
 
       const reviewOpen = document.getElementById('modalOrderReviewEscrow') && !document.getElementById('modalOrderReviewEscrow').classList.contains('hidden');
       const curView = AppState.currentView || 'client-home';
-      const autoOpenViews = ['client-request', 'showcase-order', 'explore', 'client-home'];
+      const autoOpenViews = ['client-request', 'my-requests', 'showcase-order', 'explore', 'client-home'];
       if (isRfpQcValidated && !info.suppressAutoOpen && !reviewOpen && autoOpenViews.includes(curView) && typeof openEscrowForRequest === 'function') {
         openEscrowForRequest(rfp.id);
       } else if (!info.suppressAutoOpen && !reviewOpen && autoOpenViews.includes(curView) && typeof renderBroadcastTable === 'function') {
@@ -13356,12 +13466,18 @@
               AppState.user.stripeAccountId = payload.stripeAccountId || AppState.user.stripeAccountId || null;
               changed = true;
             }
-            if (payload.payoutVerified !== undefined || payload.payoutsEnabled !== undefined) {
-              const verified = Boolean(payload.payoutVerified && payload.payoutsEnabled);
+            if (payload.payoutVerified !== undefined || payload.payoutsEnabled !== undefined || payload.transfersActive !== undefined) {
+              const verified = Boolean(
+                payload.payoutVerified &&
+                payload.payoutsEnabled &&
+                payload.detailsSubmitted !== false &&
+                (payload.transfersActive === true || payload.chargesEnabled === true)
+              );
               AppState.user.payoutVerified = verified;
               AppState.user.payoutsEnabled = Boolean(payload.payoutsEnabled);
               AppState.user.chargesEnabled = Boolean(payload.chargesEnabled);
               AppState.user.detailsSubmitted = Boolean(payload.detailsSubmitted);
+              AppState.user.transfersActive = Boolean(payload.transfersActive || (verified && payload.chargesEnabled));
               AppState.user.stripeConnected = verified;
               changed = true;
             }
@@ -13389,10 +13505,6 @@
               if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
               if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
               if (typeof renderPayoutModalStatusBanner === 'function') renderPayoutModalStatusBanner();
-
-              showToast(currentLang === 'it' 
-                ? '☁️ Stato conto e verifica Stripe sincronizzati in tempo reale!' 
-                : '☁️ Account details & Stripe status synced in real-time!', 'success');
             }
           }
         });
@@ -13687,7 +13799,7 @@
       const isClientOpenPolling = Boolean(
         isLoggedIn &&
         AppState.user.role !== 'creator' &&
-        ['client-request', 'showcase-order'].includes(v) &&
+        ['client-request', 'my-requests', 'showcase-order'].includes(v) &&
         hasClientOpenPendingOrders()
       );
       const isOrderRoomPolling = Boolean(isLoggedIn && v === 'order-room' && AppState.activeEscrowOrder && AppState.activeEscrowOrder.id);
@@ -13721,11 +13833,11 @@
             return;
           }
           const curV = AppState.currentView || 'client-home';
-          if (AppState.user.role !== 'creator' && ['client-request', 'showcase-order'].includes(curV) && !hasClientOpenPendingOrders()) {
+          if (AppState.user.role !== 'creator' && ['client-request', 'my-requests', 'showcase-order'].includes(curV) && !hasClientOpenPendingOrders()) {
             startBroadcastSyncPolling();
             return;
           }
-          if (!['client-request', 'showcase-order', 'creator-requests', 'order-room', 'deal-chat'].includes(curV)) {
+          if (!['client-request', 'my-requests', 'showcase-order', 'creator-requests', 'order-room', 'deal-chat'].includes(curV)) {
             startBroadcastSyncPolling();
             return;
           }
@@ -23965,7 +24077,7 @@ END-ISO-10303-21;`;
         const shortcutPortfolio = isEn ? 'My Projects & Portfolio' : isEs ? 'Mis Proyectos' : 'I Miei Progetti';
         const shortcutRequests = isEn ? 'Client Requests Board' : isEs ? 'Solicitudes de Clientes' : 'Bacheca Richieste';
         const shortcutCad = isEn ? 'CAD Studio & Metrology' : isEs ? 'Estudio CAD 3D' : 'Studio CAD & Metrologia';
-        const shortcutMyOrders = isEn ? 'My Orders & RFPs' : isEs ? 'Mis Pedidos' : 'Le Mie Richieste / Ordini';
+        const shortcutMyOrders = isEn ? 'My Orders' : isEs ? 'Mis Pedidos' : 'I Miei Ordini';
         const shortcutNewRfp = isEn ? 'Submit a Request' : isEs ? 'Nueva Solicitud' : 'Nuovo Ordine 3D';
         const shortcutExplore = isEn ? '2D Showcase' : isEs ? 'Explorar Creadores' : 'Vetrina Globale';
         const logoutActionTitle = isEn ? 'Sign Out' : isEs ? 'Cerrar Sesión' : 'Disconnetti Account';
@@ -24063,33 +24175,35 @@ END-ISO-10303-21;`;
                   ` : ''}
                   <div class="pt-1 mt-1 border-t border-white/[0.08]">
                     ${hasVerifiedStripe ? `
-                      <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-[11px] font-mono">
-                        <div class="flex items-center gap-1.5 truncate">
-                          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                          <span class="truncate">Stripe ✓ · ${getPayoutMaskedIban() || 'Verificato'}</span>
-                        </div>
-                        <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="text-[10px] text-emerald-300 hover:text-white underline shrink-0 ml-1 cursor-pointer">${payoutManageLbl}</button>
-                      </div>
+                      <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="pf-stripe-connected-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#000000] text-[#FFFFFF] border border-white/25 text-[11px] font-mono cursor-pointer transition">
+                        <span class="flex items-center gap-1.5 truncate text-[#FFFFFF]">
+                          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#FFFFFF] shrink-0"></i>
+                          <span class="truncate font-bold text-[#FFFFFF]">Stripe Connect connesso</span>
+                        </span>
+                        <span class="text-[10px] text-zinc-300 underline shrink-0 ml-1">${payoutManageLbl}</span>
+                      </button>
                     ` : hasConfiguredIban ? `
-                      <div class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/35 text-amber-200 text-[11px] font-mono">
+                      <div class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/15 text-zinc-200 text-[11px] font-mono">
                         <button type="button" onclick="connectStripeDirectOrOpenModal(this); closeUserProfileDropdown();" class="flex items-center gap-1.5 truncate text-left hover:text-white cursor-pointer">
-                          <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
-                          <span class="truncate">${isEn ? 'Verify Stripe Connect ↗' : 'Verifica Stripe ↗'}</span>
+                          <i data-lucide="credit-card" class="w-3.5 h-3.5 text-zinc-300 shrink-0"></i>
+                          <span class="truncate">${isEn ? 'Continue on Stripe Connect' : isEs ? 'Continuar en Stripe Connect' : 'Prosegui su Stripe Connect'}</span>
                         </button>
-                        <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="text-[10px] text-zinc-300 hover:text-white underline shrink-0 ml-1 cursor-pointer">${payoutManageLbl}</button>
+                        <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="text-[10px] text-zinc-400 hover:text-white shrink-0 ml-1 cursor-pointer inline-flex items-center gap-1" title="${payoutManageLbl}">
+                          <i data-lucide="settings" class="w-3 h-3 text-zinc-400"></i>
+                        </button>
                       </div>
                     ` : `
                       <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
                         <div class="flex items-center gap-1.5">
-                          <i data-lucide="credit-card" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
-                          <span class="font-medium text-[11px]">${payoutMenuLabel}</span>
+                          <i data-lucide="credit-card" class="w-3.5 h-3.5 text-zinc-300 shrink-0"></i>
+                          <span class="font-medium text-[11px]">${isEn ? 'Continue on Stripe Connect' : isEs ? 'Continuar en Stripe Connect' : 'Prosegui su Stripe Connect'}</span>
                         </div>
-                        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">${payoutConfigureLbl}</span>
+                        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 border border-white/15">${payoutConfigureLbl}</span>
                       </button>
                     `}
                   </div>
                 ` : `
-                  <button type="button" onclick="navigateTo('my-requests'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
+                  <button type="button" id="profileShortcutMyOrdersBtn" onclick="navigateTo('my-requests'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
                     <i data-lucide="package" class="w-3.5 h-3.5 text-zinc-400"></i>
                     <span class="font-medium">${shortcutMyOrders}</span>
                   </button>
@@ -32558,7 +32672,7 @@ const warnBox = document.getElementById('budgetWarningBox');
     const PF_LAST_VIEW_STORAGE_KEY = 'printforge_last_view_state';
     const PF_REQUEST_DRAFT_STORAGE_KEY = 'printforge_request_form_draft';
     const PF_VALID_VIEWS = [
-      'login-gate', 'client-home', 'client-request', 'creator-requests',
+      'login-gate', 'client-home', 'client-request', 'my-requests', 'creator-requests',
       'deal-chat', 'studio', 'activity', 'order-room', 'explore',
       'creator-portfolio', 'showcase-order'
     ];
@@ -32572,7 +32686,8 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (v === 'activity' || v === 'attivita' || v === 'workstation') return 'activity';
       if (v === 'chat' || v === 'deal-chat') return 'deal-chat';
       if (v === 'portfolio' || v === 'creator-portfolio') return 'creator-portfolio';
-      if (v === 'live-requests' || v === 'my-requests' || v === 'instant-quote' || v === 'richieste-cliente') return 'client-request';
+      if (v === 'my-requests' || v === 'my-orders' || v === 'i-miei-ordini') return 'my-requests';
+      if (v === 'live-requests' || v === 'instant-quote' || v === 'richieste-cliente') return 'client-request';
       if (v === 'creator-requests' || v === 'bacheca') return 'creator-requests';
       if (v === 'richieste' || v === 'requests') {
         return (typeof AppState !== 'undefined' && AppState.user && AppState.user.role === 'creator') ? 'creator-requests' : 'client-request';
@@ -32771,6 +32886,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           'client-home': '/',
           'explore': '/esplora',
           'client-request': '/live-requests',
+          'my-requests': '/my-orders',
           'creator-requests': '/richieste',
           'order-room': '/escrow',
           'activity': '/activity',
@@ -32822,15 +32938,20 @@ const warnBox = document.getElementById('budgetWarningBox');
         return;
       }
     }
-      // PROTEZIONE ESCLUSIVA PAGINA RICHIESTE CLIENTE
-      if (viewId === 'client-request') {
+      // PROTEZIONE ESCLUSIVA PAGINA RICHIESTE CLIENTE & I MIEI ORDINI
+      if (viewId === 'client-request' || viewId === 'my-requests') {
         const isClient = AppState.user && AppState.user.isLoggedIn && AppState.user.role === 'client';
         if (!isClient) {
           const isEn = currentLang === 'en';
           const isEs = currentLang === 'es';
           if (!AppState.user || !AppState.user.isLoggedIn) {
             if (!isRestoring) {
-              showToast(isEn ? 'Please log in as a Client to submit requests.' : isEs ? 'Inicia sesión como Cliente para enviar solicitudes.' : 'Accedi come Cliente per configurare e inviare richieste.', 'info');
+              showToast(
+                viewId === 'my-requests'
+                  ? (isEn ? 'Please log in as a Client to view your active orders.' : isEs ? 'Inicia sesión como Cliente para ver tus pedidos activos.' : 'Accedi come Cliente per visualizzare i tuoi ordini attivi.')
+                  : (isEn ? 'Please log in as a Client to submit requests.' : isEs ? 'Inicia sesión como Cliente para enviar solicitudes.' : 'Accedi come Cliente per configurare e inviare richieste.'),
+                'info'
+              );
             }
             setGateRole('client');
             navigateTo('login-gate');
@@ -33044,12 +33165,62 @@ const warnBox = document.getElementById('budgetWarningBox');
         }
       });
 
-      const targetId = (viewId === 'activity') ? 'view-studio' : `view-${viewId}`;
+      const targetId = (viewId === 'activity')
+        ? 'view-studio'
+        : (viewId === 'my-requests')
+        ? 'view-client-request'
+        : `view-${viewId}`;
       const activeSec = document.getElementById(targetId);
       if (activeSec) {
         activeSec.classList.remove('hidden');
         void activeSec.offsetWidth; // Force reflow to trigger transition
         activeSec.classList.add('view-spring-enter');
+      }
+
+      // In 'my-requests' ("I Miei Ordini") mostra ESCLUSIVAMENTE le richieste broadcast attive, senza MAI aprire il modulo "Fai una richiesta"
+      if (viewId === 'my-requests' || viewId === 'client-request') {
+        const isMyOrdersMode = (viewId === 'my-requests');
+        const reqCreateHeader = document.getElementById('clientRequestCreationHeader');
+        const reqCreateForm = document.getElementById('formBroadcastRequest');
+        const reqWrapper = document.getElementById('clientRequestsSectionWrapper');
+        const reqKicker = document.getElementById('clientRequestsSectionKicker');
+        const reqSecTitle = document.getElementById('clientRequestsSectionTitle');
+        const reqSecSub = document.getElementById('clientRequestsSectionSubtitle');
+        const isEn = currentLang === 'en';
+        const isEs = currentLang === 'es';
+
+        if (reqCreateHeader) {
+          reqCreateHeader.classList.toggle('hidden', isMyOrdersMode);
+          if (reqCreateHeader.style) reqCreateHeader.style.display = isMyOrdersMode ? 'none' : '';
+        }
+        if (reqCreateForm) {
+          reqCreateForm.classList.toggle('hidden', isMyOrdersMode);
+          if (reqCreateForm.style) reqCreateForm.style.display = isMyOrdersMode ? 'none' : '';
+        }
+        if (reqWrapper) {
+          if (isMyOrdersMode) {
+            reqWrapper.classList.remove('mt-10', 'pt-8', 'border-t', 'border-white/10');
+            reqWrapper.classList.add('mt-0', 'pt-0');
+          } else {
+            reqWrapper.classList.remove('mt-0', 'pt-0');
+            reqWrapper.classList.add('mt-10', 'pt-8', 'border-t', 'border-white/10');
+          }
+        }
+        if (reqKicker) {
+          reqKicker.innerText = isMyOrdersMode
+            ? (isEn ? 'ACTIVE BROADCAST REQUESTS' : isEs ? 'SOLICITUDES BROADCAST ACTIVAS' : 'RICHIESTE BROADCAST ATTIVE')
+            : 'PANNELLO COMMESSE ATTIVE';
+        }
+        if (reqSecTitle) {
+          reqSecTitle.innerText = isMyOrdersMode
+            ? (isEn ? 'MY ORDERS · ACTIVE BROADCAST REQUESTS' : isEs ? 'MIS PEDIDOS · SOLICITUDES BROADCAST ACTIVAS' : 'I MIEI ORDINI · RICHIESTE BROADCAST ATTIVE')
+            : 'LE TUE RICHIESTE DI MANIFATTURA 3D · STATO ORDINI';
+        }
+        if (reqSecSub) {
+          reqSecSub.innerText = isMyOrdersMode
+            ? (isEn ? 'Track your active 3D manufacturing broadcast orders in real time.' : isEs ? 'Sigue el estado de tus solicitudes broadcast activas en tiempo real.' : 'Visualizza esclusivamente gli ordini e le richieste broadcast attive del tuo profilo cliente.')
+            : 'Monitora lo stato di lavorazione in tempo reale (In attesa del Creator, In lavorazione, Completato) e lascia la recensione certificata.';
+        }
       }
 
       updateNavigationTabs();
@@ -33059,10 +33230,19 @@ const warnBox = document.getElementById('budgetWarningBox');
         renderCreatorRequestsFeed();
       } else if (viewId === 'order-room') {
         updateEscrowRoom();
+      } else if (viewId === 'my-requests') {
+        const bTableEl = document.getElementById('broadcastTableContainer');
+        if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
+        renderBroadcastTable();
+        if (!isRestoring && typeof loadRequestsFromSupabase === 'function') {
+          loadRequestsFromSupabase({ includeCatalog: false });
+        }
       } else if (viewId === 'client-request') {
         if (typeof CustomSelectEngine !== 'undefined') {
           setTimeout(() => { CustomSelectEngine.init(); CustomSelectEngine.refreshAll(); }, 30);
         }
+        const bTableEl = document.getElementById('broadcastTableContainer');
+        if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
         renderBroadcastTable();
       } else if (viewId === 'deal-chat') {
         const participantDeal = (AppState.broadcastRequests || []).find(r =>
@@ -35737,19 +35917,22 @@ const warnBox = document.getElementById('budgetWarningBox');
       const userId = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
 
       // MULTI-TENANT ISOLATION & SINGLE SOURCE OF TRUTH (condiviso con Navbar):
-      const visibleRequests = typeof getClientVisibleBroadcastRequests === 'function'
-        ? getClientVisibleBroadcastRequests()
-        : [];
+      const isMyOrdersView = (typeof AppState !== 'undefined' && AppState.currentView === 'my-requests');
+      const visibleRequests = isMyOrdersView
+        ? (typeof getClientActiveBroadcastRequests === 'function' ? getClientActiveBroadcastRequests() : [])
+        : (typeof getClientVisibleBroadcastRequests === 'function' ? getClientVisibleBroadcastRequests() : []);
 
       if (countBadge) {
-        const countSuffix = isEn ? 'Your active requests' : isEs ? 'Tus solicitudes activas' : 'Le tue richieste inviate';
+        const countSuffix = isMyOrdersView
+          ? (isEn ? 'Active broadcast requests' : isEs ? 'Solicitudes broadcast activas' : 'Richieste broadcast attive')
+          : (isEn ? 'Your active requests' : isEs ? 'Tus solicitudes activas' : 'Le tue richieste inviate');
         countBadge.innerText = `${visibleRequests.length} ${countSuffix}`;
       }
 
       if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
 
       const paidSetRef = (typeof getPaidEscrowIds === 'function') ? getPaidEscrowIds() : new Set();
-      const tableSig = `${userId}|${currentLang}|${visibleRequests.map(r => {
+      const tableSig = `${userId}|${currentLang}|${isMyOrdersView ? 'active-only' : 'all'}|${visibleRequests.map(r => {
         const unreadCnt = (AppState.unreadDealMessages && AppState.unreadDealMessages[r.id]) || 0;
         const paidNow = Boolean(
           (r.escrowPaid === true || r.paymentStatus === 'paid_in_escrow' || String(r.status || '').toUpperCase().includes('PAGATA IN ESCROW') ||
@@ -35764,21 +35947,15 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (container.dataset) container.dataset.lastRenderSig = tableSig;
 
       if (visibleRequests.length === 0) {
-        const emptyHead = isEn 
-          ? '0 Requests Submitted by Your Account' 
-          : isEs 
-          ? '0 Solicitudes Enviadas con tu Cuenta' 
-          : '0 Richieste Inviate con il Tuo Account';
-        const emptyMsg = isEn 
-          ? 'No broadcast requests submitted by your profile yet.' 
-          : isEs 
-          ? 'Aún no has enviado ninguna solicitud con tu cuenta.' 
-          : 'Non hai ancora inviato richieste con questo account cliente.';
-        const emptySub = isEn
-          ? 'Fill out the form above to submit your 3D manufacturing project. Each client only sees their own jobs.'
-          : isEs
-          ? 'Rellena el formulario de arriba para enviar tu proyecto de impresión 3D. Cada cliente solo ve sus pedidos.'
-          : 'Compila il modulo sopra per inviare il tuo progetto 3D. Ogni cliente visualizza solo ed esclusivamente le proprie commesse.';
+        const emptyHead = isMyOrdersView
+          ? (isEn ? '0 Active Broadcast Requests' : isEs ? '0 Solicitudes Broadcast Activas' : '0 Richieste Broadcast Attive')
+          : (isEn ? '0 Requests Submitted by Your Account' : isEs ? '0 Solicitudes Enviadas con tu Cuenta' : '0 Richieste Inviate con il Tuo Account');
+        const emptyMsg = isMyOrdersView
+          ? (isEn ? 'No active broadcast requests or orders on your account right now.' : isEs ? 'No tienes solicitudes broadcast activas en tu cuenta en este momento.' : 'Non hai richieste broadcast attive in corso sul tuo account.')
+          : (isEn ? 'No broadcast requests submitted by your profile yet.' : isEs ? 'Aún no has enviado ninguna solicitud con tu cuenta.' : 'Non hai ancora inviato richieste con questo account cliente.');
+        const emptySub = isMyOrdersView
+          ? (isEn ? 'Only active client broadcast requests and orders in progress are shown here.' : isEs ? 'Aquí solo se muestran las solicitudes broadcast activas y pedidos en curso.' : 'Qui vengono mostrate esclusivamente le tue richieste broadcast attive e gli ordini in lavorazione.')
+          : (isEn ? 'Fill out the form above to submit your 3D manufacturing project. Each client only sees their own jobs.' : isEs ? 'Rellena el formulario de arriba para enviar tu proyecto de impresión 3D. Cada cliente solo ve sus pedidos.' : 'Compila il modulo sopra per inviare il tuo progetto 3D. Ogni cliente visualizza solo ed esclusivamente le proprie commesse.');
         container.innerHTML = `
           <div class="p-8 sm:p-12 text-center flex flex-col items-center justify-center space-y-3 rounded-2xl broadcast-empty-box bg-white/[0.02]">
             <div class="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-400 shadow-inner">
@@ -38984,8 +39161,11 @@ function renderDealChat(rfpId) {
 
     /* 8. Sonner Toast */
     function showToast(message) {
+      if (!message || !String(message).trim()) return;
       const toast = document.getElementById('toastNotification');
-      document.getElementById('toastMessage').innerText = message;
+      const msgEl = document.getElementById('toastMessage');
+      if (!toast || !msgEl) return;
+      msgEl.innerText = message;
       toast.classList.remove('translate-y-20', 'opacity-0');
       toast.classList.add('translate-y-0', 'opacity-100');
 
@@ -40202,6 +40382,9 @@ function renderDealChat(rfpId) {
 
       // Gestione visibilità stato Stripe Connect & IBAN nella sezione I Miei Progetti
       const stripeBtn = document.getElementById('btnCreatorConnectStripe');
+      const stripeBtnText = document.getElementById('i18n-creatorStripeBtn');
+      const stripeBtnIcon = document.getElementById('creatorStripeBtnIcon');
+      const stripeBtnArrow = document.getElementById('creatorStripeBtnArrow');
       const ibanBadge = document.getElementById('badgeCreatorIbanConfigured');
       const ibanBadgeIcon = document.getElementById('badgeCreatorIbanIcon');
       const isStripeVerified = typeof isPayoutVerifiedAndEnabled === 'function' ? isPayoutVerifiedAndEnabled() : false;
@@ -40211,24 +40394,37 @@ function renderDealChat(rfpId) {
       const t = i18n[currentLang] || i18n.it;
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
+      const connectedLabel = isEn ? 'Stripe Connect connected' : isEs ? 'Stripe Connect conectado' : 'Stripe Connect connesso';
+      const pendingLabel = isEn ? 'Continue on Stripe Connect' : isEs ? 'Continuar en Stripe Connect' : 'Prosegui su Stripe Connect';
 
       if (isStripeVerified) {
         if (stripeBtn) {
-          stripeBtn.style.display = 'none';
-          stripeBtn.classList.add('hidden');
+          stripeBtn.style.display = '';
+          stripeBtn.classList.remove('hidden');
+          stripeBtn.className = 'pf-stripe-connected-btn px-3.5 py-2 rounded-xl bg-[#000000] text-[#FFFFFF] border border-white/25 font-cyber font-bold text-xs inline-flex items-center justify-between md:justify-center gap-2 transition active:scale-95 cursor-pointer min-w-0';
+          if (stripeBtnText) stripeBtnText.innerText = connectedLabel;
+          if (stripeBtnIcon) {
+            if (typeof stripeBtnIcon.setAttribute === 'function') stripeBtnIcon.setAttribute('class', 'w-4 h-4 text-[#FFFFFF] shrink-0');
+            else stripeBtnIcon.className = 'w-4 h-4 text-[#FFFFFF] shrink-0';
+          }
+          if (stripeBtnArrow) stripeBtnArrow.style.display = 'none';
         }
         if (ibanBadge) {
-          ibanBadge.className = 'px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/35 text-emerald-100 font-mono text-xs flex items-center gap-2 shadow-sm whitespace-nowrap';
-          if (ibanBadgeIcon) ibanBadgeIcon.className = 'w-4 h-4 text-emerald-400';
-          const ibanText = document.getElementById('badgeCreatorIbanText');
-          const maskedIbanStr = typeof getPayoutMaskedIban === 'function' ? getPayoutMaskedIban() : '';
-          if (ibanText) {
-            ibanText.innerText = maskedIbanStr ? `STRIPE ✓ · IBAN ${maskedIbanStr}` : (isEn ? 'STRIPE VERIFIED ✓' : 'STRIPE VERIFICATO ✓');
-          }
-          const directConnectBadgeBtn = document.getElementById('btnBadgeConnectStripeDirect');
-          if (directConnectBadgeBtn) {
-            directConnectBadgeBtn.className = 'px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/35 font-sans font-bold text-[10px] ml-1 cursor-pointer transition';
-            directConnectBadgeBtn.innerText = isEn ? 'Stripe Panel ↗' : 'Pannello Stripe ↗';
+          if (isConfigured) {
+            ibanBadge.style.display = '';
+            ibanBadge.className = 'btn-kowalski-secondary px-3.5 py-2 rounded-xl text-white font-mono text-xs inline-flex items-center justify-between md:justify-center gap-2 shadow-sm cursor-pointer transition active:scale-95 min-w-0';
+            if (ibanBadgeIcon) {
+              if (typeof ibanBadgeIcon.setAttribute === 'function') ibanBadgeIcon.setAttribute('class', 'w-4 h-4 text-white shrink-0');
+              else ibanBadgeIcon.className = 'w-4 h-4 text-white shrink-0';
+            }
+            const ibanText = document.getElementById('badgeCreatorIbanText');
+            const maskedIbanStr = typeof getPayoutMaskedIban === 'function' ? getPayoutMaskedIban() : '';
+            if (ibanText) {
+              ibanText.innerText = maskedIbanStr ? `IBAN ${maskedIbanStr}` : (isEn ? 'IBAN CONFIGURED' : 'IBAN CONFIGURATO');
+            }
+          } else {
+            ibanBadge.style.display = 'none';
+            ibanBadge.classList.add('hidden');
           }
         }
         if (lockedBanner) lockedBanner.classList.add('hidden');
@@ -40239,20 +40435,26 @@ function renderDealChat(rfpId) {
         }
       } else if (isConfigured) {
         if (stripeBtn) {
-          stripeBtn.style.display = 'none';
-          stripeBtn.classList.add('hidden');
+          stripeBtn.style.display = '';
+          stripeBtn.classList.remove('hidden');
+          stripeBtn.className = 'btn-kowalski-secondary px-3.5 py-2 rounded-xl text-white font-cyber font-bold text-xs inline-flex items-center justify-between md:justify-center gap-2 transition active:scale-95 shadow-sm cursor-pointer min-w-0';
+          if (stripeBtnText) stripeBtnText.innerText = pendingLabel;
+          if (stripeBtnIcon) {
+            if (typeof stripeBtnIcon.setAttribute === 'function') stripeBtnIcon.setAttribute('class', 'w-4 h-4 text-zinc-300 shrink-0');
+            else stripeBtnIcon.className = 'w-4 h-4 text-zinc-300 shrink-0';
+          }
+          if (stripeBtnArrow) stripeBtnArrow.style.display = '';
         }
         if (ibanBadge) {
-          ibanBadge.className = 'px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-100 font-mono text-xs flex items-center gap-2 shadow-sm whitespace-nowrap';
-          if (ibanBadgeIcon) ibanBadgeIcon.className = 'w-4 h-4 text-amber-400';
+          ibanBadge.style.display = '';
+          ibanBadge.className = 'btn-kowalski-secondary px-3.5 py-2 rounded-xl text-zinc-200 font-mono text-xs inline-flex items-center justify-between md:justify-center gap-2 shadow-sm cursor-pointer transition active:scale-95 min-w-0';
+          if (ibanBadgeIcon) {
+            if (typeof ibanBadgeIcon.setAttribute === 'function') ibanBadgeIcon.setAttribute('class', 'w-4 h-4 text-zinc-300 shrink-0');
+            else ibanBadgeIcon.className = 'w-4 h-4 text-zinc-300 shrink-0';
+          }
           const ibanText = document.getElementById('badgeCreatorIbanText');
           if (ibanText && typeof getPayoutMaskedIban === 'function') {
             ibanText.innerText = `IBAN ${getPayoutMaskedIban()}`;
-          }
-          const directConnectBadgeBtn = document.getElementById('btnBadgeConnectStripeDirect');
-          if (directConnectBadgeBtn) {
-            directConnectBadgeBtn.className = 'px-2.5 py-0.5 rounded bg-[#635BFF] hover:bg-[#5249ea] text-white font-sans font-bold text-[10px] ml-1 cursor-pointer transition';
-            directConnectBadgeBtn.innerText = isEn ? 'Complete Stripe Verification ↗' : 'Completa Verifica Stripe ↗';
           }
         }
         if (lockedBanner) lockedBanner.classList.remove('hidden');
@@ -40263,12 +40465,20 @@ function renderDealChat(rfpId) {
         }
       } else {
         if (stripeBtn) {
-          stripeBtn.style.display = 'inline-flex';
+          stripeBtn.style.display = '';
           stripeBtn.classList.remove('hidden');
-          const stripeBtnText = document.getElementById('i18n-creatorStripeBtn');
-          if (stripeBtnText) stripeBtnText.innerText = isEn ? 'Connect Stripe Connect' : 'Collega Stripe Connect';
+          stripeBtn.className = 'btn-kowalski-secondary px-3.5 py-2 rounded-xl text-white font-cyber font-bold text-xs inline-flex items-center justify-between md:justify-center gap-2 transition active:scale-95 shadow-sm cursor-pointer min-w-0';
+          if (stripeBtnText) stripeBtnText.innerText = pendingLabel;
+          if (stripeBtnIcon) {
+            if (typeof stripeBtnIcon.setAttribute === 'function') stripeBtnIcon.setAttribute('class', 'w-4 h-4 text-zinc-300 shrink-0');
+            else stripeBtnIcon.className = 'w-4 h-4 text-zinc-300 shrink-0';
+          }
+          if (stripeBtnArrow) stripeBtnArrow.style.display = '';
         }
-        if (ibanBadge) { ibanBadge.classList.add('hidden'); }
+        if (ibanBadge) {
+          ibanBadge.style.display = 'none';
+          ibanBadge.classList.add('hidden');
+        }
         if (lockedBanner) lockedBanner.classList.remove('hidden');
         if (submitBtn) {
           submitBtn.classList.add('opacity-60');
@@ -41716,11 +41926,18 @@ function renderDealChat(rfpId) {
           if (data.accountId && isValidLiveStripeAccountIdClient(data.accountId)) {
             AppState.user.stripeAccountId = data.accountId;
           }
-          AppState.user.payoutsEnabled = Boolean(data.payouts_enabled);
-          AppState.user.chargesEnabled = Boolean(data.charges_enabled);
-          AppState.user.detailsSubmitted = Boolean(data.details_submitted);
-          AppState.user.payoutVerified = Boolean(data.payout_verified && data.payouts_enabled);
-          AppState.user.stripeConnected = AppState.user.payoutVerified;
+          const acctValidOnInit = isValidLiveStripeAccountIdClient(AppState.user.stripeAccountId);
+          const initPayouts = Boolean(acctValidOnInit && data.payouts_enabled === true);
+          const initDetails = Boolean(acctValidOnInit && data.details_submitted === true);
+          const initCharges = Boolean(acctValidOnInit && data.charges_enabled === true);
+          const initTransfers = Boolean(acctValidOnInit && initPayouts && initDetails && (data.transfers_active === true || initCharges));
+          const initVerified = Boolean(acctValidOnInit && data.payout_verified === true && initPayouts && initDetails && initTransfers);
+          AppState.user.payoutsEnabled = initPayouts;
+          AppState.user.chargesEnabled = initCharges;
+          AppState.user.detailsSubmitted = initDetails;
+          AppState.user.transfersActive = initTransfers;
+          AppState.user.payoutVerified = initVerified;
+          AppState.user.stripeConnected = initVerified;
           try {
             localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user));
           } catch(e) {}
@@ -41824,6 +42041,18 @@ function renderDealChat(rfpId) {
           if (data.accountId && isValidLiveStripeAccountIdClient(data.accountId)) {
             AppState.user.stripeAccountId = data.accountId;
           }
+          const acctValid = isValidLiveStripeAccountIdClient(AppState.user.stripeAccountId);
+          const payoutsOn = Boolean(acctValid && data.payouts_enabled === true);
+          const detailsOn = Boolean(acctValid && data.details_submitted === true);
+          const chargesOn = Boolean(acctValid && data.charges_enabled === true);
+          const transfersOn = Boolean(acctValid && payoutsOn && detailsOn && (data.transfers_active === true || chargesOn));
+          const verifiedNow = Boolean(acctValid && data.payout_verified === true && payoutsOn && detailsOn && transfersOn);
+          AppState.user.payoutsEnabled = payoutsOn;
+          AppState.user.chargesEnabled = chargesOn;
+          AppState.user.detailsSubmitted = detailsOn;
+          AppState.user.transfersActive = transfersOn;
+          AppState.user.payoutVerified = verifiedNow;
+          AppState.user.stripeConnected = verifiedNow;
           try {
             localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user));
           } catch (e) {}
@@ -41858,23 +42087,52 @@ function renderDealChat(rfpId) {
         if (!apiRes || !apiRes.ok || !data) return null;
 
         if (AppState.user && AppState.user.isLoggedIn) {
-          if (data.accountId && isValidLiveStripeAccountIdClient(data.accountId)) {
+          if (data.connected === false && !data.accountId) {
+            AppState.user.stripeAccountId = null;
+          } else if (data.accountId && isValidLiveStripeAccountIdClient(data.accountId)) {
             AppState.user.stripeAccountId = data.accountId;
           }
-          AppState.user.payoutsEnabled = Boolean(data.payouts_enabled);
-          AppState.user.chargesEnabled = Boolean(data.charges_enabled);
-          AppState.user.detailsSubmitted = Boolean(data.details_submitted);
-          AppState.user.payoutVerified = Boolean(data.payout_verified && data.payouts_enabled);
-          AppState.user.stripeConnected = AppState.user.payoutVerified;
-          if (AppState.user.payoutConfig) {
-            AppState.user.payoutConfig.stripeAccountId = AppState.user.stripeAccountId || null;
-            AppState.user.payoutConfig.payout_verified = AppState.user.payoutVerified;
-            AppState.user.payoutConfig.payouts_enabled = AppState.user.payoutsEnabled;
-            AppState.user.payoutConfig.details_submitted = AppState.user.detailsSubmitted;
-            AppState.user.payoutConfig.charges_enabled = AppState.user.chargesEnabled;
-            delete AppState.user.payoutConfig.verificationStatus;
-          } else if (data.payoutConfig) {
-            AppState.user.payoutConfig = data.payoutConfig;
+          const acctValid = isValidLiveStripeAccountIdClient(AppState.user.stripeAccountId);
+          const payoutsEnabled = Boolean(acctValid && data.payouts_enabled === true);
+          const chargesEnabled = Boolean(acctValid && data.charges_enabled === true);
+          const detailsSubmitted = Boolean(acctValid && data.details_submitted === true);
+          const transfersActive = Boolean(
+            acctValid &&
+            payoutsEnabled &&
+            detailsSubmitted &&
+            (data.transfers_active === true || chargesEnabled)
+          );
+          const fullyVerified = Boolean(
+            acctValid &&
+            data.payout_verified === true &&
+            payoutsEnabled &&
+            detailsSubmitted &&
+            transfersActive
+          );
+
+          AppState.user.payoutsEnabled = payoutsEnabled;
+          AppState.user.chargesEnabled = chargesEnabled;
+          AppState.user.detailsSubmitted = detailsSubmitted;
+          AppState.user.transfersActive = transfersActive;
+          AppState.user.payoutVerified = fullyVerified;
+          AppState.user.stripeConnected = fullyVerified;
+
+          const baseCfg = AppState.user.payoutConfig || data.payoutConfig || null;
+          if (baseCfg && typeof baseCfg === 'object') {
+            baseCfg.stripeAccountId = AppState.user.stripeAccountId || null;
+            baseCfg.payout_verified = fullyVerified;
+            baseCfg.payouts_enabled = payoutsEnabled;
+            baseCfg.details_submitted = detailsSubmitted;
+            baseCfg.charges_enabled = chargesEnabled;
+            baseCfg.transfers_active = transfersActive;
+            delete baseCfg.verificationStatus;
+            AppState.user.payoutConfig = baseCfg;
+            try {
+              const myEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
+              if (myEmail) {
+                localStorage.setItem('printforge_payout_details_' + myEmail.replace(/[^a-z0-9]/g, '_'), JSON.stringify(baseCfg));
+              }
+            } catch(e) {}
           }
           try {
             localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user));
@@ -41961,8 +42219,15 @@ function renderDealChat(rfpId) {
         const acctId = AppState.user.stripeAccountId || (cfg && cfg.stripeAccountId) || null;
         if (!isValidLiveStripeAccountIdClient(acctId)) return false;
         const payoutsEnabled = Boolean(AppState.user.payoutsEnabled === true || (cfg && cfg.payouts_enabled === true));
+        const detailsSubmitted = Boolean(AppState.user.detailsSubmitted === true || (cfg && cfg.details_submitted === true));
         const payoutVerified = Boolean(AppState.user.payoutVerified === true || (cfg && cfg.payout_verified === true));
-        return Boolean(payoutsEnabled && payoutVerified);
+        const transfersActive = Boolean(
+          AppState.user.transfersActive === true ||
+          (cfg && cfg.transfers_active === true) ||
+          AppState.user.chargesEnabled === true ||
+          (cfg && cfg.charges_enabled === true)
+        );
+        return Boolean(payoutVerified && payoutsEnabled && detailsSubmitted && transfersActive);
       } catch (e) {
         return false;
       }
@@ -42194,10 +42459,27 @@ function renderDealChat(rfpId) {
     window.onIbanLiveBlur = onIbanLiveBlur;
 
     function renderPayoutModalStatusBanner() {
+      const submitBtn = document.getElementById('btnPayoutSubmit');
       const submitText = document.getElementById('btnPayoutSubmitText');
-      const isEn = currentLang === 'en';
+      const submitIcon = document.getElementById('btnPayoutSubmitIcon');
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
+      const verified = typeof isPayoutVerifiedAndEnabled === 'function' ? isPayoutVerifiedAndEnabled() : false;
+
+      if (submitBtn) {
+        submitBtn.className = verified
+          ? 'pf-stripe-connected-btn w-full py-3 rounded-xl bg-[#000000] text-[#FFFFFF] border border-white/25 font-cyber font-bold text-xs tracking-wider flex items-center justify-center gap-2 shadow-lg transition active:scale-95 cursor-pointer'
+          : 'btn-kowalski-primary w-full py-3 rounded-xl font-cyber font-bold text-xs tracking-wider flex items-center justify-center gap-2 shadow-lg transition active:scale-95 cursor-pointer';
+      }
+      if (submitIcon) {
+        const iconCls = verified ? 'w-4 h-4 text-[#FFFFFF]' : 'w-4 h-4 text-black';
+        if (typeof submitIcon.setAttribute === 'function') submitIcon.setAttribute('class', iconCls);
+        else submitIcon.className = iconCls;
+      }
       if (submitText) {
-        submitText.innerText = isEn ? 'Continue on Stripe Connect to verify' : 'Prosegui su Stripe Connect per verificare';
+        submitText.innerText = verified
+          ? (isEn ? 'Stripe Connect connected' : isEs ? 'Stripe Connect conectado' : 'Stripe Connect connesso')
+          : (isEn ? 'Continue on Stripe Connect' : isEs ? 'Continuar en Stripe Connect' : 'Prosegui su Stripe Connect');
       }
     }
     window.renderPayoutModalStatusBanner = renderPayoutModalStatusBanner;
@@ -42331,7 +42613,11 @@ function renderDealChat(rfpId) {
             if (modalStillOpen && (!ctx.isAuthenticated || !ctx.userToken)) {
               const hasLocal = Boolean(typeof AppState !== 'undefined' && AppState.user && AppState.user.isLoggedIn);
               showPayoutSubmitErrorBanner(getStripeConnectLoginRequiredMessage(hasLocal), { showLoginAction: true });
+              return;
             }
+          }
+          if (AppState.user && AppState.user.role === 'creator' && typeof syncCreatorStripeVerificationStatus === 'function') {
+            await syncCreatorStripeVerificationStatus(AppState.user.stripeAccountId);
           }
         } catch (authCheckErr) {}
       });
@@ -42485,15 +42771,23 @@ function renderDealChat(rfpId) {
           return;
         }
 
+        const isServerFullyVerified = Boolean(
+          (data.accountId ? isValidLiveStripeAccountIdClient(data.accountId) : isValidLiveStripeAccountIdClient(nextPayoutPayload.stripeAccountId)) &&
+          data.payout_verified === true &&
+          data.payouts_enabled === true &&
+          data.details_submitted === true &&
+          (data.transfers_active === true || data.charges_enabled === true)
+        );
         const payoutData = {
           ...nextPayoutPayload,
           stripeAccountId: (data.accountId && isValidLiveStripeAccountIdClient(data.accountId))
             ? data.accountId
             : (nextPayoutPayload.stripeAccountId || null),
-          payout_verified: Boolean(data.payout_verified && data.payouts_enabled),
+          payout_verified: isServerFullyVerified,
           payouts_enabled: Boolean(data.payouts_enabled),
           charges_enabled: Boolean(data.charges_enabled),
-          details_submitted: Boolean(data.details_submitted)
+          details_submitted: Boolean(data.details_submitted),
+          transfers_active: Boolean(data.transfers_active || (isServerFullyVerified && data.charges_enabled))
         };
 
         try {
@@ -42512,8 +42806,9 @@ function renderDealChat(rfpId) {
           AppState.user.payoutsEnabled = Boolean(data.payouts_enabled);
           AppState.user.chargesEnabled = Boolean(data.charges_enabled);
           AppState.user.detailsSubmitted = Boolean(data.details_submitted);
-          AppState.user.payoutVerified = Boolean(data.payout_verified && data.payouts_enabled);
-          AppState.user.stripeConnected = AppState.user.payoutVerified;
+          AppState.user.transfersActive = Boolean(payoutData.transfers_active);
+          AppState.user.payoutVerified = isServerFullyVerified;
+          AppState.user.stripeConnected = isServerFullyVerified;
           try {
             localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user));
           } catch(err) {}
@@ -42522,6 +42817,7 @@ function renderDealChat(rfpId) {
         renderNavUserArea();
         renderCreatorPortfolioView();
         updateEscrowRoom();
+        renderPayoutModalStatusBanner();
 
         if (data && data.url && /^https?:\/\//i.test(String(data.url))) {
           isRedirectingToStripe = true;
@@ -42683,6 +42979,7 @@ function renderDealChat(rfpId) {
 
       // Ripristino e idratazione automatica stato Stripe Connect & IBAN Creator isolato per utente
       try {
+        const isStripeReturnBoot = Boolean(urlParams.get('stripe_connect_return') || urlParams.get('stripe_connect_refresh'));
         const currentEmail = (AppState.user && AppState.user.email) ? AppState.user.email.toLowerCase().trim() : '';
         if (currentEmail) {
           const uKey = 'printforge_payout_details_' + currentEmail.replace(/[^a-z0-9]/g, '_');
@@ -42693,14 +42990,30 @@ function renderDealChat(rfpId) {
               AppState.user.payoutConfig = parsedIban;
               const hasAcct = isValidLiveStripeAccountIdClient(parsedIban.stripeAccountId || AppState.user.stripeAccountId);
               AppState.user.stripeAccountId = hasAcct ? (parsedIban.stripeAccountId || AppState.user.stripeAccountId) : null;
-              AppState.user.payoutsEnabled = Boolean(hasAcct && parsedIban.payouts_enabled === true);
-              AppState.user.payoutVerified = Boolean(hasAcct && AppState.user.payoutsEnabled && parsedIban.payout_verified === true);
-              AppState.user.stripeConnected = AppState.user.payoutVerified;
+              const localPayouts = Boolean(hasAcct && parsedIban.payouts_enabled === true);
+              const localDetails = Boolean(hasAcct && parsedIban.details_submitted === true);
+              const localCharges = Boolean(hasAcct && parsedIban.charges_enabled === true);
+              const localTransfers = Boolean(hasAcct && localPayouts && localDetails && (parsedIban.transfers_active === true || localCharges));
+              const localVerified = Boolean(hasAcct && localPayouts && localDetails && localTransfers && parsedIban.payout_verified === true);
+              AppState.user.payoutsEnabled = localPayouts;
+              AppState.user.chargesEnabled = localCharges;
+              AppState.user.detailsSubmitted = localDetails;
+              AppState.user.transfersActive = localTransfers;
+              AppState.user.payoutVerified = localVerified;
+              AppState.user.stripeConnected = localVerified;
             }
+          } else {
+            AppState.user.payoutsEnabled = false;
+            AppState.user.chargesEnabled = false;
+            AppState.user.detailsSubmitted = false;
+            AppState.user.transfersActive = false;
+            AppState.user.payoutVerified = false;
+            AppState.user.stripeConnected = false;
           }
+
           if (typeof fetchUserProfileFromCloud === 'function') {
             fetchUserProfileFromCloud(currentEmail).then(cloudProf => {
-              if (cloudProf) {
+              if (cloudProf && !window.__pfStripeReturnSyncInFlight) {
                 if (cloudProf.payoutConfig) {
                   AppState.user.payoutConfig = cloudProf.payoutConfig;
                   localStorage.setItem(uKey, JSON.stringify(cloudProf.payoutConfig));
@@ -42709,21 +43022,35 @@ function renderDealChat(rfpId) {
                   hydrateCreatorAddressLocally(cloudProf.creatorAddress);
                 }
                 const cAcct = isValidLiveStripeAccountIdClient(cloudProf.stripeAccountId) ? cloudProf.stripeAccountId : null;
+                const cPayouts = Boolean(cAcct && cloudProf.payoutsEnabled === true);
+                const cCharges = Boolean(cAcct && cloudProf.chargesEnabled === true);
+                const cDetails = Boolean(cAcct && cloudProf.detailsSubmitted === true);
+                const cTransfers = Boolean(cAcct && cPayouts && cDetails && (cloudProf.transfersActive === true || cCharges));
+                const cVerified = Boolean(cAcct && cPayouts && cDetails && cTransfers && cloudProf.payoutVerified === true);
                 AppState.user.stripeAccountId = cAcct;
-                AppState.user.payoutsEnabled = Boolean(cAcct && cloudProf.payoutsEnabled === true);
-                AppState.user.chargesEnabled = Boolean(cAcct && cloudProf.chargesEnabled === true);
-                AppState.user.detailsSubmitted = Boolean(cAcct && cloudProf.detailsSubmitted === true);
-                AppState.user.payoutVerified = Boolean(cAcct && AppState.user.payoutsEnabled && cloudProf.payoutVerified === true);
-                AppState.user.stripeConnected = AppState.user.payoutVerified;
+                AppState.user.payoutsEnabled = cPayouts;
+                AppState.user.chargesEnabled = cCharges;
+                AppState.user.detailsSubmitted = cDetails;
+                AppState.user.transfersActive = cTransfers;
+                AppState.user.payoutVerified = cVerified;
+                AppState.user.stripeConnected = cVerified;
+                try {
+                  localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user));
+                } catch(e) {}
                 if (typeof renderNavUserArea === 'function') renderNavUserArea();
                 if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
                 if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+                if (typeof renderPayoutModalStatusBanner === 'function') renderPayoutModalStatusBanner();
               }
-              if (AppState.user && AppState.user.role === 'creator' && AppState.user.stripeAccountId && !isPayoutVerifiedAndEnabled() && typeof syncCreatorStripeVerificationStatus === 'function') {
+              if (AppState.user && AppState.user.role === 'creator' && !isStripeReturnBoot && !window.__pfStripeReturnSyncInFlight && typeof syncCreatorStripeVerificationStatus === 'function') {
                 syncCreatorStripeVerificationStatus(AppState.user.stripeAccountId).catch(() => {});
               }
-            }).catch(e => console.warn('Silent cloud profile check:', e));
-          } else if (AppState.user && AppState.user.role === 'creator' && AppState.user.stripeAccountId && !isPayoutVerifiedAndEnabled() && typeof syncCreatorStripeVerificationStatus === 'function') {
+            }).catch(() => {
+              if (AppState.user && AppState.user.role === 'creator' && !isStripeReturnBoot && !window.__pfStripeReturnSyncInFlight && typeof syncCreatorStripeVerificationStatus === 'function') {
+                syncCreatorStripeVerificationStatus(AppState.user.stripeAccountId).catch(() => {});
+              }
+            });
+          } else if (AppState.user && AppState.user.role === 'creator' && !isStripeReturnBoot && typeof syncCreatorStripeVerificationStatus === 'function') {
             syncCreatorStripeVerificationStatus(AppState.user.stripeAccountId).catch(() => {});
           }
         }
@@ -43058,8 +43385,9 @@ function renderDealChat(rfpId) {
         }, 200);
       }
 
-      // Pulizia query Stripe Connect e sincronizzazione stato account al ritorno dall'onboarding
+      // Pulizia query Stripe Connect e sincronizzazione reale dello stato al ritorno dall'onboarding
       if (stripeConnectReturn || stripeConnectRefresh) {
+        window.__pfStripeReturnSyncInFlight = true;
         try {
           window.history.replaceState({}, document.title, window.location.pathname + '#creator-portfolio');
         } catch (e) {}
@@ -43067,24 +43395,38 @@ function renderDealChat(rfpId) {
           try {
             if (typeof syncCreatorStripeVerificationStatus === 'function') {
               const syncRes = await syncCreatorStripeVerificationStatus(stripeConnectAcctId);
-              if (stripeConnectReturn && syncRes && syncRes.payout_verified && syncRes.payouts_enabled) {
+              const isConfirmed = Boolean(
+                syncRes &&
+                syncRes.payout_verified === true &&
+                syncRes.payouts_enabled === true &&
+                syncRes.details_submitted === true &&
+                (syncRes.transfers_active === true || syncRes.charges_enabled === true)
+              );
+              if (stripeConnectReturn && isConfirmed) {
                 showToast(
                   currentLang === 'en'
-                    ? '✓ Stripe Connect verification complete! 2D Showcase, Escrow Room completion & payouts unlocked.'
-                    : '✓ Verifica Stripe Connect completata! Vetrine 2D, completamento Escrow Room e bonifici sbloccati.',
+                    ? '✓ Stripe Connect connected! 2D Showcase, Escrow Room completion & payouts unlocked.'
+                    : '✓ Stripe Connect connesso! Vetrine 2D, completamento Escrow Room e bonifici sbloccati.',
                   'success'
                 );
-              } else if (stripeConnectReturn && syncRes && syncRes.details_submitted && !syncRes.payouts_enabled) {
-                showToast(
-                  currentLang === 'en'
-                    ? 'Details submitted to Stripe Connect, payouts not yet active (payouts_enabled = false). Complete remaining Stripe requirements to unlock publishing & payouts.'
-                    : 'Dati inviati su Stripe Connect, verifica bonifici non ancora attiva (payouts_enabled = false). Completa eventuali verifiche su Stripe per sbloccare Vetrine 2D ed Escrow.',
-                  'warning'
-                );
+              } else if (stripeConnectReturn && syncRes) {
+                setTimeout(() => {
+                  syncCreatorStripeVerificationStatus(stripeConnectAcctId).catch(() => {});
+                }, 1800);
+                if (syncRes.details_submitted && !isConfirmed) {
+                  showToast(
+                    currentLang === 'en'
+                      ? 'Details submitted to Stripe Connect, verification/payouts not yet active. Complete all requirements on Stripe Connect.'
+                      : 'Dati inviati su Stripe Connect, verifica o abilitazione bonifici non ancora completata. Prosegui su Stripe Connect per completare.',
+                    'warning'
+                  );
+                }
               }
             }
           } catch (e) {
             console.warn('stripeConnectReturn sync:', e);
+          } finally {
+            window.__pfStripeReturnSyncInFlight = false;
           }
         })();
       }
