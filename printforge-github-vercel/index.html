@@ -4391,19 +4391,30 @@
       font-weight: 700 !important;
     }
 
-    /* EDITORIAL HERO CARD ("01 — Idee che prendono forma"): MATTE DARK TYPOGRAPHIC SURFACE */
-    .pf-editorial-card {
-      background: linear-gradient(165deg, #111216 0%, #0B0C0F 100%);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
+    /* EDITORIAL DARK HERO CARD: WIDE MONOCHROME STUDIO COMPOSITION */
+    .pf-editorial-hero-shell {
+      background:
+        radial-gradient(ellipse 64% 88% at 78% 45%, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.014) 48%, rgba(9, 10, 13, 0) 76%),
+        linear-gradient(155deg, #131419 0%, #0C0D11 54%, #08090C 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       box-sizing: border-box;
       position: relative;
       overflow: hidden;
     }
-    .pf-editorial-mobile-tag {
-      background: linear-gradient(165deg, #111216 0%, #0B0C0F 100%);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
+    .pf-hero-sculpture-stage {
+      background:
+        radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.012) 46%, rgba(8, 9, 12, 0) 72%);
+      position: relative;
+      overflow: hidden;
+    }
+    .pf-hero-sculpture-vignette {
+      background: radial-gradient(ellipse 76% 76% at 50% 50%, rgba(8, 9, 12, 0) 50%, rgba(8, 9, 12, 0.78) 100%);
+      pointer-events: none;
+    }
+    .pf-hero-sculpture-shadow {
+      background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 48%, rgba(0, 0, 0, 0) 75%);
+      filter: blur(8px);
+      pointer-events: none;
     }
 
     /* Validazione rigorosa campi obbligatori (massima specificità sopra ogni tema) */
@@ -5584,37 +5595,26 @@
       <!-- HERO MARKETPLACE REALE (STILE APP, PALETTE MONOCROMATICA)        -->
       <!-- ================================================================= -->
       <div class="max-w-5xl mx-auto">
-        <div class="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#14151B] via-[#0D0E12] to-[#08080A] border border-white/15 p-4 sm:p-7 shadow-2xl relative overflow-hidden">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div class="space-y-3 min-w-0 flex-1 text-left">
-              <!-- Micro-badge Marketplace + Monogramma interattivo compatto -->
-              <div class="flex items-center justify-between gap-3">
-                <div class="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono text-zinc-300 uppercase tracking-widest">
-                  <span class="w-2 h-2 rounded-full bg-white shrink-0"></span>
-                  <span id="heroBrandRoleIndicator" class="font-bold">IL MARKETPLACE DELLA STAMPA 3D</span>
-                </div>
-
-                <!-- Tag editoriale mobile compatto (zero grafiche/sfere sovrapposte) -->
-                <div id="heroEditorialMobileTag" class="pf-editorial-mobile-tag shrink-0 sm:hidden inline-flex items-center gap-2 px-2.5 py-1.5 select-none">
-                  <span class="font-mono text-[9.5px] font-medium tracking-[0.18em] text-zinc-500">01</span>
-                  <span class="w-3 h-px bg-white/[0.10]" aria-hidden="true"></span>
-                  <span class="font-display font-bold text-[11px] tracking-tight text-white lowercase notranslate" translate="no">printed<span class="text-zinc-500">.</span></span>
-                </div>
+        <div class="pf-editorial-hero-shell rounded-2xl sm:rounded-3xl shadow-2xl">
+          <div class="grid grid-cols-1 md:grid-cols-12 items-stretch">
+            <!-- Left Zone: Micro-label, Display Title, Concise Subtitle, Dual CTAs -->
+            <div class="md:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-center min-w-0 text-left">
+              <div class="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono text-zinc-300 uppercase tracking-[0.2em]">
+                <span class="w-1.5 h-1.5 rounded-full bg-zinc-200 shrink-0" aria-hidden="true"></span>
+                <span id="heroBrandRoleIndicator" class="font-bold">IL MARKETPLACE DELLA STAMPA 3D</span>
               </div>
 
-              <!-- Headline Umana & Chiara -->
-              <h1 class="font-display font-extrabold text-[26px] sm:text-4xl lg:text-[42px] tracking-tight text-white leading-[1.12] hero-title">
-                <span class="sr-only">Printed — </span>
+              <h1 class="font-display font-extrabold text-[27px] sm:text-[38px] lg:text-[44px] tracking-tight text-white leading-[1.08] hero-title mt-3.5">
+                <span class="sr-only">printed. — </span>
                 <span id="i18n-simplHeadline">Immaginalo.<br/>Qualcuno può stamparlo.</span>
               </h1>
 
-              <!-- Sottotitolo Chiaro -->
-              <p class="text-[13px] sm:text-base text-zinc-300 leading-relaxed max-w-xl font-sans" id="i18n-simplSubtitle">
-                Acquista creazioni uniche dai Creator verificati o trasforma il tuo file CAD e la tua idea in realtà con custodia Stripe Escrow.
+              <p class="text-[13px] sm:text-[15px] text-zinc-300/90 leading-relaxed max-w-md font-sans mt-3" id="i18n-simplSubtitle">
+                Acquista creazioni uniche o trasforma le tue idee in realtà.
               </p>
 
               <!-- 2 CTA Principali Larghi e Puliti (Base o Creator attivo) -->
-              <div id="homeHeroActionArea" class="flex flex-col sm:flex-row sm:items-center gap-2 pt-0.5"></div>
+              <div id="homeHeroActionArea" class="flex flex-col sm:flex-row sm:items-center gap-2.5 mt-5"></div>
 
               <!-- CTA Legacy Hidden Hook -->
               <div id="heroFaiUnaRichiestaCta" class="hidden" style="display: none;">
@@ -5622,33 +5622,89 @@
                   <span id="i18n-heroCtaAccess">Fai una Richiesta</span>
                 </button>
               </div>
-
-              <!-- Trust Line Essenziale -->
-              <div class="pt-0.5 flex items-center gap-2 text-[11px] sm:text-xs font-sans text-zinc-400">
-                <i data-lucide="shield-check" class="w-4 h-4 text-zinc-200 shrink-0"></i>
-                <span id="i18n-heroTrustLine">Creator indipendenti, supportati da persone reali · Garanzia Stripe Escrow</span>
-              </div>
             </div>
 
-            <!-- Card Editoriale Tipografica Minimalista (01 — Idee che prendono forma) -->
-            <aside id="heroEditorialCard" class="hidden sm:flex pf-editorial-card flex-col justify-between shrink-0 w-full md:w-64 lg:w-72 min-h-[192px] p-5 lg:p-6 text-left">
-              <div class="flex items-center gap-3 w-full">
-                <span id="i18n-heroVisualIndex" class="font-mono text-[10px] font-medium tracking-[0.22em] text-zinc-500 select-none shrink-0">01</span>
-                <span class="h-px flex-1 bg-white/[0.08]" aria-hidden="true"></span>
-              </div>
+            <!-- Right Zone: Minimal Realistic Satin Ivory / Silver 3D CAD Sculpture (Zero Orbits / Zero Color Accents) -->
+            <div id="heroEditorialCard" class="md:col-span-5 relative pf-hero-sculpture-stage flex items-center justify-center min-h-[196px] sm:min-h-[240px] md:min-h-[300px] border-t md:border-t-0 md:border-l border-white/[0.06]">
+              <!-- Ambient floor shadow beneath sculpture -->
+              <div class="pf-hero-sculpture-shadow absolute bottom-6 sm:bottom-8 w-28 sm:w-36 h-6" aria-hidden="true"></div>
 
-              <div class="space-y-3.5 pt-5">
-                <div class="font-display font-bold text-sm tracking-[-0.02em] text-white/95 lowercase notranslate select-none" translate="no">printed<span class="text-zinc-500">.</span></div>
-                <div class="space-y-1.5">
-                  <h2 id="i18n-heroVisualTitle" class="font-display font-bold text-[17px] lg:text-[18px] leading-[1.22] tracking-[0.01em] text-white">
-                    Idee che prendono forma
-                  </h2>
-                  <p id="i18n-heroVisualContext" class="font-sans text-[12px] leading-[1.5] text-[#A1A1AA]">
-                    Dal file digitale al pezzo finito, su misura.
-                  </p>
-                </div>
-              </div>
-            </aside>
+              <!-- Instant layered SVG satin-ivory / brushed-silver CAD shell (always ready before/without WebGL) -->
+              <svg id="heroSculptureFallbackSvg"
+                   viewBox="0 0 280 280"
+                   aria-hidden="true"
+                   class="relative z-10 w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 select-none transition-opacity duration-500 drop-shadow-[0_20px_32px_rgba(0,0,0,0.75)]">
+                <defs>
+                  <linearGradient id="pfCadIvoryBody" x1="18%" y1="14%" x2="88%" y2="86%">
+                    <stop offset="0%" stop-color="#ECE8DF"/>
+                    <stop offset="28%" stop-color="#D7D1C5"/>
+                    <stop offset="56%" stop-color="#AAA49A"/>
+                    <stop offset="82%" stop-color="#6A6761"/>
+                    <stop offset="100%" stop-color="#2B2B2E"/>
+                  </linearGradient>
+                  <linearGradient id="pfCadRidgeCrest" x1="10%" y1="18%" x2="82%" y2="82%">
+                    <stop offset="0%" stop-color="#F7F4ED" stop-opacity="0.95"/>
+                    <stop offset="42%" stop-color="#E5DFD3" stop-opacity="0.72"/>
+                    <stop offset="78%" stop-color="#9B968D" stop-opacity="0.22"/>
+                    <stop offset="100%" stop-color="#4A4946" stop-opacity="0"/>
+                  </linearGradient>
+                  <linearGradient id="pfCadInnerFold" x1="25%" y1="5%" x2="72%" y2="95%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+                    <stop offset="48%" stop-color="#8A8780" stop-opacity="0.18"/>
+                    <stop offset="100%" stop-color="#141518" stop-opacity="0.58"/>
+                  </linearGradient>
+                  <linearGradient id="pfCadLayerSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+                    <stop offset="48%" stop-color="#F5F2EB" stop-opacity="0.26"/>
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+                  </linearGradient>
+                  <clipPath id="pfCadShellClip">
+                    <path d="M138 38 C176 34 205 62 204 108 C203 158 182 212 150 242 C142 249 132 248 124 238 C98 206 76 154 78 104 C80 62 104 42 138 38 Z"/>
+                  </clipPath>
+                </defs>
+
+                <!-- Primary Sculpted Shell Silhouette -->
+                <path d="M138 38 C176 34 205 62 204 108 C203 158 182 212 150 242 C142 249 132 248 124 238 C98 206 76 154 78 104 C80 62 104 42 138 38 Z"
+                      fill="url(#pfCadIvoryBody)"/>
+
+                <!-- Studio Sculptural Crest & Light Falloff -->
+                <g clip-path="url(#pfCadShellClip)">
+                  <path d="M136 34 C166 44 176 92 162 146 C150 192 142 224 148 250 L216 250 L216 34 Z"
+                        fill="url(#pfCadInnerFold)"/>
+                  <path d="M84 52 C118 42 154 68 158 124 C161 172 146 218 134 246 C116 216 82 164 80 110 C78 80 80 62 84 52 Z"
+                        fill="url(#pfCadRidgeCrest)" opacity="0.72"/>
+                  <!-- Subtle Satin Printed Micro-Contours -->
+                  <path d="M72 78 Q142 94 210 74" fill="none" stroke="url(#pfCadLayerSheen)" stroke-width="0.9"/>
+                  <path d="M72 102 Q144 118 210 96" fill="none" stroke="url(#pfCadLayerSheen)" stroke-width="0.85"/>
+                  <path d="M76 126 Q142 142 206 122" fill="none" stroke="url(#pfCadLayerSheen)" stroke-width="0.85"/>
+                  <path d="M82 150 Q140 165 200 146" fill="none" stroke="url(#pfCadLayerSheen)" stroke-width="0.8"/>
+                  <path d="M90 174 Q138 188 190 170" fill="none" stroke="url(#pfCadLayerSheen)" stroke-width="0.75"/>
+                  <path d="M100 198 Q138 210 180 194" fill="none" stroke="url(#pfCadLayerSheen)" stroke-width="0.7"/>
+                  <!-- Crisp Specular Spine Highlight -->
+                  <path d="M132 42 C152 68 156 122 144 182 C139 208 136 226 138 242"
+                        fill="none" stroke="#F8F5EE" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
+                </g>
+              </svg>
+
+              <!-- Real-time Three.js WebGL Sculpture Mount (fades in smoothly over SVG fallback when available) -->
+              <div id="heroSculptureCanvasMount"
+                   aria-hidden="true"
+                   class="absolute inset-0 z-10 w-full h-full opacity-0 transition-opacity duration-500 pointer-events-none"></div>
+
+              <!-- Soft Edge Vignette -->
+              <div class="pf-hero-sculpture-vignette absolute inset-0 z-20" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Bottom Full-Width Hairline Strip -->
+          <div class="border-t border-white/[0.08] px-5 sm:px-8 lg:px-10 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-[11px] sm:text-xs font-sans text-zinc-400">
+              <i data-lucide="shield-check" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+              <span id="i18n-heroTrustLine">Creator indipendenti, supportati da persone reali</span>
+            </div>
+            <div class="font-mono text-[10px] sm:text-[10.5px] uppercase tracking-[0.22em] text-zinc-500 select-none sm:text-right">
+              <span id="i18n-heroVisualCaption">01 — IDEE CHE PRENDONO FORMA</span>
+            </div>
           </div>
         </div>
       </div>
@@ -16705,7 +16761,7 @@
         benefitPill: '\u2713 Verifica fotografica in Escrow Room prima della spedizione.',
         simplOverline: 'IL MARKETPLACE DELLA STAMPA 3D',
         simplHeadline: 'Immaginalo.\nQualcuno può stamparlo.',
-        simplSubtitle: 'Acquista creazioni uniche dai Creator verificati o trasforma il tuo file CAD e la tua idea in realtà con custodia Stripe Escrow.',
+        simplSubtitle: 'Acquista creazioni uniche o trasforma le tue idee in realtà.',
         simplPillCaption: 'Il tuo intero ciclo in un unico feed — preventivo, produzione e collaudo.',
         videoImmutableBadge: '🔒 Flusso Operativo · Anteprima Interattiva',
         videoReadOnlyNotice: '🔒 Contenuto dimostrativo in sola lettura.',
@@ -17564,7 +17620,7 @@
         benefitPill: '\u2713 Visual inspection in the Escrow Room before shipping.',
         simplOverline: 'THE 3D PRINTING MARKETPLACE',
         simplHeadline: 'Imagine it.\nSomeone can print it.',
-        simplSubtitle: 'Buy unique creations from verified Creators or bring your 3D CAD file and ideas to life with Stripe Escrow protection.',
+        simplSubtitle: 'Buy unique creations or bring your own 3D ideas to life.',
         simplPillCaption: 'Your whole pipeline in one feed — quoting, production, and visual check.',
         videoImmutableBadge: '🔒 Workflow Preview · Interactive Demo',
         videoReadOnlyNotice: '🔒 Read-only workflow demonstration preview.',
@@ -18426,7 +18482,7 @@
         benefitPill: '✓ Revisión fotográfica en Sala Escrow antes del envío.',
         simplOverline: 'EL MARKETPLACE DE IMPRESIÓN 3D',
         simplHeadline: 'Imagínalo.\nAlguien puede imprimirlo.',
-        simplSubtitle: 'Compra creaciones únicas de Creadores verificados o haz realidad tu archivo 3D e ideas con custodia Stripe Escrow.',
+        simplSubtitle: 'Compra creaciones únicas o haz realidad tus ideas en 3D.',
         simplPillCaption: 'Todo tu ciclo en un único feed — presupuesto, fabricación y control visual.',
         videoImmutableBadge: '🔒 Vista Previa · Demostración Interactiva',
         videoReadOnlyNotice: '🔒 Vista de demostración en solo lectura.',
@@ -19241,6 +19297,7 @@
       });
 
       applyTranslations();
+      if (typeof syncPrintedVintedUiTranslations === 'function') syncPrintedVintedUiTranslations();
       calculateVolumetricShipping();
       if (!document.getElementById('modalLegalDoc')?.classList.contains('hidden')) {
         openLegalModal(currentLegalDocKey || 'terms');
@@ -41647,6 +41704,163 @@ function renderDealChat(rfpId) {
     }
     window.syncMobileBottomNav = syncMobileBottomNav;
 
+    function initHeroCadSculpture() {
+      const mount = document.getElementById('heroSculptureCanvasMount');
+      const fallbackSvg = document.getElementById('heroSculptureFallbackSvg');
+      if (!mount || mount.dataset.initialized === '1' || typeof THREE === 'undefined') return;
+
+      const stage = mount.parentElement;
+      const getDims = () => ({
+        w: Math.max((mount.clientWidth || stage?.clientWidth || 320), 180),
+        h: Math.max((mount.clientHeight || stage?.clientHeight || 280), 180)
+      });
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+      } catch (e) {
+        return;
+      }
+
+      mount.dataset.initialized = '1';
+      const initialDims = getDims();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(initialDims.w, initialDims.h);
+      renderer.setClearColor(0x000000, 0);
+      if ('outputEncoding' in renderer && THREE.sRGBEncoding) {
+        renderer.outputEncoding = THREE.sRGBEncoding;
+      }
+      if ('toneMapping' in renderer && THREE.ACESFilmicToneMapping) {
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.06;
+      }
+      mount.innerHTML = '';
+      mount.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(32, initialDims.w / initialDims.h, 0.1, 30);
+      camera.position.set(0.15, 0.08, 4.35);
+      camera.lookAt(0, 0, 0);
+
+      // Monochrome studio lighting (warm ivory key, cool brushed-silver rim, subtle graphite fill)
+      scene.add(new THREE.AmbientLight(0xd9d5cc, 0.52));
+
+      const keyLight = new THREE.DirectionalLight(0xfaf6ee, 1.38);
+      keyLight.position.set(2.8, 3.2, 3.4);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xd8e0ea, 0.72);
+      rimLight.position.set(-3.2, 2.0, -2.2);
+      scene.add(rimLight);
+
+      const fillLight = new THREE.DirectionalLight(0x70737c, 0.42);
+      fillLight.position.set(0.0, -2.8, 1.8);
+      scene.add(fillLight);
+
+      // Build seamless watertight sculpted CAD shell geometry
+      const uSteps = 72;
+      const vSteps = 60;
+      const positions = [0, -0.48 * 2.15, 0]; // bottom pole
+      for (let i = 1; i < vSteps; i++) {
+        const v = i / vSteps;
+        const rad = Math.sin(v * Math.PI);
+        const env = Math.pow(rad, 0.72) * (0.72 + 0.32 * v);
+        for (let j = 0; j < uSteps; j++) {
+          const theta = (j / uSteps) * Math.PI * 2;
+          const a = theta + v * 1.05;
+          const mod = 1.0 + 0.20 * Math.cos(2 * a) - 0.08 * Math.sin(a);
+          const x = env * mod * 0.86 * Math.cos(theta);
+          const z = env * mod * 0.56 * Math.sin(theta);
+          const y = (v - 0.48) * 2.15 + 0.22 * env * Math.cos(theta + 0.35);
+          positions.push(x, y, z);
+        }
+      }
+      const topPoleIdx = positions.length / 3;
+      positions.push(0, 0.52 * 2.15, 0);
+
+      const indices = [];
+      for (let j = 0; j < uSteps; j++) {
+        const jNext = (j + 1) % uSteps;
+        indices.push(0, 1 + j, 1 + jNext);
+      }
+      for (let i = 1; i < vSteps - 1; i++) {
+        const rowA = 1 + (i - 1) * uSteps;
+        const rowB = 1 + i * uSteps;
+        for (let j = 0; j < uSteps; j++) {
+          const jNext = (j + 1) % uSteps;
+          const a = rowA + j;
+          const b = rowA + jNext;
+          const c = rowB + j;
+          const d = rowB + jNext;
+          indices.push(a, c, b);
+          indices.push(c, d, b);
+        }
+      }
+      const lastRowStart = 1 + (vSteps - 2) * uSteps;
+      for (let j = 0; j < uSteps; j++) {
+        const jNext = (j + 1) % uSteps;
+        indices.push(topPoleIdx, lastRowStart + jNext, lastRowStart + j);
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+
+      const material = new THREE.MeshPhysicalMaterial({
+        color: 0xe6e1d7,
+        roughness: 0.34,
+        metalness: 0.14,
+        clearcoat: 0.22,
+        clearcoatRoughness: 0.36
+      });
+
+      const sculptureGroup = new THREE.Group();
+      sculptureGroup.rotation.z = -0.18;
+      sculptureGroup.rotation.x = 0.14;
+      const mesh = new THREE.Mesh(geometry, material);
+      sculptureGroup.add(mesh);
+      scene.add(sculptureGroup);
+
+      const handleResize = () => {
+        const d = getDims();
+        camera.aspect = d.w / d.h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(d.w, d.h);
+      };
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(handleResize);
+        ro.observe(stage || mount);
+      } else {
+        window.addEventListener('resize', handleResize);
+      }
+
+      let t = 0;
+      let revealed = false;
+      const renderTick = () => {
+        requestAnimationFrame(renderTick);
+        if (document.hidden) return;
+        const homeView = document.getElementById('view-client-home');
+        if (homeView && homeView.classList.contains('hidden')) return;
+
+        t += 0.012;
+        mesh.rotation.y = 0.42 + t * 0.26;
+        sculptureGroup.position.y = Math.sin(t * 0.85) * 0.032;
+        renderer.render(scene, camera);
+
+        if (!revealed) {
+          revealed = true;
+          mount.classList.remove('opacity-0');
+          mount.classList.add('opacity-100');
+          if (fallbackSvg) {
+            fallbackSvg.classList.add('opacity-0');
+          }
+        }
+      };
+      renderTick();
+    }
+    window.initHeroCadSculpture = initHeroCadSculpture;
+
     function syncPrintedVintedUiTranslations() {
       const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
       const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
@@ -41675,21 +41889,33 @@ function renderDealChat(rfpId) {
           ? 'Imagínalo.<br/>Alguien puede imprimirlo.'
           : 'Immaginalo.<br/>Qualcuno può stamparlo.';
       }
+      const heroSubEl = document.getElementById('i18n-simplSubtitle');
+      if (heroSubEl) {
+        heroSubEl.innerText = isEn
+          ? 'Buy unique creations or bring your own 3D ideas to life.'
+          : isEs
+          ? 'Compra creaciones únicas o haz realidad tus ideas en 3D.'
+          : 'Acquista creazioni uniche o trasforma le tue idee in realtà.';
+      }
       const heroTrustEl = document.getElementById('i18n-heroTrustLine');
       if (heroTrustEl) {
         heroTrustEl.innerText = isEn
-          ? 'Independent creators, backed by real people · Stripe Escrow protection'
+          ? 'Independent creators, backed by real people'
           : isEs
-          ? 'Creadores independientes, apoyados por personas reales · Garantía Stripe Escrow'
-          : 'Creator indipendenti, supportati da persone reali · Garanzia Stripe Escrow';
+          ? 'Creadores independientes, apoyados por personas reales'
+          : 'Creator indipendenti, supportati da persone reali';
       }
 
       const sellHeaderBtn = document.getElementById('i18n-headerSellBtn');
       if (sellHeaderBtn) sellHeaderBtn.innerText = isEn ? 'Sell' : isEs ? 'Vender' : 'Vendi';
-      const heroVisualTitle = document.getElementById('i18n-heroVisualTitle');
-      if (heroVisualTitle) heroVisualTitle.innerText = isEn ? 'Ideas taking shape' : isEs ? 'Ideas que toman forma' : 'Idee che prendono forma';
-      const heroVisualCtx = document.getElementById('i18n-heroVisualContext');
-      if (heroVisualCtx) heroVisualCtx.innerText = isEn ? 'From digital file to custom finished part.' : isEs ? 'Del archivo digital a la pieza final, a medida.' : 'Dal file digitale al pezzo finito, su misura.';
+      const heroVisualCaption = document.getElementById('i18n-heroVisualCaption');
+      if (heroVisualCaption) {
+        heroVisualCaption.innerText = isEn
+          ? '01 — IDEAS TAKING SHAPE'
+          : isEs
+          ? '01 — IDEAS QUE TOMAN FORMA'
+          : '01 — IDEE CHE PRENDONO FORMA';
+      }
       const feedOver = document.getElementById('i18n-homeFeedOverline');
       if (feedOver) feedOver.innerText = isEn ? 'Explore categories & listings' : isEs ? 'Explora categorías y anuncios' : 'Esplora le categorie & inserzioni';
       const feedHead = document.getElementById('i18n-homeFeedHeading');
@@ -44509,6 +44735,12 @@ function renderDealChat(rfpId) {
         initHero3DLogo();
       } catch (e) {
         console.warn('Hero 3D logo:', e);
+      }
+
+      try {
+        if (typeof initHeroCadSculpture === 'function') initHeroCadSculpture();
+      } catch (e) {
+        console.warn('Hero CAD sculpture:', e);
       }
 
       const restoredDraft = (typeof restoreClientRequestDraft === 'function') ? restoreClientRequestDraft() : null;
