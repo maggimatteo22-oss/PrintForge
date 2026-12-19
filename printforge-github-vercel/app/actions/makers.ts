@@ -110,7 +110,7 @@ export async function geocodeLocation(query: string): Promise<{ lat: number; lng
   // OpenStreetMap Nominatim Geocoding API as public service
   try {
     const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ', Italy')}&limit=1`, {
-      headers: { 'User-Agent': 'PrintForge-Marketplace/1.0' }
+      headers: { 'User-Agent': 'Printed-Marketplace/1.0' }
     });
     const data = await res.json();
     if (data && data.length > 0) {

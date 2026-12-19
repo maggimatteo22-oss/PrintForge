@@ -347,6 +347,7 @@ const GENERIC_PLACEHOLDER_NAMES = new Set([
   'creator',
   'cliente',
   'cliente printforge',
+  'cliente printed',
   'utente',
   'user',
   'nome cognome',

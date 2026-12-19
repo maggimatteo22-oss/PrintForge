@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
       body?.makerName ||
         authUser.user_metadata?.full_name ||
         authUser.user_metadata?.name ||
-        'Maker Certificato PrintForge'
+        'Maker Certificato Printed'
     );
 
     // Check caller role from user_metadata, profiles, or user_roles

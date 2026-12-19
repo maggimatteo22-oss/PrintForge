@@ -435,7 +435,7 @@ export async function releaseEscrowOnDelivery(params: {
     (isValidEmail(meta.makerEmail) && String(meta.makerEmail).toLowerCase().trim()) ||
     '';
   let resolvedMakerName =
-    row.maker_name || row.maker?.full_name || meta.makerName || 'Maker Certificato PrintForge';
+    row.maker_name || row.maker?.full_name || meta.makerName || 'Maker Certificato Printed';
 
   if (
     params.expectedMakerStripeAccountId &&

@@ -41,7 +41,7 @@ function getSmtpCredentials(): { smtpUser: string; smtpPass: string } {
 
 export function getDefaultFromAddress(): string {
   const { smtpUser } = getSmtpCredentials();
-  return smtpUser ? `PrintForge <${smtpUser}>` : 'PrintForge';
+  return smtpUser ? `Printed <${smtpUser}>` : 'Printed';
 }
 
 function getGmailSmtpTransporter(): {
@@ -137,7 +137,7 @@ function buildHtmlEmailShell(params: {
     <div style="background:#07070A;padding:24px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#F3F4F6;">
       <div style="max-width:580px;margin:0 auto;background:#0E1017;border:1px solid #242838;border-radius:16px;overflow:hidden;">
         <div style="padding:20px 24px;border-bottom:1px solid #1F2433;background:#0A0B10;">
-          <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#05966922;border:1px solid #10B98155;color:#34D399;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">
+          <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff38;color:#FFFFFF;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">
             ${escapeHtml(params.badge)}
           </div>
           <h1 style="margin:12px 0 0;font-size:19px;line-height:1.3;color:#FFFFFF;">${escapeHtml(params.title)}</h1>
@@ -152,7 +152,7 @@ function buildHtmlEmailShell(params: {
           }
           ${
             params.callout
-              ? `<div style="padding:12px 14px;border-radius:10px;background:#10B98114;border:1px solid #10B98140;color:#D1FAE5;font-size:13px;margin-bottom:20px;">${escapeHtml(params.callout)}</div>`
+              ? `<div style="padding:12px 14px;border-radius:10px;background:#ffffff0d;border:1px solid #ffffff2b;color:#E4E4E7;font-size:13px;margin-bottom:20px;">${escapeHtml(params.callout)}</div>`
               : ''
           }
           ${
@@ -166,7 +166,7 @@ function buildHtmlEmailShell(params: {
           }
         </div>
         <div style="padding:14px 24px;border-top:1px solid #1F2433;font-size:11px;color:#6B7280;background:#0A0B10;">
-          PrintForge P2P Manufacturing &amp; Stripe Escrow Protocol &bull; Notifica transazionale automatica
+          Printed P2P Manufacturing &amp; Stripe Escrow Protocol &bull; Notifica transazionale automatica
         </div>
       </div>
     </div>
@@ -233,10 +233,10 @@ export async function sendViaNodemailer(params: {
   try {
     const isBatchBcc = Boolean(params.useBccForBatch && validRecipients.length > 1);
     const mailOptions: SendMailOptions = {
-      from: `PrintForge <${smtpUser}>`,
-      to: isBatchBcc ? `PrintForge <${smtpUser}>` : validRecipients.join(', '),
+      from: `Printed <${smtpUser}>`,
+      to: isBatchBcc ? `Printed <${smtpUser}>` : validRecipients.join(', '),
       ...(isBatchBcc ? { bcc: validRecipients } : {}),
-      subject: params.subject || 'Notifica Transazionale PrintForge',
+      subject: params.subject || 'Notifica Transazionale Printed',
       html: params.html,
       ...(params.text ? { text: params.text } : {}),
       ...(params.replyTo && isValidRealEmail(params.replyTo)
@@ -453,7 +453,7 @@ export async function resolveOrderParticipantsEmails(params: {
     row?.clientName ||
     meta.shippingName ||
     params.fallbackClientName ||
-    'Cliente PrintForge';
+    'Cliente Printed';
 
   const clientUid =
     row?.client_id ||
@@ -487,7 +487,7 @@ export async function resolveOrderParticipantsEmails(params: {
     meta.targetCreatorName ||
     row?.targetCreatorName ||
     params.fallbackMakerName ||
-    'Creator PrintForge';
+    'Creator Printed';
 
   const makerUid =
     row?.maker_id ||
@@ -575,15 +575,15 @@ export async function sendOrderLifecycleEmails(params: {
       const isShowcase = params.eventType === 'showcase_request_created';
       if (p.clientEmail) {
         const subject = isShowcase
-          ? `Richiesta Diretta Inviata a ${p.makerName} (#${params.orderId}) — PrintForge`
-          : `Conferma Pubblicazione Richiesta #${params.orderId} — PrintForge`;
+          ? `Richiesta Diretta Inviata a ${p.makerName} (#${params.orderId}) — Printed`
+          : `Conferma Pubblicazione Richiesta #${params.orderId} — Printed`;
         const html = buildHtmlEmailShell({
           badge: isShowcase ? 'ORDINE VETRINA 2D' : 'NUOVA RICHIESTA LIVE',
           title,
           greeting: `Gentile ${p.clientName},`,
           intro: isShowcase
             ? `La tua richiesta per l'opera "${title}" è stata salvata ed inviata al Creator ${p.makerName}. Puoi monitorarla subito nella tua area Live Request.`
-            : `La tua richiesta di stampa 3D "${title}" è stata pubblicata con successo nella bacheca PrintForge ed è ora visibile ai Maker certificati.`,
+            : `La tua richiesta di stampa 3D "${title}" è stata pubblicata con successo nella bacheca Printed ed è ora visibile ai Maker certificati.`,
           rows: [
             ...commonRows,
             ...(isShowcase ? [{ label: 'Creator Destinatario', value: p.makerName }] : []),
@@ -660,7 +660,7 @@ export async function sendOrderLifecycleEmails(params: {
 
     case 'maker_accepted': {
       if (p.clientEmail) {
-        const subject = `Richiesta #${params.orderId} Presa in Carico da ${p.makerName} — PrintForge`;
+        const subject = `Richiesta #${params.orderId} Presa in Carico da ${p.makerName} — Printed`;
         const html = buildHtmlEmailShell({
           badge: 'PRESA IN CARICO CONFERMATA',
           title,
@@ -681,7 +681,7 @@ export async function sendOrderLifecycleEmails(params: {
         });
       }
       if (p.makerEmail) {
-        const subject = `Conferma Presa in Carico Commessa #${params.orderId} — PrintForge`;
+        const subject = `Conferma Presa in Carico Commessa #${params.orderId} — Printed`;
         const html = buildHtmlEmailShell({
           badge: 'INCARICO ATTIVO',
           title,
@@ -705,7 +705,7 @@ export async function sendOrderLifecycleEmails(params: {
 
     case 'checkout_paid': {
       if (p.clientEmail) {
-        const subject = `Pagamento Escrow Confermato #${params.orderId} — PrintForge`;
+        const subject = `Pagamento Escrow Confermato #${params.orderId} — Printed`;
         const html = buildHtmlEmailShell({
           badge: 'FONDI PROTETTI IN STRIPE ESCROW',
           title,
@@ -754,7 +754,7 @@ export async function sendOrderLifecycleEmails(params: {
       const senderLabel = params.senderName || (fromCreator ? p.makerName : p.clientName);
       const destUrl = fromCreator ? `${origin}/live-requests` : `${origin}/chat`;
       if (destEmail) {
-        const subject = `Nuovo messaggio su #${params.orderId} da ${senderLabel} — PrintForge`;
+        const subject = `Nuovo messaggio su #${params.orderId} da ${senderLabel} — Printed`;
         const html = buildHtmlEmailShell({
           badge: 'NUOVO MESSAGGIO IN CHAT 1-A-1',
           title,
@@ -783,7 +783,7 @@ export async function sendOrderLifecycleEmails(params: {
 
     case 'qc_photos_ready': {
       if (p.clientEmail) {
-        const subject = `3 Foto di Collaudo Pronte! #${params.orderId} — PrintForge`;
+        const subject = `3 Foto di Collaudo Pronte! #${params.orderId} — Printed`;
         const html = buildHtmlEmailShell({
           badge: 'COLLAUDO 3 FOTO CARICATO',
           title,
@@ -811,7 +811,7 @@ export async function sendOrderLifecycleEmails(params: {
       if (p.makerEmail) {
         const subject = approved
           ? `Collaudo Approvato! Etichetta Spedizione Sbloccata #${params.orderId}`
-          : `Revisione Richiesta sul Collaudo #${params.orderId} — PrintForge`;
+          : `Revisione Richiesta sul Collaudo #${params.orderId} — Printed`;
         const html = buildHtmlEmailShell({
           badge: approved ? 'COLLAUDO APPROVATO' : 'REVISIONE COLLAUDO',
           title,
@@ -895,7 +895,7 @@ export async function sendOrderLifecycleEmails(params: {
 
     case 'escrow_released': {
       if (p.clientEmail) {
-        const subject = `Ordine Completato & Fondi Escrow Svincolati #${params.orderId} — PrintForge`;
+        const subject = `Ordine Completato & Fondi Escrow Svincolati #${params.orderId} — Printed`;
         const html = buildHtmlEmailShell({
           badge: 'ORDINE COMPLETATO · ESCROW RILASCIATO',
           title,
@@ -915,7 +915,7 @@ export async function sendOrderLifecycleEmails(params: {
         });
       }
       if (p.makerEmail) {
-        const subject = `Bonifico Stripe Connect Avviato per Commessa #${params.orderId} — PrintForge`;
+        const subject = `Bonifico Stripe Connect Avviato per Commessa #${params.orderId} — Printed`;
         const html = buildHtmlEmailShell({
           badge: 'PAYOUT STRIPE CONNECT RILASCIATO',
           title,

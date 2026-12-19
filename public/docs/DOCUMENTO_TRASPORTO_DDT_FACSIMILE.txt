@@ -1,7 +1,7 @@
 ================================================================================
 DOCUMENTO DI TRASPORTO (D.D.T.) • MERCI IN VIAGGIO
 Ai sensi del D.P.R. 14 agosto 1996, n. 472 e dell'art. 21 D.P.R. 633/1972
-Accompagna la merce fabbricata tramite la piattaforma PrintForge
+Accompagna la merce fabbricata tramite la piattaforma Printed
 ================================================================================
 
 D.D.T. Numero: DDT-PF-2026/[NUM_COMMESSA]               Data di Emissione: [DATA_ODIERNA]
@@ -10,7 +10,7 @@ MITTENTE (MAKER / LABORATORIO 3D):
 Ragione Sociale / Nominativo: [NOME_MAKER_ESECUTORE]
 Codice Fiscale / P.IVA: [CF_O_PIVA_MAKER]
 Indirizzo di Spedizione: [VIA_MAKER, CITTA_MAKER]
-Riferimento Laboratorio: Stazione di Fabbricazione Additiva PrintForge #MK-[ID]
+Riferimento Laboratorio: Stazione di Fabbricazione Additiva Printed #MK-[ID]
 
 DESTINATARIO (CLIENTE / COMMITTENTE):
 Nominativo / Ragione Sociale: [NOME_CLIENTE]

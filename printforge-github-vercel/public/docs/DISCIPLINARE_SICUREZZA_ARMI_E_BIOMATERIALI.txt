@@ -4,7 +4,7 @@ DISCIPLINARE DI SICUREZZA, BIO-COMPATIBILITÀ E DIVIETO DI ARMI
 In attuazione della L. 18 aprile 1975 n. 110 (Controllo armi), Direttiva UE 2021/555,
 Regolamento UE 2017/745 (MDR) e Regolamento CE 1935/2004 (MOCA)
 ================================================================================
-Documento vincolante per tutti gli utenti e laboratori della rete PrintForge.
+Documento vincolante per tutti gli utenti e laboratori della rete Printed.
 
 1. DISCIPLINARE "ZERO GHOST-GUNS" E PARTI DI ARMA
 1.1 Divieto Assoluto di Fabbricazione: È fatto divieto inderogabile a qualunque utente 

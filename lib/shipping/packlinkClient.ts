@@ -1,5 +1,5 @@
 /**
- * Packlink PRO Shipping Client for PrintForge
+ * Packlink PRO Shipping Client for Printed
  * Production integration for automated courier labels & tracking (UPS, DHL, GLS, Poste Italiane)
  * Official endpoint: https://api.packlink.com/v1
  */
@@ -31,7 +31,7 @@ export interface CreateShipmentPayload {
   from: PacklinkAddress;
   to: PacklinkAddress;
   packages: PacklinkParcel[];
-  content: string; // e.g. "Stampa 3D / Componente Tecnico PrintForge"
+  content: string; // e.g. "Stampa 3D / Componente Tecnico Printed"
 }
 
 export interface PacklinkShipmentResponse {

@@ -332,7 +332,7 @@ export function validateClientBroadcastRequestPayload(
     value: {
       id,
       title,
-      usage: usage || 'Opera Vetrina PrintForge',
+      usage: usage || 'Opera Vetrina Printed',
       material,
       color,
       tolerance,

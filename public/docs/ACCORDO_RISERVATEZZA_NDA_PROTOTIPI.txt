@@ -7,7 +7,7 @@ ATTO SCRITTO BILATERALE TRA COMMITTENTE (DISCLOSING PARTY) ED ESECUTORE (RECEIVI
 
 TRA:
 PARTE DIVULGANTE ("Committente / Cliente"):
-Nome/Ragione Sociale: [Identificativo Utente Piattaforma PrintForge]
+Nome/Ragione Sociale: [Identificativo Utente Piattaforma Printed]
 Email verificata: [Email associata all'ordine]
 ID Richiesta: [Codice Commessa Univoco, es. #PF-804]
 
@@ -23,7 +23,7 @@ Identificativo Piattaforma: [ID Maker]
 1.1 Costituisce "Informazione Riservata" qualunque file digitale, modello matematico 3D 
     (.STL, .OBJ, .3MF, .STEP, .IGES), disegno tecnico bidimensionale (.DXF, .DWG), 
     specifica di tolleranza, formulazione di mescola polimerica, applicazione funzionale 
-    e documentazione accessoria trasmessa tramite la piattaforma PrintForge.
+    e documentazione accessoria trasmessa tramite la piattaforma Printed.
 1.2 L'Informazione Riservata include espressamente i prototipi fisici realizzati, 
     le prove di stampa intermedie, gli scarti di lavorazione e i supporti di stampa.
 
@@ -65,6 +65,6 @@ Identificativo Piattaforma: [ID Maker]
 --------------------------------------------------------------------------------
 5. ACCETTAZIONE DIGITALE E VALIDITÀ
 --------------------------------------------------------------------------------
-La presa in carico della commessa sulla piattaforma PrintForge equivale a sottoscrizione 
+La presa in carico della commessa sulla piattaforma Printed equivale a sottoscrizione 
 con firma elettronica semplice ai sensi dell'art. 20 del CAD (D.Lgs. 82/2005).
 ================================================================================

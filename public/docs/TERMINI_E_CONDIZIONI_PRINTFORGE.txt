@@ -1,5 +1,5 @@
 ================================================================================
-PRINTFORGE TECHNOLOGIES • PIATTAFORMA DI FABBRICAZIONE ADDITIVA P2P
+PRINTED TECHNOLOGIES • PIATTAFORMA DI FABBRICAZIONE ADDITIVA P2P
 CONTRATTO QUADRO DI SERVIZIO E CONDIZIONI GENERALI DI CONTRATTO (ToS)
 Ai sensi degli artt. 1341, 1342, 2222 e segg. del Codice Civile Italiano
 e del D.Lgs. 9 aprile 2003, n. 70 (Direttiva sul Commercio Elettronico)
@@ -7,7 +7,7 @@ e del D.Lgs. 9 aprile 2003, n. 70 (Direttiva sul Commercio Elettronico)
 Ultimo aggiornamento: 15 Ottobre 2026 | Versione: 2.4-IT
 
 PREMESSO CHE:
-a) PrintForge opera quale piattaforma software abilitatrice per la mediazione 
+a) Printed opera quale piattaforma software abilitatrice per la mediazione 
    tecnologica e la connessione diretta Peer-to-Peer (P2P) tra utenti committenti 
    ("Clienti") e possessori indipendenti di apparati di manifattura additiva ("Maker");
 b) La prestazione materiale di fabbricazione additiva (stampa 3D FDM/SLA) è eseguita 
@@ -19,7 +19,7 @@ c) L'accesso alla piattaforma comporta l'accettazione integrale, incondizionata 
 --------------------------------------------------------------------------------
 ARTICOLO 1 - DEFINIZIONI
 --------------------------------------------------------------------------------
-1.1 "Piattaforma": l'infrastruttura web PrintForge, accessibile via browser e API.
+1.1 "Piattaforma": l'infrastruttura web Printed, accessibile via browser e API.
 1.2 "Cliente / Richiedente": persona fisica o giuridica che carica un file tridimensionale 
     (.STL, .OBJ, .3MF, .STEP) per richiederne la fabbricazione fisica.
 1.3 "Maker / Esecutore": soggetto terzo indipendente qualificato (artigiano, hobbista o 

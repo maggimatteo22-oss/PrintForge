@@ -38,7 +38,7 @@ export function generateOrderStatusEmail(params: {
       <body>
         <div class="container">
           <div class="header">
-            <div class="logo">PRINTFORGE 3D</div>
+            <div class="logo" style="color:#ffffff;">PRINTED 3D</div>
           </div>
           <span class="badge">Aggiornamento Ordine #${orderId}</span>
           <h1>Nuovo stato: ${newStatusTitle}</h1>
@@ -60,7 +60,7 @@ export function generateOrderStatusEmail(params: {
           <a href="http://localhost:3000/orders/${orderId}" class="cta">Visualizza Pizza Tracker</a>
 
           <div class="footer">
-            Ricevi questa email transazionale perché hai un ordine attivo su PrintForge Marketplace.<br>
+            Ricevi questa email transazionale perché hai un ordine attivo su Printed Marketplace.<br>
             Tutti i pagamenti sono protetti da Escrow Stripe.
           </div>
         </div>
@@ -70,7 +70,7 @@ export function generateOrderStatusEmail(params: {
 
   return {
     to: params.clientEmail || params.clientName,
-    subject: `[PrintForge] Aggiornamento Ordine #${orderId}: ${newStatusTitle}`,
+    subject: `[Printed] Aggiornamento Ordine #${orderId}: ${newStatusTitle}`,
     html,
   };
 }

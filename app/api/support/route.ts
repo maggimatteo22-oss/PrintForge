@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     const subject = cleanText(body.subject);
     const message = cleanText(body.message);
     const orderId = cleanText(body.orderId);
-    const senderName = cleanText(body.name) || 'Utente PrintForge';
+    const senderName = cleanText(body.name) || 'Utente Printed';
 
     let userId: string | null = null;
     let senderEmail = cleanText(body.email).toLowerCase();
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
     const ticketId = `SUP-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
     const origin = resolveAppOrigin(req.headers.get('origin') || body.appOrigin);
 
-    console.info('[PrintForge Support Ticket]', {
+    console.info('[Printed Support Ticket]', {
       ticketId,
       category,
       orderId: orderId || null,
@@ -80,9 +80,9 @@ export async function POST(req: NextRequest) {
     };
 
     const receiptHtml = `
-      <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#0b0c12;color:#e4e4e7;border-radius:16px;border:1px solid rgba(255,255,255,0.12);">
-        <h2 style="margin:0 0 8px;color:#34d399;font-size:18px;">Ticket Registrato #${ticketId}</h2>
-        <p style="margin:0 0 16px;color:#a1a1aa;font-size:13px;">PrintForge — Centro Assistenza & Segnalazioni P2P</p>
+      <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#0a0a0c;color:#e4e4e7;border-radius:16px;border:1px solid rgba(255,255,255,0.12);">
+        <h2 style="margin:0 0 8px;color:#ffffff;font-size:18px;">Ticket Registrato #${ticketId}</h2>
+        <p style="margin:0 0 16px;color:#a1a1aa;font-size:13px;">Printed — Centro Assistenza & Segnalazioni P2P</p>
         <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;font-size:13px;line-height:1.55;">
           <div><strong>Categoria:</strong> ${categoryLabels[category] || category}</div>
           <div><strong>Oggetto:</strong> ${subject.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
     const emailOutcome = await sendViaNodemailer({
       to: recipients,
       replyTo: senderEmail,
-      subject: `[PrintForge ${ticketId}] ${subject}`,
+      subject: `[Printed ${ticketId}] ${subject}`,
       html: receiptHtml,
       text: `Ticket #${ticketId}\nCategoria: ${categoryLabels[category]}\nOggetto: ${subject}\n${orderId ? `Ordine: #${orderId}\n` : ''}Messaggio:\n${message}`,
       eventType: 'support_ticket',

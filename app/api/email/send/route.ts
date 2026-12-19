@@ -150,13 +150,13 @@ export async function POST(req: NextRequest) {
       ? String(body.html)
       : textContent
       ? `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;white-space:pre-wrap;line-height:1.55;">${textContent}</div>`
-      : '<p>Notifica PrintForge</p>';
+      : '<p>Notifica Printed</p>';
 
     const outcome = await sendViaNodemailer({
       to: recipient,
-      subject: String(body.subject || 'Notifica Transazionale PrintForge'),
+      subject: String(body.subject || 'Notifica Transazionale Printed'),
       html: htmlContent,
-      text: textContent || String(body.subject || 'Notifica PrintForge'),
+      text: textContent || String(body.subject || 'Notifica Printed'),
       replyTo: body.replyTo,
       eventType: body.type || 'direct_email',
       requestId: orderId || undefined,

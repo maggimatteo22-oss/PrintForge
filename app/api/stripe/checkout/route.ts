@@ -199,8 +199,9 @@ export async function POST(req: NextRequest) {
         meta.isAccepted === true ||
           broadcastReq.maker_id ||
           (broadcastReq.maker_name &&
-            broadcastReq.maker_name !== 'PrintForge Maker Pool') ||
-          (makerName && makerName !== 'PrintForge Maker Pool') ||
+            broadcastReq.maker_name !== 'PrintForge Maker Pool' &&
+            broadcastReq.maker_name !== 'Printed Maker Pool') ||
+          (makerName && makerName !== 'PrintForge Maker Pool' && makerName !== 'Printed Maker Pool') ||
           meta.makerName ||
           meta.makerEmail ||
           meta.makerUserId ||
@@ -250,7 +251,7 @@ export async function POST(req: NextRequest) {
         (typeof makerName === 'string' && makerName.trim()) ||
         broadcastReq.maker_name ||
         meta.makerName ||
-        'Maker Certificato PrintForge';
+        'Maker Certificato Printed';
 
       const effectiveMakerEmail =
         (isValidEmail(makerEmail) ? String(makerEmail).trim() : null) ||
@@ -370,7 +371,7 @@ export async function POST(req: NextRequest) {
         price_data: {
           currency: 'eur',
           product_data: {
-            name: `PrintForge Escrow #${orderId} — ${effectiveTitle}`,
+            name: `Printed Escrow #${orderId} — ${effectiveTitle}`,
             description: `Materiale: ${effectiveMaterial}${
               effectiveDimensions ? ` · Misure: ${effectiveDimensions}` : ''
             } · Creator: ${effectiveMakerName}`,
@@ -618,7 +619,7 @@ export async function POST(req: NextRequest) {
             price_data: {
               currency: 'eur',
               product_data: {
-                name: `PrintForge Ordine #${String(order.id).slice(0, 8)} — ${order.file_name}`,
+                name: `Printed Ordine #${String(order.id).slice(0, 8)} — ${order.file_name}`,
                 description: `Materiale: ${order.material_selected}`,
               },
               unit_amount: totalCents,

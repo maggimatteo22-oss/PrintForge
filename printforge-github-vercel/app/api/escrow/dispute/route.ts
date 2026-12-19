@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
       id: `m-dispute-${Date.now()}`,
       requestId: orderId,
       senderRole: 'system',
-      senderName: 'PrintForge Escrow Notice',
+      senderName: 'Printed Escrow Notice',
       createdAt: disputedAtIso,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       text: `Avviso di Sistema: Il cliente ha aperto una contestazione per "${disputeReason}". Rilascio Escrow sospeso e bloccato automaticamente fino a risoluzione.`,

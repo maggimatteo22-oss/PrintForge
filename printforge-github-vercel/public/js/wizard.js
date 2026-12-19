@@ -142,7 +142,7 @@ function finishWizardAndAddToCart() {
   const basePrice = Math.max(12.50, selectedWizardModel.baseGrams * selectedWizardMaterial.pricePerGram + 6.00);
   const makerObj = (typeof MAKERS_LIST !== 'undefined' && MAKERS_LIST.length > 0) 
     ? MAKERS_LIST[0] 
-    : { name: 'Maker Certificato PrintForge', id: 'maker_top' };
+    : { name: 'Maker Certificato Printed', id: 'maker_top' };
 
   const cartItem = {
     id: 'cart-wiz-' + Date.now(),

@@ -72,7 +72,7 @@ function splitFirstLastName(fullName: string, email: string): { first_name: stri
   const fallback = email.split('@')[0] || 'Maker';
   return {
     first_name: parts[0] || fallback,
-    last_name: parts[0] || 'PrintForge',
+    last_name: parts[0] || 'Printed',
   };
 }
 
