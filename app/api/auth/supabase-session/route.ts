@@ -179,11 +179,33 @@ function sanitizeCreatorAddress(
   };
 }
 
+function sanitizeProfileBio(rawBio: unknown, fallbackBio: unknown): string {
+  const val = rawBio !== undefined && rawBio !== null ? String(rawBio) : String(fallbackBio || '');
+  return val.trim().slice(0, 280);
+}
+
+function sanitizeProfileAvatarPhoto(rawAvatar: unknown, fallbackAvatar: unknown): string | null {
+  if (rawAvatar === null) return null;
+  if (typeof rawAvatar !== 'string' || !rawAvatar.trim()) {
+    return typeof fallbackAvatar === 'string' && fallbackAvatar.trim() ? fallbackAvatar.trim() : null;
+  }
+  const clean = rawAvatar.trim();
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[a-z0-9+/=]+$/i.test(clean) && clean.length <= 160000) {
+    return clean;
+  }
+  if (/^https?:\/\/\S{4,500}$/i.test(clean)) {
+    return clean;
+  }
+  return typeof fallbackAvatar === 'string' && fallbackAvatar.trim() ? fallbackAvatar.trim() : null;
+}
+
 async function upsertSafeCloudProfile(params: {
   userId: string;
   email: string;
   name: string;
   role: 'client' | 'creator';
+  bio?: string | null;
+  avatarPhoto?: string | null;
   creatorData?: Record<string, any> | null;
   payoutConfig?: Record<string, any> | null;
   creatorAddress?: Record<string, any> | null;
@@ -235,6 +257,11 @@ async function upsertSafeCloudProfile(params: {
   );
   const resolvedCreatorAddress =
     params.creatorAddress ?? existingMeta.creatorAddress ?? null;
+  const resolvedBio = sanitizeProfileBio(params.bio, existingMeta.bio ?? '');
+  const resolvedAvatarPhoto = sanitizeProfileAvatarPhoto(
+    params.avatarPhoto,
+    existingMeta.avatarPhoto ?? null
+  );
 
   const sanitizedNotesObj: Record<string, any> = {
     ...existingMeta,
@@ -245,6 +272,8 @@ async function upsertSafeCloudProfile(params: {
     name: params.name || existingMeta.name || params.email.split('@')[0],
     email: params.email,
     avatar: (params.name ? params.name.charAt(0) : params.email.charAt(0)).toUpperCase(),
+    bio: resolvedBio,
+    avatarPhoto: resolvedAvatarPhoto,
     stripeAccountId: verifiedStripeAccountId,
     stripeConnected: payoutVerified,
     payoutVerified,
@@ -588,6 +617,11 @@ export async function POST(req: NextRequest) {
         body?.creatorAddress,
         storedCreatorAddress
       );
+      const finalBio = sanitizeProfileBio(body?.bio, existingMeta.bio ?? authUser.user_metadata?.bio ?? '');
+      const finalAvatarPhoto = sanitizeProfileAvatarPhoto(
+        body?.avatarPhoto,
+        existingMeta.avatarPhoto ?? authUser.user_metadata?.avatarPhoto ?? null
+      );
 
       const finalCreatorData =
         sanitizedPayoutRes.payoutConfig?.iban
@@ -606,6 +640,8 @@ export async function POST(req: NextRequest) {
             role,
             full_name: name,
             name,
+            bio: finalBio,
+            ...(finalAvatarPhoto !== undefined ? { avatarPhoto: finalAvatarPhoto } : {}),
             ...(finalCreatorAddress ? { creatorAddress: finalCreatorAddress } : {}),
           },
         });
@@ -625,6 +661,8 @@ export async function POST(req: NextRequest) {
         email,
         name,
         role,
+        bio: finalBio,
+        avatarPhoto: finalAvatarPhoto,
         creatorData: finalCreatorData,
         payoutConfig: sanitizedPayoutRes.payoutConfig,
         creatorAddress: finalCreatorAddress,
@@ -638,6 +676,8 @@ export async function POST(req: NextRequest) {
           email,
           name,
           role,
+          bio: finalBio,
+          avatarPhoto: finalAvatarPhoto,
           payoutConfig: sanitizedPayoutRes.payoutConfig,
           creatorAddress: finalCreatorAddress,
           stripeAccountId: sanitizedPayoutRes.payoutConfig?.stripeAccountId || existingMeta?.stripeAccountId || null,

@@ -179,11 +179,36 @@ function sanitizeCreatorAddress(
   };
 }
 
+function sanitizeProfileBio(rawBio: unknown, existingBio?: unknown): string {
+  if (rawBio === undefined) {
+    return typeof existingBio === 'string' ? existingBio.trim().slice(0, 180) : '';
+  }
+  return String(rawBio || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+}
+
+function sanitizeProfileAvatarPhoto(rawPhoto: unknown, existingPhoto?: unknown): string | null {
+  if (rawPhoto === undefined) {
+    return typeof existingPhoto === 'string' && existingPhoto.trim() ? existingPhoto.trim() : null;
+  }
+  if (rawPhoto === null) return null;
+  const val = String(rawPhoto).trim();
+  if (!val) return null;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(val) && val.length <= 350000) {
+    return val;
+  }
+  if (/^https?:\/\/\S+$/i.test(val) && val.length <= 2048) {
+    return val;
+  }
+  return typeof existingPhoto === 'string' && existingPhoto.trim() ? existingPhoto.trim() : null;
+}
+
 async function upsertSafeCloudProfile(params: {
   userId: string;
   email: string;
   name: string;
   role: 'client' | 'creator';
+  bio?: string;
+  avatarPhoto?: string | null;
   creatorData?: Record<string, any> | null;
   payoutConfig?: Record<string, any> | null;
   creatorAddress?: Record<string, any> | null;
@@ -235,6 +260,11 @@ async function upsertSafeCloudProfile(params: {
   );
   const resolvedCreatorAddress =
     params.creatorAddress ?? existingMeta.creatorAddress ?? null;
+  const resolvedBio = sanitizeProfileBio(params.bio, existingMeta.bio);
+  const resolvedAvatarPhoto = sanitizeProfileAvatarPhoto(
+    params.avatarPhoto,
+    existingMeta.avatarPhoto
+  );
 
   const sanitizedNotesObj: Record<string, any> = {
     ...existingMeta,
@@ -245,6 +275,8 @@ async function upsertSafeCloudProfile(params: {
     name: params.name || existingMeta.name || params.email.split('@')[0],
     email: params.email,
     avatar: (params.name ? params.name.charAt(0) : params.email.charAt(0)).toUpperCase(),
+    bio: resolvedBio,
+    avatarPhoto: resolvedAvatarPhoto,
     stripeAccountId: verifiedStripeAccountId,
     stripeConnected: payoutVerified,
     payoutVerified,
@@ -527,6 +559,11 @@ export async function POST(req: NextRequest) {
                 userId: authUser.id,
                 email,
                 role: metaRole,
+                bio: sanitizeProfileBio(existingMeta?.bio, authUser.user_metadata?.bio),
+                avatarPhoto: sanitizeProfileAvatarPhoto(
+                  existingMeta?.avatarPhoto,
+                  authUser.user_metadata?.avatar_photo || authUser.user_metadata?.avatarPhoto || null
+                ),
                 stripeAccountId,
                 payoutVerified,
                 payoutsEnabled,
@@ -588,6 +625,14 @@ export async function POST(req: NextRequest) {
         body?.creatorAddress,
         storedCreatorAddress
       );
+      const finalBio = sanitizeProfileBio(
+        body?.bio,
+        existingMeta?.bio ?? authUser.user_metadata?.bio
+      );
+      const finalAvatarPhoto = sanitizeProfileAvatarPhoto(
+        body?.avatarPhoto !== undefined ? body.avatarPhoto : body?.avatar_photo,
+        existingMeta?.avatarPhoto ?? authUser.user_metadata?.avatar_photo ?? authUser.user_metadata?.avatarPhoto ?? null
+      );
 
       const finalCreatorData =
         sanitizedPayoutRes.payoutConfig?.iban
@@ -606,6 +651,8 @@ export async function POST(req: NextRequest) {
             role,
             full_name: name,
             name,
+            bio: finalBio,
+            avatar_photo: finalAvatarPhoto,
             ...(finalCreatorAddress ? { creatorAddress: finalCreatorAddress } : {}),
           },
         });
@@ -625,6 +672,8 @@ export async function POST(req: NextRequest) {
         email,
         name,
         role,
+        bio: finalBio,
+        avatarPhoto: finalAvatarPhoto,
         creatorData: finalCreatorData,
         payoutConfig: sanitizedPayoutRes.payoutConfig,
         creatorAddress: finalCreatorAddress,
@@ -638,6 +687,8 @@ export async function POST(req: NextRequest) {
           email,
           name,
           role,
+          bio: finalBio,
+          avatarPhoto: finalAvatarPhoto,
           payoutConfig: sanitizedPayoutRes.payoutConfig,
           creatorAddress: finalCreatorAddress,
           stripeAccountId: sanitizedPayoutRes.payoutConfig?.stripeAccountId || existingMeta?.stripeAccountId || null,

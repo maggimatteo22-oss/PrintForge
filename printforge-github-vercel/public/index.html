@@ -2399,11 +2399,37 @@
       padding: 0;
       display: grid;
       gap: 18px;
+      max-width: 100%;
     }
 
     .pf-illus-steps > li {
       position: relative;
       padding-left: 48px;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    @media (max-width: 639px) {
+      #heroProcessIllustrations {
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+      }
+      .pf-illus-steps > li {
+        padding-left: 38px !important;
+      }
+      .pf-step-node {
+        width: 28px !important;
+        height: 28px !important;
+        font-size: 11px !important;
+      }
+      .pf-step-conn {
+        left: 13.5px !important;
+        top: 28px !important;
+      }
+      .pf-step-art {
+        width: 78px !important;
+      }
     }
 
     .pf-step-node {
@@ -2478,6 +2504,10 @@
       justify-content: flex-start;
       gap: 14px;
       width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
       height: 100%;
       text-align: left;
       font: inherit;
@@ -4270,9 +4300,16 @@
       .pf-card-order-icon-btn,
       .pf-link-btn,
       .pf-link-btn span,
+      .pf-profile-action-btn,
+      .pf-profile-action-btn span,
       #pfTopSearchClearBtn,
       #pfTopSearchSubmitBtn {
         font-size: 12px !important;
+        line-height: 1.2 !important;
+      }
+      #pfHeaderSellBtn,
+      #pfHeaderSellBtn span {
+        font-size: 11px !important;
         line-height: 1.2 !important;
       }
       #pfMobileBottomNav button span.pf-bnav-label {
@@ -4352,6 +4389,21 @@
     #homeCategoryFilterBar > button.pf-cat-filter-btn.is-active span.pf-cat-tile-label {
       color: #FFFFFF !important;
       font-weight: 700 !important;
+    }
+
+    /* EDITORIAL HERO CARD ("01 — Idee che prendono forma"): MATTE DARK TYPOGRAPHIC SURFACE */
+    .pf-editorial-card {
+      background: linear-gradient(165deg, #111216 0%, #0B0C0F 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      box-sizing: border-box;
+      position: relative;
+      overflow: hidden;
+    }
+    .pf-editorial-mobile-tag {
+      background: linear-gradient(165deg, #111216 0%, #0B0C0F 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
     }
 
     /* Validazione rigorosa campi obbligatori (massima specificità sopra ogni tema) */
@@ -4459,19 +4511,19 @@
           </div>
         </div>
 
-        <!-- Desktop Vendi CTA (Monocromatico, stile app marketplace) -->
+        <!-- Vendi / Gestione Vetrina CTA (Compatto su Mobile & Desktop, Monocromatico) -->
         <button type="button"
                 id="pfHeaderSellBtn"
                 onclick="handleHomeCreatorCtaClick()"
-                class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full text-xs font-sans font-bold text-zinc-200 hover:text-white hover:bg-white/[0.08] border border-white/15 hover:border-white/35 transition cursor-pointer shrink-0">
+                class="inline-flex items-center px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-sans font-bold text-zinc-200 hover:text-white hover:bg-white/[0.08] border border-white/15 hover:border-white/35 transition cursor-pointer shrink-0">
           <span id="i18n-headerSellBtn">Vendi</span>
         </button>
 
-        <!-- Quick Chat Icon (Desktop + Mobile App Header) -->
+        <!-- Quick Chat Icon (Solo Desktop lg+: su mobile è già nella bottom bar fissa) -->
         <button type="button"
                 id="navHeaderChatBtn"
                 onclick="handleBottomBarChatClick()"
-                class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full text-zinc-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center cursor-pointer transition"
+                class="hidden lg:flex relative w-9 h-9 rounded-full text-zinc-300 hover:text-white hover:bg-white/[0.06] items-center justify-center cursor-pointer transition shrink-0"
                 title="Chat 1-1">
           <i data-lucide="message-circle" class="w-[18px] h-[18px]"></i>
         </button>
@@ -4603,7 +4655,7 @@
             <span id="gateHeaderTitle">Accedi a Printed</span>
           </h1>
           <p class="text-xs sm:text-sm text-zinc-400 max-w-sm mx-auto font-sans leading-relaxed" id="gateHeaderSubtitle">
-            Accedi direttamente con la tua email per commissionare componenti 3D o produrre come Creator certificato.
+            Un unico account Printed per acquistare creazioni, richiedere stampe 3D o vendere le tue opere.
           </p>
         </div>
 
@@ -4730,21 +4782,6 @@
                   <input type="password" id="gateRegPassConfirm" placeholder="••••••••" required autocomplete="new-password" class="w-full bg-[#121215] border border-white/10 rounded-xl px-3.5 py-2 pr-10 text-white text-xs focus:border-white outline-none transition password-input" />
                   <button type="button" onclick="togglePasswordVisibility('gateRegPassConfirm', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition">
                     <i data-lucide="eye" class="w-4 h-4"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Ruolo: Cliente vs Creator -->
-              <div class="space-y-1 pt-1">
-                <label id="i18n-gateRoleQuestionLabel" class="text-[11px] font-mono text-zinc-400 block">Come utilizzerai Printed? *</label>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" id="btnRegRoleClient" onclick="setRegRole('client')" class="btn-kowalski-primary py-2 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm text-black cursor-pointer">
-                    <i data-lucide="user" class="w-3.5 h-3.5"></i>
-                    <span>Cliente (Ordini)</span>
-                  </button>
-                  <button type="button" id="btnRegRoleCreator" onclick="setRegRole('creator')" class="btn-kowalski-secondary py-2 px-2.5 rounded-xl text-zinc-400 hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-                    <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
-                    <span>Creator (Maker)</span>
                   </button>
                 </div>
               </div>
@@ -5541,15 +5578,15 @@
     <!-- ===================================================================== -->
     <!-- VISTA 1: HOME PAGE - SIMPLSALES.AI PROTOTYPE & SCENIC VIDEO SHOWCASE  -->
     <!-- ===================================================================== -->
-    <section id="view-client-home" class="space-y-6 sm:space-y-8 py-1">
+    <section id="view-client-home" class="space-y-4 sm:space-y-6 py-1">
 
       <!-- ================================================================= -->
       <!-- HERO MARKETPLACE REALE (STILE APP, PALETTE MONOCROMATICA)        -->
       <!-- ================================================================= -->
       <div class="max-w-5xl mx-auto">
-        <div class="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#14151B] via-[#0D0E12] to-[#08080A] border border-white/15 p-5 sm:p-8 shadow-2xl relative overflow-hidden">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div class="space-y-3.5 min-w-0 flex-1 text-left">
+        <div class="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#14151B] via-[#0D0E12] to-[#08080A] border border-white/15 p-4 sm:p-7 shadow-2xl relative overflow-hidden">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div class="space-y-3 min-w-0 flex-1 text-left">
               <!-- Micro-badge Marketplace + Monogramma interattivo compatto -->
               <div class="flex items-center justify-between gap-3">
                 <div class="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono text-zinc-300 uppercase tracking-widest">
@@ -5557,30 +5594,27 @@
                   <span id="heroBrandRoleIndicator" class="font-bold">IL MARKETPLACE DELLA STAMPA 3D</span>
                 </div>
 
-                <!-- Piccolo emblema metallo liquido cliccabile (non invasivo) -->
-                <div id="heroLogoTooltipWrapper" class="relative group cursor-pointer shrink-0 sm:hidden" onclick="togglePfLogoMode()" title="Printed Monogramma">
-                  <div id="hero2dLogoBox" class="liquid-metal-tile w-9 h-9 rounded-xl flex items-center justify-center overflow-hidden select-none">
-                    <svg id="hero2dLogoSvg" class="relative z-10 w-6 h-6 pf-liquid-monogram" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path class="pf-p-path" d="M 40 26 L 82 26 C 98 26 108 36 108 52 C 108 68 98 78 82 78 L 60 78 L 60 114 L 40 114 Z M 60 44 L 60 60 L 80 60 C 86 60 88 57 88 52 C 88 47 86 44 80 44 Z" />
-                      <rect class="pf-f2-path" x="66" y="90" width="36" height="14" rx="3" />
-                    </svg>
-                  </div>
+                <!-- Tag editoriale mobile compatto (zero grafiche/sfere sovrapposte) -->
+                <div id="heroEditorialMobileTag" class="pf-editorial-mobile-tag shrink-0 sm:hidden inline-flex items-center gap-2 px-2.5 py-1.5 select-none">
+                  <span class="font-mono text-[9.5px] font-medium tracking-[0.18em] text-zinc-500">01</span>
+                  <span class="w-3 h-px bg-white/[0.10]" aria-hidden="true"></span>
+                  <span class="font-display font-bold text-[11px] tracking-tight text-white lowercase notranslate" translate="no">printed<span class="text-zinc-500">.</span></span>
                 </div>
               </div>
 
               <!-- Headline Umana & Chiara -->
-              <h1 class="font-display font-extrabold text-[28px] sm:text-4xl lg:text-[42px] tracking-tight text-white leading-[1.12] hero-title">
+              <h1 class="font-display font-extrabold text-[26px] sm:text-4xl lg:text-[42px] tracking-tight text-white leading-[1.12] hero-title">
                 <span class="sr-only">Printed — </span>
                 <span id="i18n-simplHeadline">Immaginalo.<br/>Qualcuno può stamparlo.</span>
               </h1>
 
               <!-- Sottotitolo Chiaro -->
-              <p class="text-[13.5px] sm:text-base text-zinc-300 leading-relaxed max-w-xl font-sans" id="i18n-simplSubtitle">
+              <p class="text-[13px] sm:text-base text-zinc-300 leading-relaxed max-w-xl font-sans" id="i18n-simplSubtitle">
                 Acquista creazioni uniche dai Creator verificati o trasforma il tuo file CAD e la tua idea in realtà con custodia Stripe Escrow.
               </p>
 
-              <!-- 2 CTA Principali Larghi e Puliti (Popolati dinamicamente in base al ruolo) -->
-              <div id="homeHeroActionArea" class="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1"></div>
+              <!-- 2 CTA Principali Larghi e Puliti (Base o Creator attivo) -->
+              <div id="homeHeroActionArea" class="flex flex-col sm:flex-row sm:items-center gap-2 pt-0.5"></div>
 
               <!-- CTA Legacy Hidden Hook -->
               <div id="heroFaiUnaRichiestaCta" class="hidden" style="display: none;">
@@ -5590,52 +5624,75 @@
               </div>
 
               <!-- Trust Line Essenziale -->
-              <div class="pt-1 flex items-center gap-2 text-[11px] sm:text-xs font-sans text-zinc-400">
+              <div class="pt-0.5 flex items-center gap-2 text-[11px] sm:text-xs font-sans text-zinc-400">
                 <i data-lucide="shield-check" class="w-4 h-4 text-zinc-200 shrink-0"></i>
                 <span id="i18n-heroTrustLine">Creator indipendenti, supportati da persone reali · Garanzia Stripe Escrow</span>
               </div>
             </div>
 
-            <!-- Emblema Metallo Liquido con Orbite Minimaliste su Desktop -->
-            <div class="hidden sm:flex flex-col items-center justify-center shrink-0 relative md:w-64 lg:w-72 py-2 sm:pl-4 md:border-l md:border-white/[0.08]">
-              <svg viewBox="0 0 260 190" class="w-56 lg:w-64 h-40 text-white/[0.12] pointer-events-none select-none" fill="none" aria-hidden="true">
-                <ellipse cx="130" cy="95" rx="108" ry="44" transform="rotate(-18 130 95)" stroke="currentColor" stroke-width="1" />
-                <ellipse cx="130" cy="95" rx="74" ry="88" transform="rotate(24 130 95)" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3 4" />
-                <rect x="202" y="122" width="28" height="28" rx="6" transform="rotate(14 202 122)" stroke="currentColor" stroke-width="1" />
-              </svg>
-              <div class="absolute inset-0 flex flex-col items-center justify-center">
-                <div class="relative group cursor-pointer inline-block" onclick="togglePfLogoMode()" title="Printed Monogramma Metallo Liquido (Transizione fluida tra Bianco e Nero)">
-                  <div class="liquid-metal-ambient-glow absolute -inset-4 bg-gradient-to-r from-zinc-700/25 via-white/15 to-slate-800/25 rounded-full blur-xl opacity-45 group-hover:opacity-85 transition-opacity duration-500 pointer-events-none"></div>
-                  <div class="liquid-metal-tile relative w-24 h-24 lg:w-28 lg:h-28 flex items-center justify-center group-hover:scale-105 transition-all duration-500 overflow-hidden select-none">
-                    <div class="liquid-metal-meniscus-highlight"></div>
-                    <div class="liquid-metal-surface-tension-rim"></div>
-                    <svg class="relative z-10 w-16 h-16 lg:w-20 lg:h-20 pf-liquid-monogram transition-transform duration-500" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path class="pf-p-path" d="M 40 26 L 82 26 C 98 26 108 36 108 52 C 108 68 98 78 82 78 L 60 78 L 60 114 L 40 114 Z M 60 44 L 60 60 L 80 60 C 86 60 88 57 88 52 C 88 47 86 44 80 44 Z" />
-                      <rect class="pf-f2-path" x="66" y="90" width="36" height="14" rx="3" />
-                    </svg>
-                  </div>
-                  <div class="liquid-metal-droplet liquid-droplet-medium"><div class="liquid-droplet-highlight"></div></div>
-                  <div class="liquid-metal-droplet liquid-droplet-small"><div class="liquid-droplet-highlight"></div></div>
-                </div>
-                <span class="mt-2 font-display font-bold text-xs text-zinc-400 tracking-wide notranslate lowercase" translate="no">printed<span class="text-zinc-500">.</span></span>
+            <!-- Card Editoriale Tipografica Minimalista (01 — Idee che prendono forma) -->
+            <aside id="heroEditorialCard" class="hidden sm:flex pf-editorial-card flex-col justify-between shrink-0 w-full md:w-64 lg:w-72 min-h-[192px] p-5 lg:p-6 text-left">
+              <div class="flex items-center gap-3 w-full">
+                <span id="i18n-heroVisualIndex" class="font-mono text-[10px] font-medium tracking-[0.22em] text-zinc-500 select-none shrink-0">01</span>
+                <span class="h-px flex-1 bg-white/[0.08]" aria-hidden="true"></span>
               </div>
-              <span id="i18n-heroVisualCaption" class="mt-1 font-mono text-[9.5px] uppercase tracking-[0.18em] text-zinc-500 text-center">01 — IDEE CHE PRENDONO FORMA</span>
-            </div>
+
+              <div class="space-y-3.5 pt-5">
+                <div class="font-display font-bold text-sm tracking-[-0.02em] text-white/95 lowercase notranslate select-none" translate="no">printed<span class="text-zinc-500">.</span></div>
+                <div class="space-y-1.5">
+                  <h2 id="i18n-heroVisualTitle" class="font-display font-bold text-[17px] lg:text-[18px] leading-[1.22] tracking-[0.01em] text-white">
+                    Idee che prendono forma
+                  </h2>
+                  <p id="i18n-heroVisualContext" class="font-sans text-[12px] leading-[1.5] text-[#A1A1AA]">
+                    Dal file digitale al pezzo finito, su misura.
+                  </p>
+                </div>
+              </div>
+            </aside>
           </div>
         </div>
       </div>
 
       <!-- ================================================================= -->
-      <!-- ESPLORA LE CATEGORIE (RIQUADRI ICONA MINIMAL + VEDI TUTTE)        -->
+      <!-- HAI UN'IDEA IN TESTA? · LA TUA IDEA, NELLE MANI GIUSTE.          -->
       <!-- ================================================================= -->
-      <div class="max-w-5xl mx-auto space-y-3">
+      <div id="homeIdeaCtaCard" class="max-w-5xl mx-auto p-4 sm:p-5 rounded-2xl bg-[#0D0E12] border border-white/12 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-5">
+        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+          <div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
+            <i data-lucide="plus" class="w-5 h-5"></i>
+          </div>
+          <div class="space-y-0.5 min-w-0">
+            <span id="i18n-homeIdeaOverline" class="text-[11px] font-sans text-zinc-400 block">Hai un'idea in testa?</span>
+            <h3 id="i18n-homeIdeaTitle" class="text-base sm:text-lg font-display font-bold text-white tracking-tight leading-snug">
+              La tua idea, nelle mani giuste.
+            </h3>
+            <p id="i18n-homeIdeaDesc" class="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed">
+              Raccontaci cosa ti serve o carica un file 3D. I creator verificati ti invieranno un preventivo.
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="navigateTo('client-request')" class="pf-home-hero-btn btn-kowalski-primary w-full md:w-auto shrink-0 py-2.5 sm:py-3 px-5 rounded-xl font-sans font-bold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer whitespace-nowrap">
+          <span id="i18n-homeIdeaBtn">Inizia una richiesta</span>
+          <i data-lucide="arrow-right" class="w-4 h-4 text-black"></i>
+        </button>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- BLOCCO CONTINUO: FILTRI CATEGORIA (CON TUTTI) + LE CREAZIONI      -->
+      <!-- ================================================================= -->
+      <div id="homeVintedFeedSection" class="max-w-5xl mx-auto space-y-3.5">
         <div class="flex items-end justify-between gap-2">
-          <div>
-            <span id="i18n-homeCatOverline" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-zinc-500 block">Trova la tua idea</span>
-            <h2 id="i18n-homeCatHeading" class="text-lg sm:text-xl font-display font-bold text-white tracking-tight">Esplora le categorie</h2>
+          <div class="min-w-0">
+            <span id="i18n-homeFeedOverline" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-zinc-500 block">Esplora le categorie &amp; inserzioni</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 id="i18n-homeFeedHeading" class="font-display font-bold text-white text-lg sm:text-xl tracking-tight truncate">
+                Le creazioni del momento
+              </h2>
+              <span id="homeVintedFeedCountPill" class="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 font-mono text-[10px] font-bold text-zinc-200 shrink-0">0</span>
+            </div>
           </div>
           <button type="button" onclick="navigateTo('explore')" class="pf-link-btn text-xs sm:text-sm font-semibold text-zinc-200 hover:text-white inline-flex items-center gap-1 shrink-0 transition cursor-pointer">
-            <span id="i18n-homeCatSeeAll">Vedi tutte</span>
+            <span id="i18n-homeFeedSeeAll">Scopri tutte</span>
             <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -5692,27 +5749,6 @@
             <span id="i18n-homeFilterCosplayLabel" class="pf-cat-tile-label text-[11px] sm:text-xs font-sans truncate max-w-full">Cosplay</span>
           </button>
         </div>
-      </div>
-
-      <!-- ================================================================= -->
-      <!-- LE CREAZIONI DEL MOMENTO (GRIGLIA MARKETPLACE 2 COLONNE MOBILE)   -->
-      <!-- ================================================================= -->
-      <div id="homeVintedFeedSection" class="max-w-5xl mx-auto space-y-3.5">
-        <div class="flex items-end justify-between gap-2">
-          <div class="min-w-0">
-            <span id="i18n-homeFeedOverline" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-zinc-500 block">Inserzioni dei creator</span>
-            <div class="flex items-center gap-2 min-w-0">
-              <h2 id="i18n-homeFeedHeading" class="font-display font-bold text-white text-lg sm:text-xl tracking-tight truncate">
-                Le creazioni del momento
-              </h2>
-              <span id="homeVintedFeedCountPill" class="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 font-mono text-[10px] font-bold text-zinc-200 shrink-0">0</span>
-            </div>
-          </div>
-          <button type="button" onclick="navigateTo('explore')" class="pf-link-btn text-xs sm:text-sm font-semibold text-zinc-200 hover:text-white inline-flex items-center gap-1 shrink-0 transition cursor-pointer">
-            <span id="i18n-homeFeedSeeAll">Scopri tutte</span>
-            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
 
         <div id="homeVintedShowcaseGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
           <!-- Populated dynamically by renderExploreShowcase() -->
@@ -5734,31 +5770,7 @@
       </div>
 
       <!-- ================================================================= -->
-      <!-- HAI UN'IDEA IN TESTA? · CARD RICHIESTA SU MISURA                  -->
-      <!-- ================================================================= -->
-      <div id="homeIdeaCtaCard" class="max-w-5xl mx-auto p-4 sm:p-6 rounded-2xl bg-[#0D0E12] border border-white/12 shadow-xl space-y-4">
-        <div class="flex items-start gap-3.5">
-          <div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
-            <i data-lucide="plus" class="w-5 h-5"></i>
-          </div>
-          <div class="space-y-1 min-w-0">
-            <span id="i18n-homeIdeaOverline" class="text-[11px] font-sans text-zinc-400 block">Hai un'idea in testa?</span>
-            <h3 id="i18n-homeIdeaTitle" class="text-base sm:text-lg font-display font-bold text-white tracking-tight leading-snug">
-              La tua idea, nelle mani giuste.
-            </h3>
-            <p id="i18n-homeIdeaDesc" class="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed">
-              Raccontaci cosa ti serve o carica un file 3D. I creator verificati ti invieranno un preventivo.
-            </p>
-          </div>
-        </div>
-        <button type="button" onclick="navigateTo('client-request')" class="pf-home-hero-btn btn-kowalski-primary w-full py-3 px-4 rounded-xl font-sans font-bold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer">
-          <span id="i18n-homeIdeaBtn">Inizia una richiesta</span>
-          <i data-lucide="arrow-right" class="w-4 h-4 text-black"></i>
-        </button>
-      </div>
-
-      <!-- ================================================================= -->
-      <!-- SEZIONE CREATOR SPOTLIGHT (MONOCHROME)                            -->
+      <!-- SEZIONE CREATOR SPOTLIGHT (IN BASSO · DOPO CREAZIONI E COMMUNITY) -->
       <!-- ================================================================= -->
       <div id="homeCreatorSpotlightSection" class="max-w-5xl mx-auto p-4 sm:p-6 bg-[#0B0C10] border border-white/12 rounded-2xl shadow-xl">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -6118,7 +6130,7 @@
         <div class="lg:col-span-2 space-y-4">
           <div class="flex items-center gap-3">
             <!-- Monogramma Geometrico P Monocromatico Printed -->
-            <div class="brand-logo-tile w-9 h-9 rounded-xl bg-gradient-to-b from-[#18191E] via-[#101014] to-[#08080A] border border-white/20 flex items-center justify-center text-white shadow-sm shrink-0 p-1.5">
+            <div class="w-9 h-9 rounded-xl bg-[#131419] border border-white/20 flex items-center justify-center text-white shadow-sm shrink-0 p-1.5">
               <svg class="w-full h-full" viewBox="0 0 140 140" fill="none">
                 <path d="M 40 26 L 82 26 C 98 26 108 36 108 52 C 108 68 98 78 82 78 L 60 78 L 60 114 L 40 114 Z M 60 44 L 60 60 L 80 60 C 86 60 88 57 88 52 C 88 47 86 44 80 44 Z" fill="#FFFFFF" />
                 <rect x="66" y="90" width="36" height="14" rx="3" fill="#A1A1AA" />
@@ -6643,8 +6655,8 @@
                       Scegli la grandezza prendendo come riferimento un oggetto comune:
                     </span>
                   </div>
-                  <span id="dimensionSourceBadge" class="text-[8px] sm:text-[9px] font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20 font-bold shrink-0">
-                    Taglia S · Piccolo (~8 cm)
+                  <span id="dimensionSourceBadge" class="text-[8px] sm:text-[9px] font-mono text-zinc-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/15 font-bold shrink-0">
+                    Seleziona taglia o inserisci mm
                   </span>
                 </div>
 
@@ -6670,22 +6682,22 @@
                     </div>
                   </button>
 
-                  <!-- S: Piccolo (DEFAULT ATTIVO) -->
+                  <!-- S: Piccolo -->
                   <button type="button" 
                           onclick="selectPartSizePreset('S', 80, 60, 25, this)"
                           id="sizeCard_S"
-                          class="size-preset-card active-size-card p-2.5 rounded-xl border border-white/50 bg-white/10 text-white shadow-[0_0_15px_rgba(255,255,255,0.08)] ring-1 ring-white/40 text-left transition-all duration-200 flex flex-col justify-between gap-1.5 group cursor-pointer active:scale-98 ">
+                          class="size-preset-card p-2.5 rounded-xl border border-white/10 bg-[#16171F] hover:bg-white/[0.06] hover:border-white/30 text-left transition-all duration-200 flex flex-col justify-between gap-1.5 group cursor-pointer active:scale-98 ">
                     <div class="flex items-center justify-between w-full">
-                      <span class="size-card-pill px-2 py-0.5 rounded-md bg-white text-black font-cyber font-black text-xs transition-colors">S</span>
+                      <span class="size-card-pill px-2 py-0.5 rounded-md bg-white/10 text-white font-cyber font-black text-xs transition-colors">S</span>
                       <span class="text-base select-none">🖱️</span>
                     </div>
                     <div>
                       <span class="text-[11px] font-bold text-white block leading-tight" id="sizeCardTitle_S">Piccolo</span>
-                      <span class="text-[9px] text-zinc-300 block leading-tight mt-0.5" id="sizeCardDesc_S">Come un mouse, chiave auto o mela</span>
+                      <span class="text-[9px] text-zinc-400 block leading-tight mt-0.5" id="sizeCardDesc_S">Come un mouse, chiave auto o mela</span>
                     </div>
-                    <div class="pt-1 border-t border-white/[0.06] flex items-center justify-between text-[9px] font-mono text-zinc-300">
+                    <div class="pt-1 border-t border-white/[0.06] flex items-center justify-between text-[9px] font-mono text-zinc-400">
                       <span>Fino a 10 cm</span>
-                      <span class="text-white font-bold">~8×6 cm</span>
+                      <span class="text-zinc-500">~8×6 cm</span>
                     </div>
                   </button>
 
@@ -6752,7 +6764,7 @@
                 <div class="pt-2 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[10px] font-mono">
                   <div class="flex items-center gap-2 text-zinc-300">
                     <span id="calculatedVolumeBadge">
-                      Ingombro stimato: <strong class="text-white font-bold" id="sizeSelectedDimensionsText">80 × 60 × 25 mm</strong> (~120 cm³)
+                      Ingombro stimato: <strong class="text-white font-bold" id="sizeSelectedDimensionsText">-- × -- × -- mm</strong> (-- cm³)
                     </span>
                   </div>
 
@@ -6781,7 +6793,7 @@
                         <span class="text-zinc-500 text-[8px] sm:text-[10px]">mm</span>
                       </div>
                       <div class="relative">
-                        <input type="number" id="dimX" min="1" max="1500" step="1" inputmode="numeric" pattern="[0-9]*" value="80" placeholder="80" onkeydown="if(event.key==='.'||event.key===',')event.preventDefault();" oninput="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" onchange="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" class="w-full bg-[#181920] border border-white/15 rounded-lg px-2 py-1 sm:py-1.5 text-xs text-white font-mono focus:border-white focus:outline-none transition" />
+                        <input type="number" id="dimX" min="1" max="1500" step="1" inputmode="numeric" pattern="[0-9]*" value="" placeholder="0" onkeydown="if(event.key==='.'||event.key===',')event.preventDefault();" oninput="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" onchange="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" class="w-full bg-[#181920] border border-white/15 rounded-lg px-2 py-1 sm:py-1.5 text-xs text-white font-mono focus:border-white focus:outline-none transition" />
                       </div>
                     </div>
 
@@ -6791,7 +6803,7 @@
                         <span class="text-zinc-500 text-[8px] sm:text-[10px]">mm</span>
                       </div>
                       <div class="relative">
-                        <input type="number" id="dimY" min="1" max="1500" step="1" inputmode="numeric" pattern="[0-9]*" value="60" placeholder="60" onkeydown="if(event.key==='.'||event.key===',')event.preventDefault();" oninput="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" onchange="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" class="w-full bg-[#181920] border border-white/15 rounded-lg px-2 py-1 sm:py-1.5 text-xs text-white font-mono focus:border-white focus:outline-none transition" />
+                        <input type="number" id="dimY" min="1" max="1500" step="1" inputmode="numeric" pattern="[0-9]*" value="" placeholder="0" onkeydown="if(event.key==='.'||event.key===',')event.preventDefault();" oninput="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" onchange="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" class="w-full bg-[#181920] border border-white/15 rounded-lg px-2 py-1 sm:py-1.5 text-xs text-white font-mono focus:border-white focus:outline-none transition" />
                       </div>
                     </div>
 
@@ -6801,7 +6813,7 @@
                         <span class="text-zinc-500 text-[8px] sm:text-[10px]">mm</span>
                       </div>
                       <div class="relative">
-                        <input type="number" id="dimZ" min="1" max="1500" step="1" inputmode="numeric" pattern="[0-9]*" value="25" placeholder="25" onkeydown="if(event.key==='.'||event.key===',')event.preventDefault();" oninput="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" onchange="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" class="w-full bg-[#181920] border border-white/15 rounded-lg px-2 py-1 sm:py-1.5 text-xs text-white font-mono focus:border-white focus:outline-none transition" />
+                        <input type="number" id="dimZ" min="1" max="1500" step="1" inputmode="numeric" pattern="[0-9]*" value="" placeholder="0" onkeydown="if(event.key==='.'||event.key===',')event.preventDefault();" oninput="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" onchange="onManualDimensionInput(); recalculateInstantQuote(); updateLiveRequestSummary();" class="w-full bg-[#181920] border border-white/15 rounded-lg px-2 py-1 sm:py-1.5 text-xs text-white font-mono focus:border-white focus:outline-none transition" />
                       </div>
                     </div>
                   </div>
@@ -7093,14 +7105,14 @@
                     <span id="i18n-breakdownMfgLabel">Manifattura 3D &amp; Materiale:</span>
                     <span id="breakdownMfgPrice" class="text-zinc-200 font-bold">€ 0,00</span>
                   </div>
-                  <div id="breakdownSpecsSubtext" class="text-[9px] text-zinc-400 font-mono truncate mt-0.5">80 × 60 × 25 mm • 1 pz • 50% Infill • PETG Tecnico</div>
+                  <div id="breakdownSpecsSubtext" class="text-[9px] text-zinc-400 font-mono truncate mt-0.5">-- × -- × -- mm • 1 pz • 50% Infill • --</div>
                 </div>
                 <div class="flex items-center justify-between text-zinc-400">
                   <span class="flex items-center gap-1" id="i18n-breakdownShipLabel">
                     <span class="text-cyan-400">📦 Spedizione Corriere:</span>
-                    <span class="text-zinc-400 text-[9px] font-mono" id="breakdownPackageNameDisplay">(Scatola S)</span>
+                    <span class="text-zinc-400 text-[9px] font-mono" id="breakdownPackageNameDisplay"></span>
                   </span>
-                  <span id="breakdownShippingPrice" class="text-zinc-200 font-bold">+ € 6,05</span>
+                  <span id="breakdownShippingPrice" class="text-zinc-200 font-bold">+ € 0,00</span>
                 </div>
                 <div class="flex items-center justify-between text-zinc-400" id="breakdownSpeedRow">
                   <span class="flex items-center gap-1" id="i18n-breakdownSpeedLabel">
@@ -7157,7 +7169,7 @@
                   </h3>
                 </div>
               </div>
-              <span id="autoPackagingPillBadge" class="text-[9.5px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold border border-emerald-500/30 shrink-0">Scatola S (15×15×10 cm)</span>
+              <span id="autoPackagingPillBadge" class="text-[9.5px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold border border-emerald-500/30 shrink-0">In attesa misure</span>
             </div>
 
             <!-- Banner Rassicurazione & Sintesi Imballo Auto-Calcolato (Nessuna Azione Manuale Richiesta) -->
@@ -7165,11 +7177,11 @@
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="text-base select-none shrink-0">📦</span>
                 <div class="min-w-0">
-                  <span class="text-white font-bold block text-[11px] truncate" id="autoPackagingNameDisplay">Scatola S (15×15×10 cm)</span>
+                  <span class="text-white font-bold block text-[11px] truncate" id="autoPackagingNameDisplay">In attesa dimensioni pezzo</span>
                   <span class="text-[9.5px] text-zinc-400 font-mono block truncate" id="autoPackagingDimsDisplay">Calcolo automatico su misura pezzo &amp; peso IATA</span>
                 </div>
               </div>
-              <span class="text-[10px] font-mono text-emerald-400 font-bold shrink-0 whitespace-nowrap" id="autoPackagingPriceDisplay">da € 6,05</span>
+              <span class="text-[10px] font-mono text-emerald-400 font-bold shrink-0 whitespace-nowrap" id="autoPackagingPriceDisplay">€ 0,00</span>
             </div>
 
             <!-- Selettore Manuale Nascosto (Preservato per Three.js, calcoli e invio form) -->
@@ -10982,6 +10994,8 @@
               accessToken: jwtToken,
               role: userObj.role || 'client',
               name: userObj.name || '',
+              bio: userObj.bio || '',
+              avatarPhoto: userObj.avatarPhoto !== undefined ? userObj.avatarPhoto : null,
               creatorData: userObj.creatorData || null,
               payoutConfig: userObj.payoutConfig || null,
               creatorAddress: userObj.creatorAddress || null
@@ -11038,6 +11052,8 @@
               name: userObj.name || '',
               email: cleanEmail,
               avatar: (userObj.name ? userObj.name.charAt(0) : 'U').toUpperCase(),
+              bio: userObj.bio || '',
+              avatarPhoto: userObj.avatarPhoto || null,
               stripeAccountId: userObj.stripeAccountId || null,
               payoutVerified: Boolean(userObj.payoutVerified && userObj.payoutsEnabled && userObj.stripeAccountId),
               payoutsEnabled: Boolean(userObj.payoutsEnabled && userObj.stripeAccountId),
@@ -11070,6 +11086,8 @@
             email: cleanEmail,
             name: userObj.name || '',
             role: userObj.role || 'client',
+            bio: userObj.bio || '',
+            avatarPhoto: userObj.avatarPhoto || null,
             creatorData: userObj.creatorData || null,
             payoutConfig: userObj.payoutConfig || null,
             creatorAddress: userObj.creatorAddress || null,
@@ -19445,6 +19463,77 @@
       processClientFile(file);
     }
 
+    async function extract3DFileBoundingBoxMm(file) {
+      try {
+        if (!file || typeof file.arrayBuffer !== 'function') return null;
+        const name = String(file.name || '').toLowerCase();
+        if (!name.endsWith('.stl') && !name.endsWith('.obj')) return null;
+
+        const buffer = await file.arrayBuffer();
+        if (!buffer || buffer.byteLength < 16) return null;
+
+        let minX = Infinity, minY = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+        let vertexCount = 0;
+
+        const trackVertex = (x, y, z) => {
+          if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+          vertexCount++;
+        };
+
+        if (name.endsWith('.obj')) {
+          const text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+          const lines = text.split(/\r?\n/);
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line.startsWith('v ')) continue;
+            const parts = line.split(/\s+/);
+            if (parts.length >= 4) {
+              trackVertex(parseFloat(parts[1]), parseFloat(parts[2]), parseFloat(parts[3]));
+            }
+          }
+        } else if (name.endsWith('.stl')) {
+          const dv = new DataView(buffer);
+          let isBinary = false;
+          if (buffer.byteLength >= 84) {
+            const triCount = dv.getUint32(80, true);
+            const expectedSize = 84 + triCount * 50;
+            if (triCount > 0 && (buffer.byteLength === expectedSize || Math.abs(buffer.byteLength - expectedSize) <= 4)) {
+              isBinary = true;
+              for (let t = 0; t < triCount; t++) {
+                const base = 84 + t * 50;
+                if (base + 48 > buffer.byteLength) break;
+                for (let v = 1; v <= 3; v++) {
+                  const vo = base + v * 12;
+                  trackVertex(dv.getFloat32(vo, true), dv.getFloat32(vo + 4, true), dv.getFloat32(vo + 8, true));
+                }
+              }
+            }
+          }
+          if (!isBinary) {
+            const text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+            const vertexRegex = /vertex\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)/g;
+            let match;
+            while ((match = vertexRegex.exec(text)) !== null) {
+              trackVertex(parseFloat(match[1]), parseFloat(match[2]), parseFloat(match[3]));
+            }
+          }
+        }
+
+        if (vertexCount < 3 || !Number.isFinite(minX) || !Number.isFinite(maxX)) return null;
+        const dx = Math.round(maxX - minX);
+        const dy = Math.round(maxY - minY);
+        const dz = Math.round(maxZ - minZ);
+        if (dx <= 0 || dy <= 0 || dz <= 0 || dx > 5000 || dy > 5000 || dz > 5000) return null;
+        return { x: Math.max(1, dx), y: Math.max(1, dy), z: Math.max(1, dz) };
+      } catch (e) {
+        return null;
+      }
+    }
+
     function processClientFile(file) {
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
@@ -19476,7 +19565,7 @@
       if (nameEl) nameEl.innerText = file.name;
       if (sizeEl) sizeEl.innerText = `${(file.size / (1024*1024)).toFixed(2)} MB`;
 
-      if (file.type.startsWith('image/')) {
+      if (file.type && file.type.startsWith('image/')) {
         const reader = new FileReader();
         reader.onload = function(e) {
           const dataUrl = e.target.result;
@@ -19492,7 +19581,6 @@
           if (dropzone) dropzone.classList.add('hidden');
           if (attachedCard) attachedCard.classList.remove('hidden');
 
-          // Per immagini/schizzi 2D il box dimensioni XYZ rimane visibile per specificare le quote
           const dimBox = document.getElementById('partDimensionsContainer');
           if (dimBox) dimBox.classList.remove('hidden');
 
@@ -19514,36 +19602,45 @@
         if (dropzone) dropzone.classList.add('hidden');
         if (attachedCard) attachedCard.classList.remove('hidden');
 
-        // ESPERIENZA A 2 CLICK: Auto-compila titolo, quote geometriche e avanza al Passo 2 (Materiale & Colore)
         const cleanTitle = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ").replace(/\b\w/g, l => l.toUpperCase());
         const titleEl = document.getElementById("reqTitle");
         if (titleEl && (!titleEl.value || titleEl.value.includes("Componente") || titleEl.value === "")) {
           titleEl.value = cleanTitle;
         }
-        const dX = document.getElementById("reqDimX");
-        const dY = document.getElementById("reqDimY");
-        const dZ = document.getElementById("reqDimZ");
-        if (dX && !dX.value) dX.value = "85";
-        if (dY && !dY.value) dY.value = "60";
-        if (dZ && !dZ.value) dZ.value = "30";
-        if (typeof updateCalculatedDimensionsString === "function") updateCalculatedDimensionsString();
 
-        // Transizione automatica ultra-fluida al Passo 2 per risparmiare tempo all'utente
-        setTimeout(() => {
-          if (typeof goToClientWizardStep === "function") {
-            goToClientWizardStep(2);
-            const notice = document.getElementById("cadFastTrackNotice");
-            if (notice) notice.classList.remove("hidden");
-            if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
-          }
-        }, 300);
-
-        // Se l'utente carica un file CAD, nascondi completamente il box manuale XYZ (riquadro rosso)
         const dimBox = document.getElementById('partDimensionsContainer');
-        if (dimBox) dimBox.classList.add('hidden');
+        if (dimBox) dimBox.classList.remove('hidden');
 
         showToast(isEn ? 'CAD file attached: ' + file.name : isEs ? 'Archivo CAD adjunto: ' + file.name : 'File CAD allegato: ' + file.name);
         recalculateInstantQuote();
+
+        extract3DFileBoundingBoxMm(file).then(bbox => {
+          if (!bbox || !AppState.clientSelectedFile || AppState.clientSelectedFile.name !== file.name) return;
+          const dX = document.getElementById('dimX');
+          const dY = document.getElementById('dimY');
+          const dZ = document.getElementById('dimZ');
+          if (dX && !dX.value) dX.value = String(bbox.x);
+          if (dY && !dY.value) dY.value = String(bbox.y);
+          if (dZ && !dZ.value) dZ.value = String(bbox.z);
+          window.__pfDimsFromFile = true;
+          originalDimensions = { x: bbox.x, y: bbox.y, z: bbox.z };
+          if (typeof syncPartSizeCardsFromDimensions === 'function') syncPartSizeCardsFromDimensions(bbox.x, bbox.y, bbox.z);
+          if (typeof updateCalculatedDimensionMetrics === 'function') updateCalculatedDimensionMetrics(bbox.x, bbox.y, bbox.z);
+          const badge = document.getElementById('dimensionSourceBadge');
+          if (badge) {
+            badge.innerText = isEn ? `DETECTED FROM 3D FILE (${bbox.x}×${bbox.y}×${bbox.z} mm)` : isEs ? `DETECTADO DESDE 3D (${bbox.x}×${bbox.y}×${bbox.z} mm)` : `RILEVATO DA FILE 3D (${bbox.x}×${bbox.y}×${bbox.z} mm)`;
+            badge.className = 'text-[8px] sm:text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 font-bold shrink-0';
+          }
+          if (typeof recalculateInstantQuote === 'function') recalculateInstantQuote();
+          if (typeof updateLiveRequestSummary === 'function') updateLiveRequestSummary();
+          if (typeof checkRulesSilently === 'function' && typeof getClientStep1Rules === 'function' && checkRulesSilently(getClientStep1Rules())) {
+            if (typeof goToClientWizardStep === 'function') {
+              goToClientWizardStep(2);
+              const notice = document.getElementById('cadFastTrackNotice');
+              if (notice) notice.classList.remove('hidden');
+            }
+          }
+        }).catch(() => {});
       }
       lucide.createIcons();
     }
@@ -19557,9 +19654,22 @@
       if (dropzone) dropzone.classList.remove('hidden');
       if (attachedCard) attachedCard.classList.add('hidden');
 
-      // Ripristina la visualizzazione del box dimensioni XYZ (riquadro rosso) quando non c'è file CAD
+      const notice = document.getElementById('cadFastTrackNotice');
+      if (notice) notice.classList.add('hidden');
+
+      // Ripristina la visualizzazione del box dimensioni XYZ quando non c'è file CAD
       const dimBox = document.getElementById('partDimensionsContainer');
       if (dimBox) dimBox.classList.remove('hidden');
+
+      if (window.__pfDimsFromFile) {
+        window.__pfDimsFromFile = false;
+        const dX = document.getElementById('dimX'); if (dX) dX.value = '';
+        const dY = document.getElementById('dimY'); if (dY) dY.value = '';
+        const dZ = document.getElementById('dimZ'); if (dZ) dZ.value = '';
+        if (typeof originalDimensions !== 'undefined') originalDimensions = { x: 0, y: 0, z: 0 };
+        if (typeof syncPartSizeCardsFromDimensions === 'function') syncPartSizeCardsFromDimensions(0, 0, 0);
+        if (typeof updateCalculatedDimensionMetrics === 'function') updateCalculatedDimensionMetrics(0, 0, 0);
+      }
 
       const lbl = document.getElementById('labelUploadedFile');
       if (lbl) {
@@ -19571,6 +19681,7 @@
         showToast(currentLang === 'it' ? 'File rimosso' : 'File removed');
       }
       recalculateInstantQuote();
+      updateLiveRequestSummary();
     }
     window.processClientFile = processClientFile;
     function loadSampleCadDemoFile() {
@@ -21117,6 +21228,34 @@ END-ISO-10303-21;`;
     window.CustomSelectEngine = CustomSelectEngine;
 
     /* TABELLA DI RIEPILOGO SPECIFICHE IN TEMPO REALE */
+    function syncEstimatedPriceBadges(explicitBudgetOverride, computedQuoteOverride) {
+      const budgetInput = document.getElementById('reqBudget');
+      const rawBudgetStr = budgetInput ? String(budgetInput.value || '').trim().replace(',', '.') : '';
+      const parsedBudget = rawBudgetStr !== '' ? parseFloat(rawBudgetStr) : 0;
+      const explicitBudget = (typeof explicitBudgetOverride === 'number')
+        ? (Number.isFinite(explicitBudgetOverride) && explicitBudgetOverride > 0 ? explicitBudgetOverride : 0)
+        : (Number.isFinite(parsedBudget) && parsedBudget > 0 ? parsedBudget : 0);
+
+      const rawComputed = (typeof computedQuoteOverride === 'number')
+        ? computedQuoteOverride
+        : (typeof window !== 'undefined' && typeof window.__lastComputedQuotePrice === 'number' ? window.__lastComputedQuotePrice : 0);
+      const computedQuote = (Number.isFinite(rawComputed) && rawComputed > 0) ? rawComputed : 0;
+
+      const effectiveAmount = explicitBudget > 0 ? explicitBudget : computedQuote;
+      const displayStr = effectiveAmount > 0 ? ('€ ' + effectiveAmount.toFixed(2).replace('.', ',')) : '€ 0,00';
+
+      ['liveUploadEstimatedPrice', 'attachedFileEstimatedPrice', 'escrowEstimatedPriceDisplay', 'escrowConfirmEstimatedPriceDisplay', 'liveDossierPrice'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = displayStr;
+      });
+
+      const recapBudget = document.getElementById('recapBadgeBudget');
+      if (recapBudget) recapBudget.innerText = displayStr;
+
+      return displayStr;
+    }
+    window.syncEstimatedPriceBadges = syncEstimatedPriceBadges;
+
     function updateLiveRequestSummary() {
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
@@ -21198,13 +21337,7 @@ END-ISO-10303-21;`;
       }
       if (dTol) dTol.innerText = tol ? tol : '--';
       if (dInf) dInf.innerText = inf ? inf : '--';
-      let formattedBudget = (budget && !isNaN(parseFloat(budget)) && parseFloat(budget) > 0) ? formatEuroClean(budget) : '€ 0,00';
-      if (dPrice) dPrice.innerText = formattedBudget;
-
-      ['liveUploadEstimatedPrice', 'attachedFileEstimatedPrice', 'escrowEstimatedPriceDisplay', 'escrowConfirmEstimatedPriceDisplay'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = formattedBudget;
-      });
+      const formattedBudget = syncEstimatedPriceBadges();
 
       // Update color dot and 3D preview model color
       let hex = 0xF97316;
@@ -21866,20 +21999,24 @@ END-ISO-10303-21;`;
 
     /* GESTIONE QUANTITÀ PERSONALIZZATA */
     function onCustomQuantityChange(val) {
-      let num = parseInt(val, 10);
-      if (isNaN(num) || num < 1) num = 1;
+      const rawStr = val !== undefined && val !== null ? String(val).trim() : '';
+      const parsedNum = parseInt(rawStr, 10);
+      const hasValidQty = Boolean(rawStr !== '' && !isNaN(parsedNum) && parsedNum >= 1);
+      const num = hasValidQty ? parsedNum : 0;
 
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
       const singleTxt = isEn ? '1 piece' : isEs ? '1 pieza' : '1 pezzo';
       const multiTxt = isEn ? `${num} pieces` : isEs ? `${num} piezas` : `${num} pezzi`;
+      const zeroTxt = isEn ? '0 pieces' : isEs ? '0 piezas' : '0 pezzi';
 
       const badge = document.getElementById('quantityLiveBadge');
-      if (badge) badge.innerText = num === 1 ? singleTxt : multiTxt;
+      if (badge) badge.innerText = !hasValidQty ? zeroTxt : (num === 1 ? singleTxt : multiTxt);
 
       const qSel = document.getElementById('reqQuantity');
       if (qSel) {
-        if (num === 1) qSel.value = '1 pezzo (Prototipo)';
+        if (!hasValidQty) qSel.value = '';
+        else if (num === 1) qSel.value = '1 pezzo (Prototipo)';
         else if (num <= 5) qSel.value = '2 - 5 pezzi';
         else if (num <= 20) qSel.value = '6 - 20 pezzi';
         else if (num <= 50) qSel.value = '21 - 50 pezzi';
@@ -21887,7 +22024,7 @@ END-ISO-10303-21;`;
       }
 
       const recapQty = document.getElementById('recapBadgeQty');
-      if (recapQty) recapQty.innerText = num === 1 ? singleTxt : multiTxt;
+      if (recapQty) recapQty.innerText = !hasValidQty ? '--' : (num === 1 ? singleTxt : multiTxt);
 
       if (typeof recalculateInstantQuote === 'function') recalculateInstantQuote();
       updateLiveRequestSummary();
@@ -22102,21 +22239,24 @@ END-ISO-10303-21;`;
       const dx = Math.max(0, parseFloat(x) || 0);
       const dy = Math.max(0, parseFloat(y) || 0);
       const dz = Math.max(0, parseFloat(z) || 0);
+      const hasValidDims = dx > 0 && dy > 0 && dz > 0;
 
       const maxDim = Math.max(dx, dy, dz);
-      let matchedKey = 'S';
-      if (maxDim <= 55) matchedKey = 'XS';
-      else if (maxDim <= 115) matchedKey = 'S';
-      else if (maxDim <= 185) matchedKey = 'M';
-      else if (maxDim <= 260) matchedKey = 'L';
-      else matchedKey = 'XL';
+      let matchedKey = null;
+      if (hasValidDims) {
+        if (maxDim <= 55) matchedKey = 'XS';
+        else if (maxDim <= 115) matchedKey = 'S';
+        else if (maxDim <= 185) matchedKey = 'M';
+        else if (maxDim <= 260) matchedKey = 'L';
+        else matchedKey = 'XL';
+      }
 
       const keys = ['XS', 'S', 'M', 'L', 'XL'];
       keys.forEach(k => {
         const card = document.getElementById('sizeCard_' + k);
         if (!card) return;
         const pill = card.querySelector('.size-card-pill');
-        if (k === matchedKey) {
+        if (matchedKey && k === matchedKey) {
           card.classList.add('active-size-card', 'border-white/50', 'bg-white/10', 'text-white', 'shadow-[0_0_15px_rgba(255,255,255,0.08)]', 'ring-1', 'ring-white/40');
           card.classList.remove('border-white/10', 'bg-[#16171F]');
           if (pill) {
@@ -22134,23 +22274,28 @@ END-ISO-10303-21;`;
       });
 
       const badge = document.getElementById('dimensionSourceBadge');
-      if (badge && dx > 0 && dy > 0 && dz > 0) {
+      if (badge) {
         const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
         const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
-        const sizeLabels = {
-          'XS': isEn ? 'Taglia XS · Tascabile (~4 cm)' : isEs ? 'Talla XS · Bolsillo (~4 cm)' : 'Taglia XS · Tascabile (~4 cm)',
-          'S': isEn ? 'Taglia S · Piccolo (~8 cm)' : isEs ? 'Talla S · Pequeño (~8 cm)' : 'Taglia S · Piccolo (~8 cm)',
-          'M': isEn ? 'Taglia M · Medio (~15 cm)' : isEs ? 'Talla M · Mediano (~15 cm)' : 'Taglia M · Medio (~15 cm)',
-          'L': isEn ? 'Taglia L · Grande (~22 cm)' : isEs ? 'Talla L · Grande (~22 cm)' : 'Taglia L · Grande (~22 cm)',
-          'XL': isEn ? 'Taglia XL · Extra grande (~32 cm)' : isEs ? 'Talla XL · Extra grande (~32 cm)' : 'Taglia XL · Extra grande (~32 cm)'
-        };
-        badge.innerText = sizeLabels[matchedKey] || ('TAGLIA ' + matchedKey);
-        badge.className = 'text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20';
+        if (hasValidDims && matchedKey) {
+          const sizeLabels = {
+            'XS': isEn ? 'Taglia XS · Tascabile (~4 cm)' : isEs ? 'Talla XS · Bolsillo (~4 cm)' : 'Taglia XS · Tascabile (~4 cm)',
+            'S': isEn ? 'Taglia S · Piccolo (~8 cm)' : isEs ? 'Talla S · Pequeño (~8 cm)' : 'Taglia S · Piccolo (~8 cm)',
+            'M': isEn ? 'Taglia M · Medio (~15 cm)' : isEs ? 'Talla M · Mediano (~15 cm)' : 'Taglia M · Medio (~15 cm)',
+            'L': isEn ? 'Taglia L · Grande (~22 cm)' : isEs ? 'Talla L · Grande (~22 cm)' : 'Taglia L · Grande (~22 cm)',
+            'XL': isEn ? 'Taglia XL · Extra grande (~32 cm)' : isEs ? 'Talla XL · Extra grande (~32 cm)' : 'Taglia XL · Extra grande (~32 cm)'
+          };
+          badge.innerText = sizeLabels[matchedKey] || ('TAGLIA ' + matchedKey);
+          badge.className = 'text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20';
+        } else {
+          badge.innerText = isEn ? 'Select size or enter mm' : isEs ? 'Elige talla o introduce mm' : 'Seleziona taglia o inserisci mm';
+          badge.className = 'text-[8px] sm:text-[9px] font-mono text-zinc-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/15 font-bold shrink-0';
+        }
       }
 
       // Adatta immediatamente la scatola in tempo reale in base alla grandezza dell'opera!
       if (typeof autoSelectIdealPackaging === 'function') {
-        autoSelectIdealPackaging(dx, dy, dz);
+        autoSelectIdealPackaging(hasValidDims ? dx : 0, hasValidDims ? dy : 0, hasValidDims ? dz : 0);
       }
     }
     window.syncPartSizeCardsFromDimensions = syncPartSizeCardsFromDimensions;
@@ -22160,15 +22305,21 @@ END-ISO-10303-21;`;
     /* ========================================================================= */
     function updateOrderBreakdownQuote() {
       // 1. Parametri Chiave: Grandezza (XYZ), Pezzi (Qty), Riempimento (Infill), Materiale
-      const x = Math.round(parseFloat(document.getElementById('dimX')?.value) || 80);
-      const y = Math.round(parseFloat(document.getElementById('dimY')?.value) || 60);
-      const z = Math.round(parseFloat(document.getElementById('dimZ')?.value) || 25);
+      const rawX = parseFloat(document.getElementById('dimX')?.value);
+      const rawY = parseFloat(document.getElementById('dimY')?.value);
+      const rawZ = parseFloat(document.getElementById('dimZ')?.value);
+      const x = (!isNaN(rawX) && rawX > 0) ? Math.round(rawX) : 0;
+      const y = (!isNaN(rawY) && rawY > 0) ? Math.round(rawY) : 0;
+      const z = (!isNaN(rawZ) && rawZ > 0) ? Math.round(rawZ) : 0;
+      const hasValidDims = x > 0 && y > 0 && z > 0;
       
-      const customQtyVal = parseInt(document.getElementById('reqCustomQtyInput')?.value, 10);
-      const qtyStr = document.getElementById('reqQuantity')?.value || '1 pezzo';
-      let qty = (!isNaN(customQtyVal) && customQtyVal >= 1) ? customQtyVal : 1;
-      if (!customQtyVal && qtyStr) {
-        if (qtyStr.includes('2 - 5')) qty = 3;
+      const rawCustomQtyStr = document.getElementById('reqCustomQtyInput')?.value?.trim() || '';
+      const customQtyVal = parseInt(rawCustomQtyStr, 10);
+      const qtyStr = document.getElementById('reqQuantity')?.value || '';
+      let qty = (!isNaN(customQtyVal) && customQtyVal >= 1) ? customQtyVal : 0;
+      if (rawCustomQtyStr === '' && qtyStr) {
+        if (qtyStr.includes('1 pezzo')) qty = 1;
+        else if (qtyStr.includes('2 - 5')) qty = 3;
         else if (qtyStr.includes('6 - 20')) qty = 10;
         else if (qtyStr.includes('21 - 50')) qty = 30;
         else if (qtyStr.includes('50+')) qty = 60;
@@ -22179,12 +22330,13 @@ END-ISO-10303-21;`;
 
       const matSelect = document.getElementById('reqMaterial');
       const rawMat = matSelect ? (matSelect.value || '').trim() : '';
-      const matClean = (rawMat && !rawMat.toLowerCase().includes('seleziona')) ? rawMat.split('(')[0].trim() : 'PETG Tecnico';
+      const matClean = (rawMat && !rawMat.toLowerCase().includes('seleziona')) ? rawMat.split('(')[0].trim() : '--';
 
       // Aggiorna la riga di sintesi delle 4 specifiche
       const subtextEl = document.getElementById('breakdownSpecsSubtext');
       if (subtextEl) {
-        subtextEl.innerText = `${x} × ${y} × ${z} mm • ${qty} pz • ${infillShort} • ${matClean}`;
+        const dimsLabel = hasValidDims ? `${x} × ${y} × ${z} mm` : '-- × -- × -- mm';
+        subtextEl.innerText = `${dimsLabel} • ${qty} pz • ${infillShort} • ${matClean}`;
       }
 
       // 2. Manifattura 3D: parte SEMPRE da € 0,00 finché il cliente non inserisce il proprio budget
@@ -22196,10 +22348,10 @@ END-ISO-10303-21;`;
         budgetInput.placeholder = '0.00';
       }
 
-      // 3. Spedizione Base (in base alla scatola auto-calcolata: da 5.72, 6.05, 7.20, 8.90)
-      let shipCost = typeof window.currentBaseShippingPrice === 'number' && window.currentBaseShippingPrice > 0
+      // 3. Spedizione Base (0 finché le dimensioni non sono inserite, poi in base alla scatola)
+      let shipCost = (hasValidDims && typeof window.currentBaseShippingPrice === 'number' && window.currentBaseShippingPrice > 0)
         ? window.currentBaseShippingPrice
-        : 6.05;
+        : 0;
 
       // 4. Tempistica / Spedizione Flash / Flessibile
       const dSel = document.getElementById('reqDeadline');
@@ -22278,10 +22430,11 @@ END-ISO-10303-21;`;
     window.updateOrderBreakdownQuote = updateOrderBreakdownQuote;
 
     /* GESTIONE DIMENSIONI PERSONALIZZATE E SCALA RAPIDA DEL PEZZO */
-    let originalDimensions = { x: 80, y: 60, z: 25 };
+    let originalDimensions = { x: 0, y: 0, z: 0 };
     let currentDimensionScale = 1.0;
 
     function selectPartSizePreset(sizeKey, x, y, z, btnEl) {
+      window.__pfDimsFromFile = false;
       const dimXEl = document.getElementById('dimX');
       const dimYEl = document.getElementById('dimY');
       const dimZEl = document.getElementById('dimZ');
@@ -22406,12 +22559,16 @@ END-ISO-10303-21;`;
         dimZEl.value = Math.round(parseFloat(dimZEl.value.replace(',', '.'))) || '';
       }
 
+      window.__pfDimsFromFile = false;
+
       const x = Math.max(0, parseInt(dimXEl?.value, 10) || 0);
       const y = Math.max(0, parseInt(dimYEl?.value, 10) || 0);
       const z = Math.max(0, parseInt(dimZEl?.value, 10) || 0);
 
       if (currentDimensionScale === 1.0 && x > 0 && y > 0 && z > 0) {
         originalDimensions = { x, y, z };
+      } else if (x === 0 || y === 0 || z === 0) {
+        originalDimensions = { x: 0, y: 0, z: 0 };
       }
 
       const badge = document.getElementById('dimensionSourceBadge');
@@ -22426,6 +22583,16 @@ END-ISO-10303-21;`;
     window.onManualDimensionInput = onManualDimensionInput;
 
     function applyDimensionScale(scale, btnEl) {
+      const curX = parseFloat(document.getElementById('dimX')?.value) || 0;
+      const curY = parseFloat(document.getElementById('dimY')?.value) || 0;
+      const curZ = parseFloat(document.getElementById('dimZ')?.value) || 0;
+      const baseX = Math.round(originalDimensions.x || curX || 0);
+      const baseY = Math.round(originalDimensions.y || curY || 0);
+      const baseZ = Math.round(originalDimensions.z || curZ || 0);
+      if (baseX <= 0 || baseY <= 0 || baseZ <= 0) {
+        return;
+      }
+
       currentDimensionScale = scale;
       
       const pills = document.querySelectorAll('.scale-pill');
@@ -22437,10 +22604,6 @@ END-ISO-10303-21;`;
         btnEl.classList.remove('bg-[#181920]', 'border-white/10', 'text-zinc-300');
         btnEl.classList.add('active-scale-pill', 'bg-white/15', 'border-white/30', 'text-white', 'font-bold');
       }
-
-      const baseX = Math.round(originalDimensions.x || 80);
-      const baseY = Math.round(originalDimensions.y || 60);
-      const baseZ = Math.round(originalDimensions.z || 25);
 
       // Scala rigorosamente a numeri interi (senza virgola né decimali)
       const newX = Math.max(1, Math.round(baseX * scale));
@@ -22562,18 +22725,48 @@ END-ISO-10303-21;`;
       const isEs = currentLang === 'es';
 
       if (dx === 0 || dy === 0 || dz === 0) {
+        window.currentBaseShippingPrice = 0;
+
+        const autoPkgPrice = document.getElementById('autoPackagingPriceDisplay');
+        if (autoPkgPrice) autoPkgPrice.innerText = '€ 0,00';
+
+        const autoPkgDims = document.getElementById('autoPackagingDimsDisplay');
+        if (autoPkgDims) {
+          autoPkgDims.innerText = isEn
+            ? 'Automatic calculation from part dimensions & IATA weight'
+            : isEs
+            ? 'Cálculo automático según dimensiones y peso IATA'
+            : 'Calcolo automatico su misura pezzo & peso IATA';
+        }
+
+        const autoPkgName = document.getElementById('autoPackagingNameDisplay');
+        if (autoPkgName) {
+          autoPkgName.innerText = isEn ? 'Awaiting part dimensions' : isEs ? 'Esperando dimensiones' : 'In attesa dimensioni pezzo';
+        }
+
+        const autoPillBadge = document.getElementById('autoPackagingPillBadge');
+        if (autoPillBadge) {
+          autoPillBadge.innerText = isEn ? 'Awaiting size' : isEs ? 'En espera medidas' : 'In attesa misure';
+        }
+
+        const bPkgName = document.getElementById('breakdownPackageNameDisplay');
+        if (bPkgName) bPkgName.innerText = '';
+
         if (pillEl) {
-          pillEl.innerText = isEn ? '📦 Spedizione e imballo inclusi · In attesa misure' : isEs ? '📦 Envío y embalaje incluidos · En espera de medidas' : '📦 Spedizione e imballo inclusi · In attesa misure';
+          pillEl.innerText = isEn ? '📦 Awaiting dimensions' : isEs ? '📦 En espera de medidas' : '📦 In attesa misure';
         }
         if (textEl) {
           textEl.innerText = isEn
-            ? '📦 Tracked shipping & tailored packaging included in total quote'
+            ? '📦 Tracked shipping & tailored packaging calculated after entering dimensions'
             : isEs
-            ? '📦 Envío asegurado y embalaje a medida incluidos en el presupuesto total'
-            : '📦 Spedizione tracciata e imballo su misura inclusi nel preventivo totale';
+            ? '📦 Envío asegurado y embalaje calculados tras introducir dimensiones'
+            : '📦 Spedizione tracciata e imballo calcolati dopo inserimento dimensioni';
         }
         if (typeof selectPackagingPreset === 'function') {
           selectPackagingPreset('envelope', 5, 5, 2, 20);
+        }
+        if (typeof updateOrderBreakdownQuote === 'function') {
+          updateOrderBreakdownQuote();
         }
         return;
       }
@@ -22669,11 +22862,11 @@ END-ISO-10303-21;`;
       const volBadge = document.getElementById('calculatedVolumeBadge');
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
-      const volPrefix = isEn ? 'Bounding volume: ' : isEs ? 'Volumen envolvente: ' : 'Volume ingombro: ';
+      const volPrefix = isEn ? 'Bounding volume: ' : isEs ? 'Volumen envolvente: ' : 'Ingombro stimato: ';
       if (volBadge) {
-        volBadge.innerHTML = x > 0 && y > 0 && z > 0 
-          ? `${volPrefix}<strong class="text-white">${volCm3} cm³</strong> (${x} × ${y} × ${z} mm)` 
-          : `${volPrefix}<strong class="text-zinc-200">-- cm³</strong>`;
+        volBadge.innerHTML = x > 0 && y > 0 && z > 0
+          ? `${volPrefix}<strong class="text-white font-bold" id="sizeSelectedDimensionsText">${x} × ${y} × ${z} mm</strong> (~${volCm3} cm³)`
+          : `${volPrefix}<strong class="text-white font-bold" id="sizeSelectedDimensionsText">-- × -- × -- mm</strong> (-- cm³)`;
       }
 
       const cBbox = document.getElementById('calcBbox');
@@ -22684,6 +22877,8 @@ END-ISO-10303-21;`;
       // Auto-Selezione Intelligente Scatola Imballo in Background (Passo 2)
       if (x > 0 && y > 0 && z > 0) {
         autoSelectIdealPackaging(x, y, z);
+      } else {
+        autoSelectIdealPackaging(0, 0, 0);
       }
 
       if (typeof recalculateInstantQuote === 'function') {
@@ -22739,26 +22934,26 @@ END-ISO-10303-21;`;
       const budget = document.getElementById('reqBudget');
       if (budget) budget.value = '';
 
-      // 2. Ripristino Opzioni Default Step 1 (Uso, Materiale, Dimensioni Taglia S, File)
+      // 2. Ripristino Campi Vuoti Step 1 (Uso, Materiale, Dimensioni, File -> € 0,00)
       const reqUsageEl = document.getElementById('reqUsage');
-      if (reqUsageEl) reqUsageEl.value = 'Parte Meccanica Funzionale';
+      if (reqUsageEl) reqUsageEl.value = '';
 
       const reqMatEl = document.getElementById('reqMaterial');
-      if (reqMatEl) reqMatEl.value = 'PETG Tecnico';
+      if (reqMatEl) reqMatEl.value = '';
 
-      // Dimensioni Taglia S (80 × 60 × 25 mm) di default
-      const sCard = document.getElementById('sizeCard_S');
-      if (typeof selectPartSizePreset === 'function') {
-        selectPartSizePreset('S', 80, 60, 25, sCard);
-      } else {
-        const dx = document.getElementById('dimX'); if (dx) dx.value = '80';
-        const dy = document.getElementById('dimY'); if (dy) dy.value = '60';
-        const dz = document.getElementById('dimZ'); if (dz) dz.value = '25';
-        const dBadge = document.getElementById('dimensionSourceBadge');
-        if (dBadge) {
-          dBadge.innerText = 'Taglia S · Piccolo (~8 cm)';
-          dBadge.className = 'text-[8px] sm:text-[9px] font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20 font-bold shrink-0';
-        }
+      window.__pfDimsFromFile = false;
+      originalDimensions = { x: 0, y: 0, z: 0 };
+      currentDimensionScale = 1.0;
+
+      const dx = document.getElementById('dimX'); if (dx) dx.value = '';
+      const dy = document.getElementById('dimY'); if (dy) dy.value = '';
+      const dz = document.getElementById('dimZ'); if (dz) dz.value = '';
+
+      if (typeof syncPartSizeCardsFromDimensions === 'function') {
+        syncPartSizeCardsFromDimensions(0, 0, 0);
+      }
+      if (typeof updateCalculatedDimensionMetrics === 'function') {
+        updateCalculatedDimensionMetrics(0, 0, 0);
       }
 
       // Reset File Upload
@@ -22831,9 +23026,9 @@ END-ISO-10303-21;`;
 
       // Reset Quote Widget & Badges
       const recapDims = document.getElementById('recapBadgeDims');
-      if (recapDims) recapDims.innerText = '80 × 60 × 25 mm';
+      if (recapDims) recapDims.innerText = '-- mm';
       const cBbox = document.getElementById('calcBbox');
-      if (cBbox) cBbox.innerText = '80 × 60 × 25 mm';
+      if (cBbox) cBbox.innerText = '-- × -- × -- mm';
       const cWeight = document.getElementById('calcWeight');
       if (cWeight) cWeight.innerText = '-- cm³ • 0 g';
       const cHours = document.getElementById('calcHours');
@@ -22844,10 +23039,10 @@ END-ISO-10303-21;`;
       if (bApply) bApply.innerText = '--';
       const bRange = document.getElementById('budgetRangeVal');
       if (bRange) bRange.innerText = '--';
-      ['liveUploadEstimatedPrice', 'attachedFileEstimatedPrice', 'escrowEstimatedPriceDisplay', 'escrowConfirmEstimatedPriceDisplay', 'liveDossierPrice'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = '€ 0,00';
-      });
+      window.__lastComputedQuotePrice = 0;
+      window.__lastComputedBaseMfg = 0;
+      window.__lastComputedStripeFee = 0;
+      if (typeof syncEstimatedPriceBadges === 'function') syncEstimatedPriceBadges(0, 0);
 
       const checkoutPart = document.getElementById('checkoutPartCost');
       if (checkoutPart) checkoutPart.innerText = '--';
@@ -24283,269 +24478,121 @@ END-ISO-10303-21;`;
 
       const isHome = (v === 'client-home' || v === 'home');
 
-      // Traduzioni dinamiche: Printed, HOME ed ESCROW ROOM restano fissi; VETRINA 2D, RICHIESTE e ATTIVITÀ seguono la lingua
+      // Traduzioni dinamiche: navigazione unificata stile Vinted senza bivio manuale Cliente/Creator
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
-      const showcaseLabel = isEn ? '2D SHOWCASE' : isEs ? 'VITRINA' : 'VETRINA 2D';
-      const mShowcaseLabel = isEn ? '2D SHOWCASE' : isEs ? 'VITRINA' : 'VETRINA 2D';
-
-      const requestsLabel = isEn ? 'REQUESTS' : isEs ? 'SOLICITUDES' : 'RICHIESTE';
-      const mRequestsLabel = isEn ? 'REQUESTS' : isEs ? 'SOLICITUDES' : 'RICHIESTE';
+      const showcaseLabel = isEn ? 'Explore' : isEs ? 'Explorar' : 'Esplora';
+      const mShowcaseLabel = showcaseLabel;
+      const requestsLabel = isEn ? 'Requests' : isEs ? 'Solicitudes' : 'Richieste';
+      const mRequestsLabel = requestsLabel;
+      const howItWorksLabel = isEn ? 'How it works' : isEs ? 'Cómo funciona' : 'Come funziona';
       const activityLabel = isEn ? 'ACTIVITY' : isEs ? 'ACTIVIDAD' : 'ATTIVITÀ';
-      const mActivityLabel = isEn ? 'ACTIVITY' : isEs ? 'ACTIVIDAD' : 'ATTIVITÀ';
+      const mActivityLabel = activityLabel;
 
+      const isExp = (v === 'explore' || v === 'esplora' || v === 'showcase-order');
+      const activeCreatorJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
+      const hasAccepted = typeof hasAcceptedRequest === 'function' ? hasAcceptedRequest() : false;
+      const activeCreatorReq = hasAccepted ? (AppState.loadedRequestInStudio || activeCreatorJobs[0] || null) : (activeCreatorJobs[0] || null);
+      const hasActiveActivity = Boolean(isCreator && (activeCreatorJobs.length > 0 || hasAccepted));
+      const pendingCount = typeof getCreatorOpenBroadcastRequests === 'function' ? getCreatorOpenBroadcastRequests().length : 0;
+
+      // Desktop top nav (stile app marketplace pulito: Esplora, Richieste, Come funziona + contestuali Attività / Escrow Room)
       let creatorTabCount = 0;
 
-      if (isCreator) {
-        // --- NAVBAR CREATOR (Desktop & Mobile): HOME -> VETRINA 2D -> RICHIESTE (sempre visibile) -> [ATTIVITÀ se incarico attivo] -> [ESCROW ROOM dopo collaudo 3 foto] ---
-        // 1. HOME
+      // 1. Esplora
+      creatorTabCount++;
+      html += `
+        <button type="button" onclick="navigateTo('esplora')" id="navExploreBtn" class="${isExp ? activeClass : inactiveClass}">
+          <span>${showcaseLabel}</span>
+        </button>
+      `;
+
+      // 2. Richieste (Bacheca se lato creator attivo, oppure Richiedi 3D)
+      creatorTabCount++;
+      const isReqs = isCreator ? (v === 'creator-requests') : (v === 'client-request' || v === 'my-requests');
+      const reqTarget = isCreator ? 'creator-requests' : 'client-request';
+      const badgeCls = pendingCount > 0
+        ? 'bg-white/15 text-white border border-white/25'
+        : 'bg-white/10 text-zinc-400';
+      html += `
+        <button type="button" onclick="navigateTo('${reqTarget}')" id="${isCreator ? 'navRequestsFeedBtn' : 'navRequestBtn'}" class="${isReqs ? activeClass : inactiveClass}">
+          <span>${requestsLabel}</span>
+          ${isCreator ? `<span id="navLiveRequestsCount" class="px-1.5 py-0 rounded-full ${badgeCls} text-[9.5px] font-mono font-bold leading-tight">${pendingCount}</span>` : ''}
+        </button>
+      `;
+
+      // 3. Come funziona
+      creatorTabCount++;
+      html += `
+        <button type="button" id="pfNavHowItWorksBtn" onclick="if(typeof scrollToHowItWorksSection==='function') scrollToHowItWorksSection();" class="${inactiveClass}">
+          <span>${howItWorksLabel}</span>
+        </button>
+      `;
+
+      // 4. ATTIVITÀ (solo se incarico creator preso in carico)
+      if (hasActiveActivity) {
         creatorTabCount++;
+        const isAct = (v === 'activity' || v === 'studio');
+        const activeCount = activeCreatorJobs.length || (activeCreatorReq ? 1 : 0);
         html += `
-          <button onclick="navigateTo('client-home')" id="navHomeBtn" class="${isHome ? activeClass : inactiveClass}">
-            <i data-lucide="home" class="w-3.5 h-3.5 shrink-0 ${isHome ? 'text-white' : 'text-zinc-400'}"></i>
-            <span class="notranslate" translate="no">HOME</span>
+          <button type="button" onclick="navigateTo('activity')" id="navActiveRequestBtn" class="${isAct ? activeClass : inactiveClass}" title="${isEn ? 'Workshop & 3-Photo QC' : 'Lavorazione e Collaudo 3 Foto'}">
+            <i data-lucide="cpu" class="w-3.5 h-3.5 shrink-0 ${isAct ? 'text-white' : 'text-zinc-400'}"></i>
+            <span>${activityLabel}</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>
+            ${activeCount > 1 ? `<span class="px-1 py-0 rounded-full bg-white/15 text-white text-[9px] font-mono font-bold leading-tight">${activeCount}</span>` : ''}
           </button>
         `;
-        mobileHtml += `
-          <button onclick="navigateTo('client-home')" class="${isHome ? mActive : mInactive}">
-            <i data-lucide="home" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${isHome ? 'text-white' : 'text-zinc-400'}"></i>
-            <span class="notranslate" translate="no">HOME</span>
-          </button>
-        `;
+      }
 
-        // 2. VETRINA 2D
+      // 5. ESCROW ROOM (esclusivamente dopo validazione 3 foto QC e ordine attivo)
+      const isEscrowActiveNow = typeof hasActiveEscrowOrder === 'function' && hasActiveEscrowOrder();
+      if (isEscrowActiveNow) {
         creatorTabCount++;
-        const isExp = (v === 'explore' || v === 'esplora' || v === 'showcase-order');
+        const isEsc = (v === 'order-room' || v === 'escrow');
         html += `
-          <button onclick="navigateTo('esplora')" id="navExploreBtn" class="${isExp ? activeClass : inactiveClass}">
-            <i data-lucide="compass" class="w-3.5 h-3.5 shrink-0 ${isExp ? 'text-white' : 'text-zinc-400'}"></i>
-            <span>${showcaseLabel}</span>
+          <button type="button" onclick="navigateTo('order-room')" id="${isCreator ? 'navEscrowRoomBtn' : 'navOrderBtn'}" class="${isEsc ? activeClass : inactiveClass}" title="${isEn ? 'Stripe Escrow Room' : 'Stanza Escrow Stripe'}">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-white shrink-0"></i>
+            <span class="notranslate" translate="no">ESCROW ROOM</span>
           </button>
         `;
-        mobileHtml += `
-          <button onclick="navigateTo('esplora')" class="${isExp ? mActive : mInactive}">
-            <i data-lucide="compass" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${isExp ? 'text-white' : 'text-zinc-400'}"></i>
-            <span>${mShowcaseLabel}</span>
-          </button>
-        `;
-
-        // 3. RICHIESTE (Bacheca Richieste dei Clienti — SEMPRE VISIBILE, mai sostituita da Attività!)
-        creatorTabCount++;
-        const activeCreatorJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
-        const hasAccepted = typeof hasAcceptedRequest === 'function' ? hasAcceptedRequest() : false;
-        const activeCreatorReq = hasAccepted ? (AppState.loadedRequestInStudio || activeCreatorJobs[0] || null) : (activeCreatorJobs[0] || null);
-        const hasActiveActivity = Boolean(activeCreatorJobs.length > 0 || hasAccepted);
-        const pendingCount = typeof getCreatorOpenBroadcastRequests === 'function' ? getCreatorOpenBroadcastRequests().length : 0;
-        const isReqs = (v === 'creator-requests');
-        const badgeCls = pendingCount > 0
-          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35'
-          : 'bg-white/10 text-zinc-300';
-
-        html += `
-          <button onclick="navigateTo('creator-requests')" id="navRequestsFeedBtn" class="${isReqs ? activeClass : inactiveClass}" title="${isEn ? 'Client Requests Board' : 'Bacheca Richieste dei Clienti'}">
-            <i data-lucide="inbox" class="w-3.5 h-3.5 shrink-0 ${isReqs ? 'text-white' : 'text-zinc-400'}"></i>
-            <span>${requestsLabel}</span>
-            <span id="navLiveRequestsCount" class="px-1.5 py-0 rounded-full ${badgeCls} text-[9.5px] font-mono font-bold leading-tight">${pendingCount}</span>
-          </button>
-        `;
-        mobileHtml += `
-          <button onclick="navigateTo('creator-requests')" class="${isReqs ? mActive : mInactive}">
-            <i data-lucide="inbox" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${isReqs ? 'text-white' : 'text-zinc-400'}"></i>
-            <span>${mRequestsLabel}</span>
-            <span id="mobileNavLiveRequestsCount" class="px-1 py-0 rounded-full ${badgeCls} text-[8.5px] font-mono font-bold leading-tight">${pendingCount}</span>
-          </button>
-        `;
-
-        // 4. ATTIVITÀ (Visibile ESCLUSIVAMENTE dopo la presa in carico di almeno una richiesta, accanto a Richieste)
-        if (hasActiveActivity) {
-          creatorTabCount++;
-          const isAct = (v === 'activity' || v === 'studio');
-          const activeCount = activeCreatorJobs.length || (activeCreatorReq ? 1 : 0);
-          html += `
-            <button onclick="navigateTo('activity')" id="navActiveRequestBtn" class="${isAct ? activeClass : inactiveClass}" title="${isEn ? 'Workshop & 3-Photo QC' : 'Lavorazione e Collaudo 3 Foto'}">
-              <i data-lucide="cpu" class="w-3.5 h-3.5 shrink-0 ${isAct ? 'text-white' : 'text-zinc-400'}"></i>
-              <span>${activityLabel}</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-              ${activeCount > 1 ? `<span class="px-1 py-0 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-mono font-bold leading-tight">${activeCount}</span>` : ''}
-            </button>
-          `;
-          mobileHtml += `
-            <button onclick="navigateTo('activity')" class="${isAct ? mActive : mInactive}">
-              <i data-lucide="cpu" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${isAct ? 'text-white' : 'text-zinc-400'}"></i>
-              <span>${mActivityLabel}</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-            </button>
-          `;
-        }
-
-        // 5. ESCROW ROOM (Sbloccata ESCLUSIVAMENTE dopo che il Creator ha cliccato "VALIDA 3 FOTO QC")
-        const hasValidatedCreatorJob = activeCreatorJobs.some(j => j && isOrderQcValidatedByCreator(j));
-        const has3QcPhotos = hasActiveActivity && Boolean(
-          hasValidatedCreatorJob ||
-          (activeCreatorReq && isOrderQcValidatedByCreator(activeCreatorReq)) ||
-          hasActiveEscrowOrder()
-        );
-
-        if (has3QcPhotos) {
-          creatorTabCount++;
-          const isEscrow = (v === 'order-room' || v === 'escrow');
-          html += `
-            <button onclick="navigateTo('order-room')" id="navEscrowRoomBtn" class="${isEscrow ? activeClass : inactiveClass}">
-              <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0 ${isEscrow ? 'text-white' : 'text-emerald-400'}"></i>
-              <span class="notranslate" translate="no">ESCROW ROOM</span>
-              <span class="px-1 py-0 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-mono font-bold leading-tight">3/3</span>
-            </button>
-          `;
-          mobileHtml += `
-            <button onclick="navigateTo('order-room')" class="${isEscrow ? mActive : mInactive}">
-              <i data-lucide="shield-check" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${isEscrow ? 'text-white' : 'text-emerald-400'}"></i>
-              <span class="notranslate" translate="no">ESCROW ROOM</span>
-              <span class="hidden sm:inline-block px-1 py-0 rounded-full bg-emerald-500/20 text-emerald-300 text-[8.5px] font-mono font-bold">3/3</span>
-            </button>
-          `;
-        }
-
-      } else {
-        // --- NAVBAR CLIENT / VISITATORE: HOME + VETRINA 2D + LE TUE RICHIESTE (SOLO CLIENTI) + ESCROW ROOM ---
-        // 1. HOME (Fissa, non traducibile)
-        html += `
-          <button onclick="navigateTo('client-home')" id="navHomeBtn" class="${isHome ? activeClass : inactiveClass}">
-            <i data-lucide="home" class="w-3.5 h-3.5 text-zinc-400"></i>
-            <span class="notranslate" translate="no">HOME</span>
-          </button>
-        `;
-        mobileHtml += `
-          <button onclick="navigateTo('client-home')" class="${isHome ? mActive : mInactive}">
-            <i data-lucide="home" class="w-3.5 h-3.5 text-zinc-400"></i>
-            <span class="notranslate" translate="no">HOME</span>
-          </button>
-        `;
-
-        // 2. VETRINA 2D (Sempre presente e visibile per tutti, tradotta)
-        const isExp = (v === 'explore' || v === 'esplora');
-        html += `
-          <button onclick="navigateTo('esplora')" id="navExploreBtn" class="${isExp ? activeClass : inactiveClass}">
-            <i data-lucide="compass" class="w-3.5 h-3.5 text-white"></i>
-            <span>${showcaseLabel}</span>
-          </button>
-        `;
-        mobileHtml += `
-          <button onclick="navigateTo('esplora')" class="${isExp ? mActive : mInactive}">
-            <i data-lucide="compass" class="w-3.5 h-3.5 text-white"></i>
-            <span>${mShowcaseLabel}</span>
-          </button>
-        `;
-
-        // 3. RICHIESTE (Tradotte) & ESCROW ROOM (Fissa non traducibile): MOSTRARE AI CLIENTI AUTENTICATI
-        const isClientAuth = AppState.user && AppState.user.isLoggedIn && AppState.user.role === 'client';
-        if (isClientAuth) {
-          const isReq = (v === 'client-request');
-          html += `
-            <button onclick="navigateTo('client-request')" id="navRequestBtn" class="${isReq ? activeClass : inactiveClass}">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-zinc-400"></i>
-              <span>${requestsLabel}</span>
-            </button>
-          `;
-          mobileHtml += `
-            <button onclick="navigateTo('client-request')" class="${isReq ? mActive : mInactive}">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-zinc-400"></i>
-              <span>${mRequestsLabel}</span>
-            </button>
-          `;
-
-
-
-          const isEscrowActive = hasActiveEscrowOrder();
-          // La Escrow Room appare per il Cliente SOLO se vi è un ordine attivo in corso; dopo la Fase 4 o in assenza di ordini è TOTALMENTE NASCOSTA
-          if (isEscrowActive) {
-            const isEsc = (v === 'order-room');
-            html += `
-              <button onclick="navigateTo('order-room')" id="navOrderBtn" class="${isEsc ? activeClass : inactiveClass}" title="${isEn ? 'Stripe Escrow Room' : 'Stanza Escrow Stripe'}">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span class="notranslate" translate="no">ESCROW ROOM</span>
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              </button>
-            `;
-            mobileHtml += `
-              <button onclick="navigateTo('order-room')" class="${isEsc ? mActive : mInactive}" title="${isEn ? 'Stripe Escrow Room' : 'Stanza Escrow Stripe'}">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span class="notranslate" translate="no">ESCROW ROOM</span>
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              </button>
-            `;
-          }
-        }
       }
 
       if (nav) {
         nav.innerHTML = html;
-        nav.classList.toggle('pf-desktop-5tabs', isCreator && creatorTabCount >= 5);
+        nav.classList.toggle('pf-desktop-5tabs', creatorTabCount >= 5);
       }
       if (mobileNav) {
-        // Mobile header contextual bar shows ONLY workflow items (RICHIESTE/ATTIVITÀ/ESCROW ROOM/ORDINI);
-        // Home, Esplora, Crea, Chat & Profilo live permanently in the fixed mobile bottom bar (#pfMobileBottomNav).
+        // Mobile contextual strip ONLY appears when user has live Creator Activity / verified Escrow / inside Creator workflow (never cluttering Home top flow!)
         const ctxMobileHtml = [];
-        if (isCreator) {
-          const activeCreatorJobsCtx = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
-          const hasAcceptedCtx = typeof hasAcceptedRequest === 'function' ? hasAcceptedRequest() : false;
-          const activeCreatorReqCtx = hasAcceptedCtx ? (AppState.loadedRequestInStudio || activeCreatorJobsCtx[0] || null) : (activeCreatorJobsCtx[0] || null);
-          const pendingCountCtx = typeof getCreatorOpenBroadcastRequests === 'function' ? getCreatorOpenBroadcastRequests().length : 0;
-          const isReqsCtx = (v === 'creator-requests');
+        const inCreatorWorkflow = isCreator && !isHome;
+        if (inCreatorWorkflow) {
           ctxMobileHtml.push(`
-            <button onclick="navigateTo('creator-requests')" class="${isReqsCtx ? mActive : mInactive}">
+            <button type="button" onclick="navigateTo('creator-requests')" class="${v === 'creator-requests' ? mActive : mInactive}">
               <i data-lucide="inbox" class="w-3 h-3 shrink-0 text-white"></i>
               <span>${mRequestsLabel}</span>
-              <span class="px-1.5 py-0 rounded-full bg-white/15 text-white border border-white/25 text-[8.5px] font-mono font-bold leading-tight">${pendingCountCtx}</span>
+              <span class="px-1.5 py-0 rounded-full bg-white/15 text-white border border-white/25 text-[8.5px] font-mono font-bold leading-tight">${pendingCount}</span>
             </button>
           `);
-          if (activeCreatorJobsCtx.length > 0 || hasAcceptedCtx) {
-            const isActCtx = (v === 'activity' || v === 'studio');
-            ctxMobileHtml.push(`
-              <button onclick="navigateTo('activity')" class="${isActCtx ? mActive : mInactive}">
-                <i data-lucide="cpu" class="w-3 h-3 shrink-0 text-white"></i>
-                <span>${mActivityLabel}</span>
-                <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>
-              </button>
-            `);
-          }
-          const has3QcCtx = (activeCreatorJobsCtx.length > 0 || hasAcceptedCtx) && Boolean(
-            activeCreatorJobsCtx.some(j => j && isOrderQcValidatedByCreator(j)) ||
-            (activeCreatorReqCtx && isOrderQcValidatedByCreator(activeCreatorReqCtx)) ||
-            hasActiveEscrowOrder()
-          );
-          if (has3QcCtx) {
-            const isEscCtx = (v === 'order-room' || v === 'escrow');
-            ctxMobileHtml.push(`
-              <button onclick="navigateTo('order-room')" class="${isEscCtx ? mActive : mInactive}">
-                <i data-lucide="shield-check" class="w-3 h-3 shrink-0 text-white"></i>
-                <span class="notranslate" translate="no">ESCROW ROOM</span>
-              </button>
-            `);
-          }
-        } else {
-          const isClientLoggedInCtx = AppState.user && AppState.user.isLoggedIn && AppState.user.role === 'client';
-          if (isClientLoggedInCtx) {
-            const activeOrdCountCtx = typeof getClientActiveBroadcastRequests === 'function' ? getClientActiveBroadcastRequests().length : 0;
-            if (activeOrdCountCtx > 0 || v === 'my-requests' || v === 'client-request') {
-              ctxMobileHtml.push(`
-                <button onclick="navigateTo('my-requests')" class="${v === 'my-requests' ? mActive : mInactive}">
-                  <i data-lucide="package" class="w-3 h-3 shrink-0 text-white"></i>
-                  <span>${isEn ? 'MY ORDERS' : isEs ? 'MIS PEDIDOS' : 'I MIEI ORDINI'} (${activeOrdCountCtx})</span>
-                </button>
-              `);
-            }
-            if (hasActiveEscrowOrder()) {
-              const isEscCtx = (v === 'order-room');
-              ctxMobileHtml.push(`
-                <button onclick="navigateTo('order-room')" class="${isEscCtx ? mActive : mInactive}">
-                  <i data-lucide="shield-check" class="w-3 h-3 shrink-0 text-white"></i>
-                  <span class="notranslate" translate="no">ESCROW ROOM</span>
-                  <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-                </button>
-              `);
-            }
-          }
+        }
+        if (hasActiveActivity) {
+          const isActCtx = (v === 'activity' || v === 'studio');
+          ctxMobileHtml.push(`
+            <button type="button" onclick="navigateTo('activity')" class="${isActCtx ? mActive : mInactive}">
+              <i data-lucide="cpu" class="w-3 h-3 shrink-0 text-white"></i>
+              <span>${mActivityLabel}</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>
+            </button>
+          `);
+        }
+        if (isEscrowActiveNow) {
+          const isEscCtx = (v === 'order-room' || v === 'escrow');
+          ctxMobileHtml.push(`
+            <button type="button" onclick="navigateTo('order-room')" class="${isEscCtx ? mActive : mInactive}">
+              <i data-lucide="shield-check" class="w-3 h-3 shrink-0 text-white"></i>
+              <span class="notranslate" translate="no">ESCROW ROOM</span>
+            </button>
+          `);
         }
         if (ctxMobileHtml.length > 0) {
           mobileNav.innerHTML = ctxMobileHtml.join('');
@@ -24556,8 +24603,8 @@ END-ISO-10303-21;`;
           mobileNav.classList.add('hidden');
           mobileNav.classList.remove('flex');
         }
-        mobileNav.classList.toggle('pf-nav-5tabs', isCreator && creatorTabCount >= 5);
-        mobileNav.classList.toggle('pf-nav-4tabs', isCreator && creatorTabCount === 4);
+        mobileNav.classList.toggle('pf-nav-5tabs', creatorTabCount >= 5);
+        mobileNav.classList.toggle('pf-nav-4tabs', creatorTabCount === 4);
       }
       if (typeof syncMobileBottomNav === 'function') syncMobileBottomNav();
       if (typeof updateHeroActionArea === 'function') updateHeroActionArea();
@@ -24614,177 +24661,130 @@ END-ISO-10303-21;`;
         const roleInd = document.getElementById('navRoleIndicator');
         if (roleInd) roleInd.innerText = currentLang === 'it' ? 'PORTALE PUBBLICO' : currentLang === 'es' ? 'PORTAL PÚBLICO' : 'PUBLIC PORTAL';
       } else {
-        const isCreator = AppState.user.role === 'creator';
-        const roleLabel = AppState.user.isAdmin 
-          ? (isCreator 
-              ? (currentLang === 'it' ? 'FOUNDER (CREATOR)' : currentLang === 'es' ? 'FUNDADOR (CREADOR)' : 'FOUNDER (MAKER)') 
-              : (currentLang === 'it' ? 'FOUNDER (CLIENTE)' : currentLang === 'es' ? 'FUNDADOR (CLIENTE)' : 'FOUNDER (CLIENT)')) 
-          : (isCreator 
-              ? (currentLang === 'it' ? 'CREATOR ACCREDITATO' : currentLang === 'es' ? 'CREADOR VERIFICADO' : 'VERIFIED MAKER') 
-              : (currentLang === 'it' ? 'CLIENTE VERIFICATO' : currentLang === 'es' ? 'CLIENTE VERIFICADO' : 'VERIFIED CLIENT'));
         const hasVerifiedStripe = typeof isPayoutVerifiedAndEnabled === 'function' && isPayoutVerifiedAndEnabled();
         const hasConfiguredIban = typeof isPayoutConfigured === 'function' && isPayoutConfigured();
 
         const isEn = currentLang === 'en';
         const isEs = currentLang === 'es';
 
-        const roleBadgeText = isCreator
-          ? (isEn ? 'MAKER' : isEs ? 'CREADOR' : 'CREATOR')
-          : (isEn ? 'CLIENT' : isEs ? 'CLIENTE' : 'CLIENTE');
+        const roleLabel = isEn ? 'PRINTED ACCOUNT' : isEs ? 'CUENTA PRINTED' : 'ACCOUNT PRINTED';
+        const menuTitleProfile = isEn ? 'Profile & Account' : isEs ? 'Perfil y Cuenta' : 'Profilo & Account';
+        const customizeProfileLbl = isEn ? 'Edit profile, avatar & address' : isEs ? 'Editar perfil, foto y dirección' : 'Personalizza profilo, avatar & indirizzo';
 
-        const switchActionTitle = isCreator
-          ? (isEn ? 'Switch to Client Mode' : isEs ? 'Cambiar a Modo Cliente' : 'Passa a Modalità Cliente')
-          : (isEn ? 'Switch to Maker Console' : isEs ? 'Cambiar a Consola Maker' : 'Passa alla Console Creator');
-
-        const switchActionSub = isCreator
-          ? (isEn ? 'Browse marketplace as buyer' : isEs ? 'Explora como comprador' : 'Esplora il sito da acquirente')
-          : (isEn ? 'Manage 3D prints & orders' : isEs ? 'Gestiona impresiones y encargos' : 'Gestisci ordini 3D & portfolio');
-
-        const menuTitleProfile = isEn ? 'Profile & Account Management' : isEs ? 'Perfil y Gestión de Cuenta' : 'Profilo e Gestione Account';
-        const labelActiveRole = isEn ? 'Active Role' : isEs ? 'Rol Activo' : 'Ruolo Attivo';
-
-        const shortcutPortfolio = isEn ? 'My Projects & Portfolio' : isEs ? 'Mis Proyectos' : 'I Miei Progetti';
-        const shortcutRequests = isEn ? 'Client Requests Board' : isEs ? 'Solicitudes de Clientes' : 'Bacheca Richieste';
-        const shortcutCad = isEn ? 'CAD Studio & Metrology' : isEs ? 'Estudio CAD 3D' : 'Studio CAD & Metrologia';
+        const shortcutPortfolio = isEn ? 'Showcase / My Projects' : isEs ? 'Escaparate / Mis Proyectos' : 'Vetrina / I Miei Progetti';
+        const shortcutRequests = isEn ? 'Client Requests Board' : isEs ? 'Tablón de Solicitudes' : 'Bacheca Richieste';
+        const shortcutCad = isEn ? 'Activity & 3-Photo QC' : isEs ? 'Actividad y Control 3 Fotos' : 'Attività & Collaudo 3 Foto';
         const shortcutMyOrders = isEn ? 'My Orders' : isEs ? 'Mis Pedidos' : 'I Miei Ordini';
-        const shortcutNewRfp = isEn ? 'Submit a Request' : isEs ? 'Nueva Solicitud' : 'Nuovo Ordine 3D';
-        const shortcutExplore = isEn ? '2D Showcase' : isEs ? 'Explorar Creadores' : 'Vetrina Globale';
+        const shortcutNewRfp = isEn ? 'Request a 3D print' : isEs ? 'Solicitar impresión 3D' : 'Richiedi una stampa 3D';
         const logoutActionTitle = isEn ? 'Sign Out' : isEs ? 'Cerrar Sesión' : 'Disconnetti Account';
         const payoutManageLbl = isEn ? 'Edit' : isEs ? 'Editar' : 'Modifica';
-        const payoutConfigureLbl = isEn ? 'Configure' : isEs ? 'Configurar' : 'Configura';
-        const payoutMenuLabel = isEn ? 'Bank Details / IBAN' : isEs ? 'Datos Bancarios / IBAN' : 'Dati Pagamento / IBAN';
 
-        const targetRole = isCreator ? 'client' : 'creator';
         const userInitial = (AppState.user.name || 'U').charAt(0).toUpperCase();
+        const userAvatarPhoto = (AppState.user.avatarPhoto && (/^data:image\//i.test(AppState.user.avatarPhoto) || /^https?:\/\//i.test(AppState.user.avatarPhoto))) ? AppState.user.avatarPhoto : null;
+        const userBioPreview = String(AppState.user.bio || '').trim();
+        const avatarHtmlSm = userAvatarPhoto
+          ? `<img src="${escapeHtml(userAvatarPhoto)}" alt="" class="w-6 h-6 rounded-full object-cover shrink-0 border border-white/25" />`
+          : `<div class="w-6 h-6 rounded-full bg-white text-black flex items-center justify-center font-display font-black text-[10px] sm:text-[11px] shrink-0 shadow-sm ring-1 ring-black/20">${escapeHtml(userInitial)}</div>`;
+        const avatarHtmlLg = userAvatarPhoto
+          ? `<img src="${escapeHtml(userAvatarPhoto)}" alt="" class="w-9 h-9 rounded-full object-cover shrink-0 border border-white/25 shadow-md" />`
+          : `<div class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center font-display font-black text-sm shrink-0 shadow-md">${escapeHtml(userInitial)}</div>`;
+        const hasCreatorActiveWork = Boolean((typeof getCreatorAcceptedActiveJobs === 'function' && getCreatorAcceptedActiveJobs().length > 0) || (typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()));
 
         container.innerHTML = `
           <div class="flex items-center gap-2 shrink-0">
             
             <div class="relative shrink-0">
-            <!-- Pulsante Profilo Intuitivo (Cliccabile con chiarezza sia da PC che da Cellulare) -->
+            <!-- Pulsante Profilo Unificato stile app marketplace -->
             <button type="button" 
                     id="navProfileBtn" 
                     onclick="toggleUserProfileDropdown(event)" 
-                    class="group h-8 sm:h-9 flex items-center gap-1 sm:gap-2 px-1 sm:px-3 bg-[#101014] hover:bg-[#181820] border border-white/20 hover:border-white/40 active:border-white/60 rounded-full text-xs font-mono shrink-0 select-none shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer ring-0 focus:ring-2 focus:ring-white/20"
+                    class="group h-8 sm:h-9 flex items-center gap-1.5 sm:gap-2 px-1 sm:px-2.5 bg-[#101014] hover:bg-[#181820] border border-white/20 hover:border-white/40 active:border-white/60 rounded-full text-xs font-mono shrink-0 select-none shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer ring-0 focus:ring-2 focus:ring-white/20"
                     title="${menuTitleProfile}"
                     aria-label="${menuTitleProfile}"
                     aria-haspopup="true"
                     aria-expanded="false">
-              <!-- Avatar Lettera Iniziale Con Contrasto -->
-              <div class="w-6 h-6 rounded-full bg-white text-black flex items-center justify-center font-display font-black text-[10px] sm:text-[11px] shrink-0 shadow-sm ring-1 ring-black/20">
-                ${escapeHtml(userInitial)}
-              </div>
-              <!-- Nome Utente (Visibile su sm+/desktop; su mobile l'icona resta pulita come app marketplace) -->
-              <span class="hidden sm:inline text-white font-medium text-xs truncate max-w-[95px] lg:max-w-[74px] xl:max-w-[130px] tracking-tight">
+              ${avatarHtmlSm}
+              <span class="hidden sm:inline text-white font-medium text-xs truncate max-w-[95px] lg:max-w-[110px] tracking-tight">
                 ${escapeHtml(AppState.user.name)}
               </span>
-              <!-- Ruolo Badge (Visibile da sm+/desktop) -->
-              <span class="hidden sm:inline-flex text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-white/10 text-zinc-200 border border-white/20 uppercase font-bold">
-                ${roleBadgeText}
-              </span>
-              <!-- Freccia Dropdown Indicativa -->
               <i data-lucide="chevron-down" id="navProfileChevron" class="hidden sm:inline-block w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-transform duration-200 shrink-0"></i>
             </button>
 
-            <!-- Menù a Tendina Profilo / Switch (Opzione 1 - Stile Airbnb / Fiverr) -->
+            <!-- Menù a Tendina Profilo Unificato (Nessun bivio Cliente/Creator) -->
             <div id="userProfileDropdown" 
-                 class="hidden absolute right-0 top-full mt-2 w-[275px] sm:w-72 max-w-[calc(100vw-16px)] bg-[#0c0c11] border border-white/25 rounded-2xl p-3 shadow-[0_25px_60px_rgba(0,0,0,0.98)] select-none animate-in fade-in slide-in-from-top-2 duration-150" style="z-index: 999999 !important;">
+                 class="hidden absolute right-0 top-full mt-2 w-[285px] sm:w-80 max-w-[calc(100vw-16px)] bg-[#0c0c11] border border-white/25 rounded-2xl p-3 shadow-[0_25px_60px_rgba(0,0,0,0.98)] select-none animate-in fade-in slide-in-from-top-2 duration-150" style="z-index: 999999 !important;">
               
-              
-              <!-- Scheda Profilo & Ruolo Attivo -->
-              <div class="profile-header-card flex items-center gap-2.5 p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] mb-2.5">
-                <div class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center font-display font-black text-sm shrink-0 shadow-md">
-                  ${escapeHtml(userInitial)}
-                </div>
+              <!-- Identità & Bio + Tasto Personalizza -->
+              <div class="profile-header-card flex items-center gap-2.5 p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] mb-2">
+                ${avatarHtmlLg}
                 <div class="min-w-0 flex-1">
                   <div class="profile-header-name text-white font-cyber font-bold text-xs truncate">
                     ${escapeHtml(AppState.user.name)}
                   </div>
-                  <div class="flex items-center gap-1.5 mt-0.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-                    <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-wider truncate">
-                      ${labelActiveRole}: <strong class="text-white">${roleBadgeText}</strong>
-                    </span>
+                  <div class="text-[10px] font-sans text-zinc-400 truncate mt-0.5">
+                    ${escapeHtml(userBioPreview || AppState.user.email || '')}
                   </div>
                 </div>
               </div>
 
-              <!-- Tasto Principale: PASSA A MODALITÀ CREATOR / CLIENTE -->
-              <button type="button" 
-                      onclick="switchUserRole('${targetRole}'); closeUserProfileDropdown();" 
-                      class="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-cyber font-bold text-xs flex items-center justify-between transition transform active:scale-98 shadow-sm cursor-pointer mb-2 group">
-                <div class="flex items-center gap-2 min-w-0">
-                  <div class="w-6 h-6 rounded-lg bg-white text-black flex items-center justify-center shrink-0">
-                    <i data-lucide="${isCreator ? 'user' : 'printer'}" class="w-3.5 h-3.5"></i>
-                  </div>
-                  <div class="text-left min-w-0">
-                    <div class="truncate text-xs font-bold leading-tight">${switchActionTitle}</div>
-                    <div class="text-[9.5px] font-normal text-zinc-400 truncate leading-tight">${switchActionSub}</div>
-                  </div>
-                </div>
-                <i data-lucide="arrow-right-left" class="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 group-hover:scale-110 transition-transform shrink-0 ml-1"></i>
+              <button type="button"
+                      onclick="closeUserProfileDropdown(); if(typeof openMobileProfileSheet==='function') openMobileProfileSheet({ openEditor: true });"
+                      class="w-full py-2 px-3 rounded-xl bg-white/[0.06] hover:bg-white/12 border border-white/15 text-white font-sans font-semibold text-[11px] flex items-center justify-between transition cursor-pointer mb-2">
+                <span class="flex items-center gap-2 truncate">
+                  <i data-lucide="user-cog" class="w-3.5 h-3.5 text-zinc-300 shrink-0"></i>
+                  <span class="truncate">${customizeProfileLbl}</span>
+                </span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
               </button>
 
-              <!-- Scorciatoie Rapide di Navigazione in base al Ruolo -->
+              <!-- Scorciatoie Unified Account (Acquisti + Vetrina Creator) -->
               <div class="space-y-0.5 pt-1 border-t border-white/10 text-xs font-sans">
-                ${isCreator ? `
-                  <button type="button" onclick="navigateTo('creator-portfolio'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
-                    <i data-lucide="briefcase" class="w-3.5 h-3.5 text-zinc-400"></i>
-                    <span class="font-medium">${shortcutPortfolio}</span>
-                  </button>
-                  <button type="button" onclick="navigateTo('creator-requests'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
-                    <i data-lucide="inbox" class="w-3.5 h-3.5 text-zinc-400"></i>
-                    <span class="font-medium">${shortcutRequests}</span>
-                  </button>
-                  ${((typeof getCreatorAcceptedActiveJobs === 'function' && getCreatorAcceptedActiveJobs().length > 0) || (typeof hasAcceptedRequest === 'function' && hasAcceptedRequest())) ? `
-                  <button type="button" onclick="navigateCreatorActiveWork(); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
-                    <i data-lucide="box" class="w-3.5 h-3.5 text-zinc-400"></i>
-                    <span class="font-medium">${shortcutCad}</span>
-                  </button>
-                  ` : ''}
-                  <div class="pt-1 mt-1 border-t border-white/[0.08]">
-                    ${hasVerifiedStripe ? `
-                      <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="pf-stripe-connected-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#000000] text-[#FFFFFF] border border-white/25 text-[11px] font-mono cursor-pointer transition">
-                        <span class="flex items-center gap-1.5 truncate text-[#FFFFFF]">
-                          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#FFFFFF] shrink-0"></i>
-                          <span class="truncate font-bold text-[#FFFFFF]">Stripe Connect connesso</span>
-                        </span>
-                        <span class="text-[10px] text-zinc-300 underline shrink-0 ml-1">${payoutManageLbl}</span>
+                <button type="button" id="profileShortcutMyOrdersBtn" onclick="navigateTo('my-requests'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-200 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
+                  <i data-lucide="package" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                  <span class="font-medium">${shortcutMyOrders}</span>
+                </button>
+                <button type="button" onclick="navigateTo('client-request'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
+                  <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                  <span class="font-medium">${shortcutNewRfp}</span>
+                </button>
+                <div class="my-1 border-t border-white/[0.06]"></div>
+                <button type="button" onclick="navigateTo('creator-portfolio'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-200 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
+                  <i data-lucide="briefcase" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                  <span class="font-medium">${shortcutPortfolio}</span>
+                </button>
+                <button type="button" onclick="navigateTo('creator-requests'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
+                  <i data-lucide="inbox" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                  <span class="font-medium">${shortcutRequests}</span>
+                </button>
+                ${hasCreatorActiveWork ? `
+                <button type="button" onclick="navigateCreatorActiveWork(); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
+                  <i data-lucide="box" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                  <span class="font-medium">${shortcutCad}</span>
+                </button>
+                ` : ''}
+
+                <!-- Stripe Connect Payouts -->
+                <div class="pt-1 mt-1 border-t border-white/[0.08]">
+                  ${hasVerifiedStripe ? `
+                    <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="pf-stripe-connected-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#000000] text-[#FFFFFF] border border-white/25 text-[11px] font-mono cursor-pointer transition">
+                      <span class="flex items-center gap-1.5 truncate text-[#FFFFFF]">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#FFFFFF] shrink-0"></i>
+                        <span class="truncate font-bold text-[#FFFFFF]">Stripe Connect connesso</span>
+                      </span>
+                      <span class="text-[10px] text-zinc-300 underline shrink-0 ml-1">${payoutManageLbl}</span>
+                    </button>
+                  ` : `
+                    <div class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/15 text-zinc-200 text-[11px] font-mono">
+                      <button type="button" onclick="connectStripeDirectOrOpenModal(this); closeUserProfileDropdown();" class="flex items-center gap-1.5 truncate text-left hover:text-white cursor-pointer">
+                        <i data-lucide="credit-card" class="w-3.5 h-3.5 text-zinc-300 shrink-0"></i>
+                        <span class="truncate">${isEn ? 'Continue on Stripe Connect' : isEs ? 'Continuar en Stripe Connect' : 'Prosegui su Stripe Connect'}</span>
                       </button>
-                    ` : hasConfiguredIban ? `
-                      <div class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/15 text-zinc-200 text-[11px] font-mono">
-                        <button type="button" onclick="connectStripeDirectOrOpenModal(this); closeUserProfileDropdown();" class="flex items-center gap-1.5 truncate text-left hover:text-white cursor-pointer">
-                          <i data-lucide="credit-card" class="w-3.5 h-3.5 text-zinc-300 shrink-0"></i>
-                          <span class="truncate">${isEn ? 'Continue on Stripe Connect' : isEs ? 'Continuar en Stripe Connect' : 'Prosegui su Stripe Connect'}</span>
-                        </button>
-                        <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="text-[10px] text-zinc-400 hover:text-white shrink-0 ml-1 cursor-pointer inline-flex items-center gap-1" title="${payoutManageLbl}">
-                          <i data-lucide="settings" class="w-3 h-3 text-zinc-400"></i>
-                        </button>
-                      </div>
-                    ` : `
-                      <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
-                        <div class="flex items-center gap-1.5">
-                          <i data-lucide="credit-card" class="w-3.5 h-3.5 text-zinc-300 shrink-0"></i>
-                          <span class="font-medium text-[11px]">${isEn ? 'Continue on Stripe Connect' : isEs ? 'Continuar en Stripe Connect' : 'Prosegui su Stripe Connect'}</span>
-                        </div>
-                        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 border border-white/15">${payoutConfigureLbl}</span>
+                      <button type="button" onclick="openPayoutConfigModal(); closeUserProfileDropdown();" class="text-[10px] text-zinc-400 hover:text-white shrink-0 ml-1 cursor-pointer inline-flex items-center gap-1" title="${hasConfiguredIban ? payoutManageLbl : 'IBAN'}">
+                        <i data-lucide="settings" class="w-3 h-3 text-zinc-400"></i>
                       </button>
-                    `}
-                  </div>
-                ` : `
-                  <button type="button" id="profileShortcutMyOrdersBtn" onclick="navigateTo('my-requests'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
-                    <i data-lucide="package" class="w-3.5 h-3.5 text-zinc-400"></i>
-                    <span class="font-medium">${shortcutMyOrders}</span>
-                  </button>
-                  <button type="button" onclick="navigateTo('instant-quote'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
-                    <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-zinc-400"></i>
-                    <span class="font-medium">${shortcutNewRfp}</span>
-                  </button>
-                  <button type="button" onclick="navigateTo('explore'); closeUserProfileDropdown();" class="profile-link-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition text-left cursor-pointer">
-                    <i data-lucide="compass" class="w-3.5 h-3.5 text-zinc-400"></i>
-                    <span class="font-medium">${shortcutExplore}</span>
-                  </button>
-                `}
+                    </div>
+                  `}
+                </div>
               </div>
 
               <!-- Tasto Disconnetti Account -->
@@ -24818,7 +24818,9 @@ END-ISO-10303-21;`;
       const heroArea = document.getElementById('homeHeroActionArea');
       if (!heroArea) return;
 
-      const isCreator = AppState.user.isLoggedIn && AppState.user.role === 'creator';
+      const isLogged = Boolean(AppState.user && AppState.user.isLoggedIn);
+      const hasVerifiedCreator = Boolean(isLogged && typeof isPayoutVerifiedAndEnabled === 'function' && isPayoutVerifiedAndEnabled());
+      const isCreator = Boolean(isLogged && (AppState.user.role === 'creator' || hasVerifiedCreator || (typeof window !== 'undefined' && window._pfEnteredCreatorSales === true)));
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
@@ -26711,17 +26713,17 @@ END-ISO-10303-21;`;
       if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
     }
 
-    /* ALGORITMO DI INSTANT QUOTING REATTIVO: ATTIVO SOLO CON MATERIALE E GRANDEZZA SELEZIONATI */
+    /* ALGORITMO DI INSTANT QUOTING REATTIVO: ATTIVO SOLO CON MATERIALE, DIMENSIONI E QUANTITÀ VALIDI */
     function recalculateInstantQuote() {
       const matEl = document.getElementById('reqMaterial');
       const rawMat = matEl ? (matEl.value || '').trim() : '';
       const hasMaterial = Boolean(rawMat && rawMat !== '' && !rawMat.toLowerCase().includes('seleziona'));
-      const mat = hasMaterial ? rawMat : 'PLA+ Alta Resistenza';
-      const qtyStr = document.getElementById('reqQuantity')?.value || '1 pezzo';
+      const mat = rawMat;
+      const qtyStr = document.getElementById('reqQuantity')?.value || '';
       const infillStr = document.getElementById('reqInfill')?.value || '50%';
       const hourUnit = currentLang === 'en' ? 'hrs' : currentLang === 'es' ? 'h' : 'ore';
 
-      // 1. Misure pezzo da Ingombro XYZ (mm) - fallback intelligente alle misure standard prototipo se vuote
+      // 1. Misure pezzo da Ingombro XYZ (mm) — ZERO fallback precompilati: parte vuoto / 0
       const inpX = document.getElementById('dimX');
       const inpY = document.getElementById('dimY');
       const inpZ = document.getElementById('dimZ');
@@ -26730,12 +26732,20 @@ END-ISO-10303-21;`;
       const rawY = inpY?.value?.trim();
       const rawZ = inpZ?.value?.trim();
 
-      const valX = Math.max(5, Math.round(parseFloat(rawX || inpX?.placeholder || '80')) || 80);
-      const valY = Math.max(5, Math.round(parseFloat(rawY || inpY?.placeholder || '60')) || 60);
-      const valZ = Math.max(2, Math.round(parseFloat(rawZ || inpZ?.placeholder || '25')) || 25);
+      const numX = rawX ? parseFloat(rawX) : 0;
+      const numY = rawY ? parseFloat(rawY) : 0;
+      const numZ = rawZ ? parseFloat(rawZ) : 0;
+      const hasDims = Boolean(Number.isFinite(numX) && Number.isFinite(numY) && Number.isFinite(numZ) && numX > 0 && numY > 0 && numZ > 0);
+      const valX = hasDims ? Math.max(1, Math.round(numX)) : 0;
+      const valY = hasDims ? Math.max(1, Math.round(numY)) : 0;
+      const valZ = hasDims ? Math.max(1, Math.round(numZ)) : 0;
 
-      // Mostra ZERO finché il cliente non inserisce le dimensioni reali
-      const hasDims = Boolean(rawX && rawY && rawZ && parseFloat(rawX) > 0 && parseFloat(rawY) > 0 && parseFloat(rawZ) > 0);
+      const customQtyEl = document.getElementById('reqCustomQtyInput');
+      const rawCustomQtyStr = customQtyEl ? String(customQtyEl.value || '').trim() : '';
+      const parsedCustomQty = parseInt(rawCustomQtyStr, 10);
+      const hasValidQty = customQtyEl
+        ? Boolean(rawCustomQtyStr !== '' && !isNaN(parsedCustomQty) && parsedCustomQty >= 1)
+        : Boolean(qtyStr);
 
       const bApply = document.getElementById('budgetApplyPriceBadge');
       const bRange = document.getElementById('budgetRangeVal');
@@ -26744,12 +26754,14 @@ END-ISO-10303-21;`;
       const cWeight = document.getElementById('calcWeight');
       const cHours = document.getElementById('calcHours');
       
-const warnBox = document.getElementById('budgetWarningBox');
+      const warnBox = document.getElementById('budgetWarningBox');
       const reqBudget = document.getElementById('reqBudget');
 
-      // Finchè non sono selezionati sia il materiale d'uso sia la grandezza, non mostrare alcun prezzo
-      if (!hasMaterial || !hasDims) {
+      // Finché mancano parametri validi (materiale, dimensioni o quantità), il prezzo stimato parte e resta SEMPRE a € 0,00
+      if (!hasMaterial || !hasDims || !hasValidQty) {
         window.__lastComputedQuotePrice = 0;
+        window.__lastComputedBaseMfg = 0;
+        window.__lastComputedStripeFee = 0;
         if (bApply) bApply.innerText = '--';
         if (bRange) bRange.innerText = '--';
         if (cQuote) cQuote.innerText = '--';
@@ -26764,12 +26776,9 @@ const warnBox = document.getElementById('budgetWarningBox');
           reqBudget.value = '';
         }
 
-        const hasExplicitBudget = reqBudget && reqBudget.value && parseFloat(reqBudget.value) > 0;
-        const budgetDisplayStr = hasExplicitBudget ? `€ ${parseFloat(reqBudget.value).toFixed(2).replace('.', ',')}` : '€ 0,00';
-        ['liveUploadEstimatedPrice', 'attachedFileEstimatedPrice', 'escrowEstimatedPriceDisplay', 'escrowConfirmEstimatedPriceDisplay', 'liveDossierPrice'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.innerText = budgetDisplayStr;
-        });
+        if (typeof syncEstimatedPriceBadges === 'function') {
+          syncEstimatedPriceBadges(0, 0);
+        }
 
         window.__lastComputedVolumeCm3 = (hasDims && valX > 0 && valY > 0 && valZ > 0)
           ? Math.round((((valX * valY * valZ) / 1000) * 0.61) * 100) / 100
@@ -26899,18 +26908,14 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (bApply) bApply.innerText = `€ ${computedPrice},00`;
       if (bRange) bRange.innerText = `€ ${minPrice} – € ${maxPrice}`;
 
-      // Libero arbitrio ai clienti: mostra SEMPRE ZERO finché il cliente non digita il suo budget
       if (reqBudget) {
         reqBudget.placeholder = "0.00";
       }
       handleReqBudgetChange();
 
-      const hasExplicitBudget = reqBudget && reqBudget.value && parseFloat(reqBudget.value) > 0;
-      const budgetDisplayStr = hasExplicitBudget ? ('€ ' + parseFloat(reqBudget.value).toFixed(2).replace('.', ',')) : '€ 0,00';
-      ['liveUploadEstimatedPrice', 'attachedFileEstimatedPrice', 'escrowEstimatedPriceDisplay', 'escrowConfirmEstimatedPriceDisplay'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = budgetDisplayStr;
-      });
+      if (typeof syncEstimatedPriceBadges === 'function') {
+        syncEstimatedPriceBadges(undefined, computedPrice);
+      }
 
       updateLiveRequestSummary();
       calculateVolumetricShipping();
@@ -26997,7 +27002,12 @@ const warnBox = document.getElementById('budgetWarningBox');
       if (dimTitle) dimTitle.innerText = isEn ? 'Part Dimensions (XYZ Bounding Box)' : isEs ? 'Dimensiones Pieza (Caja XYZ)' : 'Dimensioni Pezzo (Ingombro XYZ)';
 
       const dimSource = document.getElementById('dimensionSourceBadge');
-      if (dimSource) dimSource.innerText = isEn ? 'CAD DETECTION OR MANUAL' : isEs ? 'DETECCIÓN CAD O MANUAL' : 'RILEVAMENTO DA CAD O MANUALE';
+      const curDx = parseFloat(document.getElementById('dimX')?.value) || 0;
+      const curDy = parseFloat(document.getElementById('dimY')?.value) || 0;
+      const curDz = parseFloat(document.getElementById('dimZ')?.value) || 0;
+      if (dimSource && !(curDx > 0 && curDy > 0 && curDz > 0)) {
+        dimSource.innerText = isEn ? 'Select size or enter mm' : isEs ? 'Elige talla o introduce mm' : 'Seleziona taglia o inserisci mm';
+      }
 
       const dimX = document.getElementById('i18n-dimLengthLabel');
       if (dimX) dimX.innerText = isEn ? 'Length (X)' : isEs ? 'Long. (X)' : 'Lung. (X)';
@@ -27846,6 +27856,7 @@ const warnBox = document.getElementById('budgetWarningBox');
       const rec = window.__lastComputedQuotePrice || 0;
       const bInput = document.getElementById('reqBudget');
       if (rec > 0) {
+        const formattedRec = '€ ' + rec.toFixed(2).replace('.', ',');
         if (bInput) {
           bInput.value = rec;
           bInput.dataset.explicitApplied = 'true';
@@ -27853,15 +27864,13 @@ const warnBox = document.getElementById('budgetWarningBox');
           setTimeout(() => bInput.classList.remove('border-emerald-500/60'), 800);
         }
         handleReqBudgetChange();
-        const budgetDisplayStr = `€ ${rec},00`;
-        ['liveUploadEstimatedPrice', 'attachedFileEstimatedPrice', 'escrowEstimatedPriceDisplay', 'escrowConfirmEstimatedPriceDisplay'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.innerText = budgetDisplayStr;
-        });
+        if (typeof syncEstimatedPriceBadges === 'function') {
+          syncEstimatedPriceBadges(rec, rec);
+        }
         updateLiveRequestSummary();
         calculateVolumetricShipping();
         if (typeof showToast === 'function') {
-          showToast(currentLang === 'en' ? `Applied market estimate: € ${rec},00` : `Applicata stima di mercato: € ${rec},00`, 'success');
+          showToast(currentLang === 'en' ? `Applied market estimate: ${formattedRec}` : `Applicata stima di mercato: ${formattedRec}`, 'success');
         }
       } else {
         if (bInput) bInput.value = '';
@@ -27874,12 +27883,12 @@ const warnBox = document.getElementById('budgetWarningBox');
       }
     }
 
-        function handleReqBudgetChange() {
+    function handleReqBudgetChange() {
       const bInput = document.getElementById('reqBudget');
       const val = parseFloat(bInput?.value) || 0;
       const recPrice = window.__lastComputedQuotePrice || 0;
       const recMfg = window.__lastComputedBaseMfg || recPrice || 0;
-      const shipCost = window.currentBaseShippingPrice || 6.05;
+      const shipCost = (typeof window.currentBaseShippingPrice === 'number' && window.currentBaseShippingPrice > 0) ? window.currentBaseShippingPrice : 0;
       const recTotalWithShip = (recMfg + shipCost).toFixed(2).replace('.', ',');
 
       const warnBox = document.getElementById('budgetWarningBox');
@@ -27895,9 +27904,9 @@ const warnBox = document.getElementById('budgetWarningBox');
       // Se il cliente ha inserito un prezzo di suo pugno (Libero Arbitrio):
       if (val > 0) {
         if (recMfg > 0 && val < recMfg) {
-          const dx = Math.round(parseFloat(document.getElementById('dimX')?.value) || 80);
-          const dy = Math.round(parseFloat(document.getElementById('dimY')?.value) || 60);
-          const dz = Math.round(parseFloat(document.getElementById('dimZ')?.value) || 25);
+          const dx = Math.round(parseFloat(document.getElementById('dimX')?.value) || 0);
+          const dy = Math.round(parseFloat(document.getElementById('dimY')?.value) || 0);
+          const dz = Math.round(parseFloat(document.getElementById('dimZ')?.value) || 0);
           
           const customQtyVal = parseInt(document.getElementById('reqCustomQtyInput')?.value, 10);
           const qty = (!isNaN(customQtyVal) && customQtyVal >= 1) ? customQtyVal : 1;
@@ -27907,7 +27916,7 @@ const warnBox = document.getElementById('budgetWarningBox');
           
           const matSelect = document.getElementById('reqMaterial');
           const rawMat = matSelect ? (matSelect.value || '').trim() : '';
-          const matClean = (rawMat && !rawMat.toLowerCase().includes('seleziona')) ? rawMat.split('(')[0].trim() : 'PETG Tecnico';
+          const matClean = (rawMat && !rawMat.toLowerCase().includes('seleziona')) ? rawMat.split('(')[0].trim() : '--';
 
           const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
           const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
@@ -27942,14 +27951,9 @@ const warnBox = document.getElementById('budgetWarningBox');
         if (sumWarnBox) { sumWarnBox.classList.add('hidden'); sumWarnBox.style.display = 'none'; }
       }
 
-      const budgetDisplayStr = (val > 0) 
-        ? ('€ ' + val.toFixed(2).replace('.', ',')) 
-        : '€ 0,00';
-
-      ['liveUploadEstimatedPrice', 'attachedFileEstimatedPrice', 'escrowEstimatedPriceDisplay', 'escrowConfirmEstimatedPriceDisplay', 'liveDossierPrice'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = budgetDisplayStr;
-      });
+      if (typeof syncEstimatedPriceBadges === 'function') {
+        syncEstimatedPriceBadges(val > 0 ? val : 0);
+      }
 
       const checkoutPart = document.getElementById('checkoutPartCost');
       if (checkoutPart) checkoutPart.innerText = (val > 0) ? ('€ ' + val.toFixed(2).replace('.', ',')) : '€ 0,00';
@@ -28155,9 +28159,15 @@ const warnBox = document.getElementById('budgetWarningBox');
     }
 
     function autoCalculatePackagingFromPart() {
-      const dx = parseFloat(document.getElementById('dimX')?.value) || 80;
-      const dy = parseFloat(document.getElementById('dimY')?.value) || 80;
-      const dz = parseFloat(document.getElementById('dimZ')?.value) || 40;
+      const dx = parseFloat(document.getElementById('dimX')?.value) || 0;
+      const dy = parseFloat(document.getElementById('dimY')?.value) || 0;
+      const dz = parseFloat(document.getElementById('dimZ')?.value) || 0;
+      if (!(dx > 0 && dy > 0 && dz > 0)) {
+        if (typeof autoSelectIdealPackaging === 'function') {
+          autoSelectIdealPackaging(0, 0, 0);
+        }
+        return;
+      }
 
       const maxDim = Math.max(dx, dy, dz);
       const minDim = Math.min(dx, dy, dz);
@@ -31759,6 +31769,39 @@ const warnBox = document.getElementById('budgetWarningBox');
     }
     window.releaseEmailActiveSession = releaseEmailActiveSession;
 
+    function ensureUnifiedAccountContext(targetRole, opts = {}) {
+      if (!AppState || !AppState.user || !AppState.user.isLoggedIn) return;
+      const normalized = targetRole === 'creator' ? 'creator' : 'client';
+      if (normalized === 'creator' && typeof window !== 'undefined') {
+        window._pfEnteredCreatorSales = true;
+      }
+      if (AppState.user.role === normalized) return;
+      AppState.user.role = normalized;
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user));
+        }
+      } catch(e) {}
+      if (normalized === 'creator') {
+        if (typeof registerCreatorPresence === 'function') registerCreatorPresence();
+        if (typeof updateCreatorEarningsUI === 'function') updateCreatorEarningsUI();
+      }
+      if (!opts.skipUiRefresh) {
+        if (typeof renderNavUserArea === 'function') renderNavUserArea();
+        if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
+        if (typeof updateLaptopBarButtons === 'function') updateLaptopBarButtons();
+      }
+      if (!opts.skipCloudSync && AppState.user.email && typeof syncUserProfileToCloud === 'function') {
+        try {
+          Promise.resolve(syncUserProfileToCloud(AppState.user)).catch(() => {});
+        } catch(e) {}
+      }
+      if (!opts.skipReload && typeof loadRequestsFromSupabase === 'function') {
+        try { loadRequestsFromSupabase(); } catch(e) {}
+      }
+    }
+    window.ensureUnifiedAccountContext = ensureUnifiedAccountContext;
+
     function switchUserRole(newRole) {
       if (!AppState.user || !AppState.user.isLoggedIn) {
         if (newRole) setGateRole(newRole);
@@ -31766,61 +31809,20 @@ const warnBox = document.getElementById('budgetWarningBox');
         return;
       }
       const targetRole = newRole || (AppState.user.role === 'creator' ? 'client' : 'creator');
-      if (AppState.user.role === targetRole) {
-        const defaultView = targetRole === 'creator'
-          ? 'creator-requests'
-          : 'client-home';
-        navigateTo(defaultView);
-        return;
-      }
-
-      AppState.user.role = targetRole;
-      if (typeof updateCreatorEarningsUI === 'function') {
-        updateCreatorEarningsUI();
-      }
-
-      // 1. Chiudi subito il dropdown per evitare overlay o blocchi touch su mobile
+      ensureUnifiedAccountContext(targetRole, { skipReload: false });
       if (typeof closeUserProfileDropdown === 'function') {
         closeUserProfileDropdown();
       }
-
-      // 2. Registra o disattiva presenza creator
-      if (targetRole === 'creator') {
-        registerCreatorPresence();
-      } else {
-        unregisterCreatorPresence();
-      }
-
-      try {
-        localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user));
-      } catch(e) {}
-
-      // 3. Ferma animazioni pesanti 3D / Remotion in background se non in home (libera 100% GPU/CPU mobile)
       if (typeof RemotionVideoEngine !== 'undefined' && typeof RemotionVideoEngine.stopLoop === 'function') {
         RemotionVideoEngine.stopLoop();
       }
-
-      // 4. Aggiorna barre di navigazione e header
-      renderNavUserArea();
-      updateNavigationTabs();
-      updateLaptopBarButtons();
-
-      // 5. Reindirizzamento fluido verso la vista principale corretta
-      if (targetRole === 'client') {
-        showToast(currentLang === 'it' ? '✓ Modalità CLIENTE attiva!' : '✓ CLIENT Mode active!', 'success');
-        navigateTo('client-home');
-      } else {
-        showToast(currentLang === 'it' ? '✓ Modalità CREATOR attiva!' : '✓ CREATOR Mode active!', 'success');
+      if (targetRole === 'creator') {
         navigateTo('creator-requests');
+      } else {
+        navigateTo('client-home');
       }
-
-      window.scrollTo(0, 0);
-
-      // 6. Sincronizzazione cloud in background non bloccante
-      if (AppState.user.email) {
-        setTimeout(() => {
-          try { syncUserProfileToCloud(AppState.user); } catch(e) {}
-        }, 150);
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        window.scrollTo(0, 0);
       }
     }
     window.switchUserRole = switchUserRole;
@@ -31952,6 +31954,8 @@ const warnBox = document.getElementById('budgetWarningBox');
         name: realUserName,
         email: email,
         avatar: avatar,
+        bio: (cloudProfile && cloudProfile.bio) || (meta && meta.bio) || '',
+        avatarPhoto: (cloudProfile && cloudProfile.avatarPhoto) || (meta && meta.avatarPhoto) || null,
         stripeAccountId: oauthStripeAcct,
         payoutVerified: oauthPayoutVerified,
         payoutsEnabled: oauthPayoutsEnabled,
@@ -32029,7 +32033,15 @@ const warnBox = document.getElementById('budgetWarningBox');
 
       const curViewNow = AppState.currentView || 'client-home';
       if (curViewNow === 'login-gate' || hasOAuthTokens || options.forceRedirect) {
-        const postAuthDest = (AppState.user.role === 'creator') ? 'creator-portfolio' : 'client-home';
+        let postAuthDest = 'client-home';
+        try {
+          const savedTarget = AppState.postLoginRedirect || sessionStorage.getItem('pf_post_login_target');
+          if (savedTarget) {
+            postAuthDest = savedTarget;
+            AppState.postLoginRedirect = null;
+            sessionStorage.removeItem('pf_post_login_target');
+          }
+        } catch(e) {}
         navigateTo(postAuthDest);
       }
     }
@@ -32119,76 +32131,71 @@ const warnBox = document.getElementById('budgetWarningBox');
         }
       }
 
-      // Cerca profilo cloud esistente
+      // Cerca profilo cloud esistente (account unico stile Vinted: default 'client' senza onboarding a bivio)
       const cloudProfile = await fetchUserProfileFromCloud(email);
       const roleFromMeta = (user.user_metadata && (user.user_metadata.role === 'creator' || user.user_metadata.role === 'client'))
         ? user.user_metadata.role
         : null;
       const resolvedRole = (cloudProfile && (cloudProfile.role === 'client' || cloudProfile.role === 'creator'))
         ? cloudProfile.role
-        : roleFromMeta;
+        : (roleFromMeta || 'client');
 
-      if (resolvedRole) {
-        const authStripeAcct = (cloudProfile && cloudProfile.stripeAccountId) || null;
-        const authPayoutsEnabled = Boolean(authStripeAcct && cloudProfile && cloudProfile.payoutsEnabled === true);
-        const authPayoutVerified = Boolean(authStripeAcct && authPayoutsEnabled && cloudProfile && cloudProfile.payoutVerified === true);
-        AppState.user = {
-          userId: userId,
-          id: userId,
-          isLoggedIn: true,
-          role: resolvedRole,
-          isAdmin: Boolean(cloudProfile && cloudProfile.isAdmin),
-          name: hasGoogleProfileName ? name : ((cloudProfile && cloudProfile.name) || name),
-          email: email,
-          avatar: avatar,
-          stripeAccountId: authStripeAcct,
-          payoutVerified: authPayoutVerified,
-          payoutsEnabled: authPayoutsEnabled,
-          chargesEnabled: Boolean(authStripeAcct && cloudProfile && cloudProfile.chargesEnabled === true),
-          detailsSubmitted: Boolean(authStripeAcct && cloudProfile && cloudProfile.detailsSubmitted === true),
-          stripeConnected: authPayoutVerified,
-          payoutConfig: (cloudProfile && cloudProfile.payoutConfig) || null,
-          creatorData: (cloudProfile && cloudProfile.creatorData) || (resolvedRole === 'creator' ? { profileType: 'private', piva: '', sdi: '', cf: '', printers: 'Bambu Lab X1-Carbon, Prusa MK4', iban: '' } : null),
-          creatorAddress: (cloudProfile && cloudProfile.creatorAddress) || (meta && meta.creatorAddress) || null
-        };
-        if (AppState.user.creatorAddress && typeof hydrateCreatorAddressLocally === 'function') {
-          hydrateCreatorAddressLocally(AppState.user.creatorAddress);
-        }
-        try {
-          localStorage.setItem('printforge_active_user_scope', userId);
-          const safeSession = { ...AppState.user };
-          delete safeSession.password;
-          localStorage.setItem('printforge_auth_session', JSON.stringify(safeSession));
-        } catch(e) {}
-
-        renderNavUserArea();
-        updateNavigationTabs();
-        updateLaptopBarButtons();
-        if (typeof setupSupabaseRealtime === 'function') setupSupabaseRealtime();
-        loadRequestsFromSupabase();
-
-        if (resolvedRole === 'creator') {
-          registerCreatorPresence();
-          navigateTo('creator-requests');
-        } else {
-          unregisterCreatorPresence();
-          navigateTo('esplora');
-        }
-        showToast(currentLang === 'it' ? ('Accesso eseguito: ' + AppState.user.name) : ('Signed in: ' + AppState.user.name), 'success');
-      } else {
-        window._pendingOnboardingUser = {
-          userId: userId,
-          id: userId,
-          email: email,
-          name: name,
-          avatar: avatar
-        };
-        const modal = document.getElementById('roleOnboardingModal');
-        if (modal) {
-          modal.classList.remove('hidden');
-          if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-        }
+      const authStripeAcct = (cloudProfile && cloudProfile.stripeAccountId) || null;
+      const authPayoutsEnabled = Boolean(authStripeAcct && cloudProfile && cloudProfile.payoutsEnabled === true);
+      const authPayoutVerified = Boolean(authStripeAcct && authPayoutsEnabled && cloudProfile && cloudProfile.payoutVerified === true);
+      AppState.user = {
+        userId: userId,
+        id: userId,
+        isLoggedIn: true,
+        role: resolvedRole,
+        isAdmin: Boolean(cloudProfile && cloudProfile.isAdmin),
+        name: hasGoogleProfileName ? name : ((cloudProfile && cloudProfile.name) || name),
+        email: email,
+        avatar: avatar,
+        bio: (cloudProfile && cloudProfile.bio) || (meta && meta.bio) || '',
+        avatarPhoto: (cloudProfile && cloudProfile.avatarPhoto) || (meta && meta.avatarPhoto) || null,
+        stripeAccountId: authStripeAcct,
+        payoutVerified: authPayoutVerified,
+        payoutsEnabled: authPayoutsEnabled,
+        chargesEnabled: Boolean(authStripeAcct && cloudProfile && cloudProfile.chargesEnabled === true),
+        detailsSubmitted: Boolean(authStripeAcct && cloudProfile && cloudProfile.detailsSubmitted === true),
+        stripeConnected: authPayoutVerified,
+        payoutConfig: (cloudProfile && cloudProfile.payoutConfig) || null,
+        creatorData: (cloudProfile && cloudProfile.creatorData) || null,
+        creatorAddress: (cloudProfile && cloudProfile.creatorAddress) || (meta && meta.creatorAddress) || null
+      };
+      if (AppState.user.creatorAddress && typeof hydrateCreatorAddressLocally === 'function') {
+        hydrateCreatorAddressLocally(AppState.user.creatorAddress);
       }
+      try {
+        localStorage.setItem('printforge_active_user_scope', userId);
+        const safeSession = { ...AppState.user };
+        delete safeSession.password;
+        localStorage.setItem('printforge_auth_session', JSON.stringify(safeSession));
+      } catch(e) {}
+
+      renderNavUserArea();
+      updateNavigationTabs();
+      updateLaptopBarButtons();
+      if (typeof setupSupabaseRealtime === 'function') setupSupabaseRealtime();
+      loadRequestsFromSupabase();
+
+      if (resolvedRole === 'creator') {
+        registerCreatorPresence();
+      } else {
+        unregisterCreatorPresence();
+      }
+      let nextDest = 'client-home';
+      try {
+        const savedTarget = AppState.postLoginRedirect || sessionStorage.getItem('pf_post_login_target');
+        if (savedTarget) {
+          nextDest = savedTarget;
+          AppState.postLoginRedirect = null;
+          sessionStorage.removeItem('pf_post_login_target');
+        }
+      } catch(e) {}
+      navigateTo(nextDest);
+      showToast(currentLang === 'it' ? ('Accesso eseguito: ' + AppState.user.name) : ('Signed in: ' + AppState.user.name), 'success');
     }
     window.handleAuthenticatedSession = handleAuthenticatedSession;
 
@@ -32448,6 +32455,8 @@ const warnBox = document.getElementById('budgetWarningBox');
         name: resolvedName,
         email: email,
         avatar: (resolvedName || email).charAt(0).toUpperCase(),
+        bio: (cloudProfile && cloudProfile.bio) || (meta && meta.bio) || '',
+        avatarPhoto: (cloudProfile && cloudProfile.avatarPhoto) || (meta && meta.avatarPhoto) || null,
         stripeAccountId: loginStripeAcct,
         payoutVerified: loginPayoutVerified,
         payoutsEnabled: loginPayoutsEnabled,
@@ -32485,11 +32494,16 @@ const warnBox = document.getElementById('budgetWarningBox');
         : `✓ Welcome back to Printed, ${AppState.user.name}!`;
       showToast(welcomeMsg, 'success');
 
-      if (AppState.user.role === 'creator') {
-        navigateTo('creator-requests');
-      } else {
-        navigateTo('client-home');
-      }
+      let gateNextView = 'client-home';
+      try {
+        const savedTarget = AppState.postLoginRedirect || sessionStorage.getItem('pf_post_login_target');
+        if (savedTarget) {
+          gateNextView = savedTarget;
+          AppState.postLoginRedirect = null;
+          sessionStorage.removeItem('pf_post_login_target');
+        }
+      } catch(e) {}
+      navigateTo(gateNextView);
     }
     window.handleUnifiedGateSubmit = handleUnifiedGateSubmit;
 
@@ -32506,7 +32520,7 @@ const warnBox = document.getElementById('budgetWarningBox');
       const email = (emailInput?.value?.trim() || '').toLowerCase();
       const pass = passInput?.value || '';
       const passConfirm = confirmInput?.value || '';
-      const role = currentRegRole || 'client';
+      const role = 'client';
 
       if (!firstName || firstName.length < 2) {
         showToast(currentLang === 'it' ? 'Inserisci il tuo nome (almeno 2 caratteri)' : 'Please enter your first name', 'error');
@@ -32629,13 +32643,17 @@ const warnBox = document.getElementById('budgetWarningBox');
         : `✓ Account created successfully! Welcome to Printed, ${firstName}!`;
       showToast(successToast, 'success', 6000);
 
-      if (role === 'creator') {
-        registerCreatorPresence();
-        navigateTo('creator-requests');
-      } else {
-        unregisterCreatorPresence();
-        navigateTo('client-home');
-      }
+      unregisterCreatorPresence();
+      let regNextView = 'client-home';
+      try {
+        const savedTarget = AppState.postLoginRedirect || sessionStorage.getItem('pf_post_login_target');
+        if (savedTarget) {
+          regNextView = savedTarget;
+          AppState.postLoginRedirect = null;
+          sessionStorage.removeItem('pf_post_login_target');
+        }
+      } catch(e) {}
+      navigateTo(regNextView);
     }
     window.handleUnifiedRegisterSubmit = handleUnifiedRegisterSubmit;
 
@@ -33423,6 +33441,25 @@ const warnBox = document.getElementById('budgetWarningBox');
     function restoreClientRequestDraft() {
       const draft = readClientRequestDraft();
       if (!draft || !draft.fields) return null;
+      const f = draft.fields;
+      const isLegacyPhantomDimsOnly = Boolean(
+        (!draft.wizardStep || draft.wizardStep <= 1) &&
+        !draft.legalAccepted &&
+        !String(f.reqTitle || '').trim() &&
+        !String(f.reqUsage || '').trim() &&
+        !String(f.reqMaterial || '').trim() &&
+        !String(f.reqBudget || '').trim() &&
+        !String(f.customColorTextInput || '').trim() &&
+        !String(f.reqShippingName || '').trim() &&
+        !String(f.reqShippingStreet || '').trim() &&
+        String(f.dimX || '') === '80' &&
+        String(f.dimY || '') === '60' &&
+        String(f.dimZ || '') === '25'
+      );
+      if (isLegacyPhantomDimsOnly) {
+        clearClientRequestDraft();
+        return null;
+      }
       window.__pfRestoringDraft = true;
       try {
         Object.entries(draft.fields).forEach(([id, val]) => {
@@ -33431,6 +33468,9 @@ const warnBox = document.getElementById('budgetWarningBox');
             el.value = val;
           }
         });
+        if ((parseFloat(draft.fields.dimX) || 0) > 0 && (parseFloat(draft.fields.dimY) || 0) > 0 && (parseFloat(draft.fields.dimZ) || 0) > 0 && typeof syncPartSizeCardsFromDimensions === 'function') {
+          syncPartSizeCardsFromDimensions(draft.fields.dimX, draft.fields.dimY, draft.fields.dimZ);
+        }
         if (draft.fields.customColorTextInput || draft.fields.nativeColorPicker) {
           const hex = draft.fields.nativeColorPicker || '#F97316';
           const colName = draft.fields.customColorTextInput || draft.fields.reqColor || '';
@@ -33512,65 +33552,56 @@ const warnBox = document.getElementById('budgetWarningBox');
           if (pEl) pEl.value = '';
         } catch(e) {}
         if (AppState.user && AppState.user.isLoggedIn) {
-          const safeView = (AppState.user.role === 'creator')
-            ? 'creator-requests'
-            : 'client-home';
+          const safeView = 'client-home';
           if (AppState.currentView !== safeView) {
             navigateTo(safeView, navOptions);
           }
           return;
         }
       }
-    // SEPARAZIONE RUOLI: Se un cliente tenta di accedere alle sezioni creator, reindirizza a client-home
-    if (AppState.user && AppState.user.role === 'client') {
-      if (viewId === 'creator-requests' || viewId === 'creator-portfolio' || viewId === 'activity' || viewId === 'studio') {
-        navigateTo('client-home', navOptions);
-        return;
-      }
-    }
-      // PROTEZIONE ESCLUSIVA PAGINA RICHIESTE CLIENTE & I MIEI ORDINI
+      // ACCOUNT UNICO STILE VINTED: l'utente autenticato può passare senza blocchi tra acquisti, ordini, richieste e vendita/vetrina
       if (viewId === 'client-request' || viewId === 'my-requests') {
-        const isClient = AppState.user && AppState.user.isLoggedIn && AppState.user.role === 'client';
-        if (!isClient) {
+        if (!AppState.user || !AppState.user.isLoggedIn) {
           const isEn = currentLang === 'en';
           const isEs = currentLang === 'es';
-          if (!AppState.user || !AppState.user.isLoggedIn) {
-            if (!isRestoring) {
-              showToast(
-                viewId === 'my-requests'
-                  ? (isEn ? 'Please log in as a Client to view your active orders.' : isEs ? 'Inicia sesión como Cliente para ver tus pedidos activos.' : 'Accedi come Cliente per visualizzare i tuoi ordini attivi.')
-                  : (isEn ? 'Please log in as a Client to submit requests.' : isEs ? 'Inicia sesión como Cliente para enviar solicitudes.' : 'Accedi come Cliente per configurare e inviare richieste.'),
-                'info'
-              );
-            }
-            setGateRole('client');
-            navigateTo('login-gate');
-          } else {
-            if (!isRestoring) {
-              showToast(isEn ? 'The request page is reserved for Clients. Switch to Client mode to create an order.' : isEs ? 'La página de solicitudes está reservada a los Clientes. Cambia a Cliente para crear un pedido.' : 'La pagina per inviare richieste è riservata esclusivamente ai Clienti. Passa a Cliente per creare un ordine.', 'warning');
-            }
-            navigateTo('creator-requests');
+          if (!isRestoring) {
+            showToast(
+              viewId === 'my-requests'
+                ? (isEn ? 'Please sign in to view your active orders.' : isEs ? 'Inicia sesión para ver tus pedidos activos.' : 'Accedi per visualizzare i tuoi ordini attivi.')
+                : (isEn ? 'Please sign in to submit a 3D print request.' : isEs ? 'Inicia sesión para enviar una solicitud 3D.' : 'Accedi per inviare una richiesta di stampa 3D.'),
+              'info'
+            );
           }
+          AppState.postLoginRedirect = viewId;
+          try { sessionStorage.setItem('pf_post_login_target', viewId); } catch(e) {}
+          navigateTo('login-gate');
           return;
         }
-      }
-      // Permetti al creator di navigare liberamente sia sulla bacheca che sulla pagina attività
-      if (viewId === 'creator-requests') {
-        if (!AppState.user || !AppState.user.isLoggedIn || AppState.user.role !== 'creator') {
-          navigateTo('client-home');
-          return;
+        if (typeof ensureUnifiedAccountContext === 'function') {
+          ensureUnifiedAccountContext('client', { skipUiRefresh: true });
         }
       }
-      if (viewId === 'activity' || viewId === 'studio') {
-        if (!AppState.user || !AppState.user.isLoggedIn || AppState.user.role !== 'creator') {
+      if (viewId === 'creator-requests' || viewId === 'creator-portfolio' || viewId === 'activity' || viewId === 'studio') {
+        if (!AppState.user || !AppState.user.isLoggedIn) {
           if (!isRestoring) {
             const isEn = currentLang === 'en';
             const isEs = currentLang === 'es';
-            showToast(isEn ? 'Please sign in as Creator to access this area.' : isEs ? 'Inicia sesión como Creador para acceder a esta área.' : 'Accedi come Creator per accedere all\'area di lavorazione.', 'warning');
+            showToast(
+              isEn ? 'Please sign in to access Creator projects and sales.' : isEs ? 'Inicia sesión para acceder a proyectos y ventas.' : 'Accedi per gestire vetrina, progetti e richieste.',
+              'info'
+            );
           }
-          navigateTo(AppState.user && AppState.user.isLoggedIn ? 'client-home' : 'login-gate');
+          AppState.postLoginRedirect = viewId;
+          try { sessionStorage.setItem('pf_post_login_target', viewId); } catch(e) {}
+          navigateTo('login-gate');
           return;
         }
+        if (typeof window !== 'undefined') window._pfEnteredCreatorSales = true;
+        if (typeof ensureUnifiedAccountContext === 'function') {
+          ensureUnifiedAccountContext('creator', { skipUiRefresh: true });
+        }
+      }
+      if (viewId === 'activity' || viewId === 'studio') {
         const activeCreatorJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
         const hasAcceptedJob = Boolean((typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()) || activeCreatorJobs.length > 0);
         const waitingInitialCloudSync = Boolean(isRestoring && !window.__pfInitialRequestsLoaded);
@@ -41116,19 +41147,37 @@ function renderDealChat(rfpId) {
       });
     }
 
+    function scrollToHowItWorksSection() {
+      const cur = (typeof AppState !== 'undefined' && AppState.currentView) ? AppState.currentView : '';
+      const doScroll = () => {
+        const el = document.getElementById('heroProcessIllustrations');
+        if (el && typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+      if (cur !== 'client-home' && typeof navigateTo === 'function') {
+        navigateTo('client-home');
+        setTimeout(doScroll, 90);
+      } else {
+        doScroll();
+      }
+    }
+    window.scrollToHowItWorksSection = scrollToHowItWorksSection;
+
     function handleHomeCreatorCtaClick() {
       const isLogged = Boolean(typeof AppState !== 'undefined' && AppState.user && AppState.user.isLoggedIn);
-      const role = isLogged ? String(AppState.user.role || '').toLowerCase() : '';
-      if (isLogged && role === 'creator') {
+      if (isLogged) {
+        if (typeof window !== 'undefined') window._pfEnteredCreatorSales = true;
+        if (typeof ensureUnifiedAccountContext === 'function') {
+          ensureUnifiedAccountContext('creator', { skipUiRefresh: true });
+        }
         navigateTo('creator-portfolio');
         return;
       }
-      if (isLogged && role === 'client') {
-        if (typeof switchUserRole === 'function') switchUserRole('creator');
-        navigateTo('creator-portfolio');
-        return;
+      if (typeof AppState !== 'undefined') {
+        AppState.postLoginRedirect = 'creator-portfolio';
       }
-      if (typeof setGateRole === 'function') setGateRole('creator');
+      try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('pf_post_login_target', 'creator-portfolio'); } catch(e) {}
       navigateTo('login-gate');
     }
     window.handleHomeCreatorCtaClick = handleHomeCreatorCtaClick;
@@ -41158,10 +41207,187 @@ function renderDealChat(rfpId) {
     function closeMobileProfileSheet() {
       const sheet = document.getElementById('pfMobileProfileSheet');
       if (sheet) sheet.classList.add('hidden');
+      if (typeof window !== 'undefined') delete window._pfPendingProfileAvatarPhoto;
     }
     window.closeMobileProfileSheet = closeMobileProfileSheet;
 
-    function handleBottomBarProfileClick() {
+    function toggleMobileProfileEditor(forceOpen) {
+      const panel = document.getElementById('pfMobileProfileEditorPanel');
+      const chev = document.getElementById('pfMobileProfileEditChevron');
+      if (!panel) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !shouldOpen);
+      if (chev) chev.style.transform = shouldOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+    window.toggleMobileProfileEditor = toggleMobileProfileEditor;
+
+    function refreshMobileProfileAvatarPreview(dataUrl) {
+      const prev = document.getElementById('pfProfileEditAvatarPreview');
+      if (!prev) return;
+      const nameEl = document.getElementById('pfProfileEditNameInput');
+      const fallbackName = (nameEl && nameEl.value ? nameEl.value : (AppState.user && AppState.user.name) || 'U');
+      const initial = fallbackName.trim().charAt(0).toUpperCase() || 'U';
+      const safeSrc = (dataUrl && (/^data:image\//i.test(dataUrl) || /^https?:\/\//i.test(dataUrl))) ? dataUrl : null;
+      if (safeSrc) {
+        prev.innerHTML = `<img src="${escapeHtml(safeSrc)}" alt="" class="w-12 h-12 rounded-full object-cover border border-white/25" />`;
+      } else {
+        prev.innerHTML = `<div class="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center font-display font-black text-base">${escapeHtml(initial)}</div>`;
+      }
+    }
+
+    function handleMobileProfileAvatarChange(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      if (!/^image\//i.test(file.type || '')) {
+        if (typeof showToast === 'function') showToast('Seleziona un file immagine valido (JPG, PNG, WebP).', 'warning');
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        if (typeof showToast === 'function') showToast('Immagine troppo grande (max 8 MB).', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const rawUrl = ev && ev.target ? ev.target.result : null;
+        if (!rawUrl) return;
+        const img = new Image();
+        img.onload = function() {
+          try {
+            const size = 192;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              const minSide = Math.min(img.width, img.height);
+              const sx = Math.max(0, (img.width - minSide) / 2);
+              const sy = Math.max(0, (img.height - minSide) / 2);
+              ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+              const compressed = canvas.toDataURL('image/jpeg', 0.82);
+              window._pfPendingProfileAvatarPhoto = compressed;
+              refreshMobileProfileAvatarPreview(compressed);
+              return;
+            }
+          } catch(e) {}
+          window._pfPendingProfileAvatarPhoto = rawUrl;
+          refreshMobileProfileAvatarPreview(rawUrl);
+        };
+        img.onerror = function() {
+          window._pfPendingProfileAvatarPhoto = rawUrl;
+          refreshMobileProfileAvatarPreview(rawUrl);
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+    window.handleMobileProfileAvatarChange = handleMobileProfileAvatarChange;
+
+    function removeMobileProfileAvatar() {
+      if (typeof window !== 'undefined') window._pfPendingProfileAvatarPhoto = '';
+      const inp = document.getElementById('pfProfileAvatarInput');
+      if (inp) inp.value = '';
+      refreshMobileProfileAvatarPreview('');
+    }
+    window.removeMobileProfileAvatar = removeMobileProfileAvatar;
+
+    async function saveMobileProfileCustomization() {
+      if (!AppState || !AppState.user || !AppState.user.isLoggedIn) return;
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
+      const nameInput = document.getElementById('pfProfileEditNameInput');
+      const bioInput = document.getElementById('pfProfileEditBioTextarea');
+      const streetInput = document.getElementById('pfProfileEditStreet');
+      const cityInput = document.getElementById('pfProfileEditCity');
+      const capInput = document.getElementById('pfProfileEditCap');
+      const phoneInput = document.getElementById('pfProfileEditPhone');
+
+      const nextName = String(nameInput ? nameInput.value : AppState.user.name || '').trim();
+      if (nextName.length < 2) {
+        if (typeof showToast === 'function') {
+          showToast(isEn ? 'Enter a valid name (at least 2 characters).' : isEs ? 'Introduce un nombre válido.' : 'Inserisci un nome valido (almeno 2 caratteri).', 'warning');
+        }
+        if (nameInput) nameInput.focus();
+        return;
+      }
+      const nextBio = String(bioInput ? bioInput.value : '').trim().slice(0, 180);
+      const street = String(streetInput ? streetInput.value : '').trim();
+      const city = String(cityInput ? cityInput.value : '').trim();
+      const cap = String(capInput ? capInput.value : '').trim();
+      const phone = String(phoneInput ? phoneInput.value : '').trim();
+
+      const hasAnyAddrField = Boolean(street || city || cap);
+      if (hasAnyAddrField && !(street && city && cap)) {
+        if (typeof showToast === 'function') {
+          showToast(
+            isEn ? 'To save your shipping address, fill Street, City and Postal Code.' : isEs ? 'Para guardar la dirección completa indica Calle, Ciudad y CP.' : "Per salvare l'indirizzo completo inserisci Via, Città e CAP.",
+            'warning'
+          );
+        }
+        return;
+      }
+
+      const saveBtn = document.getElementById('pfMobileProfileSaveBtn');
+      const origLabel = saveBtn ? saveBtn.innerHTML : '';
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = isEn ? 'Saving...' : isEs ? 'Guardando...' : 'Salvataggio...';
+      }
+
+      try {
+        AppState.user.name = nextName;
+        AppState.user.avatar = nextName.charAt(0).toUpperCase();
+        AppState.user.bio = nextBio;
+        if (typeof window !== 'undefined' && typeof window._pfPendingProfileAvatarPhoto !== 'undefined') {
+          AppState.user.avatarPhoto = window._pfPendingProfileAvatarPhoto ? window._pfPendingProfileAvatarPhoto : null;
+          delete window._pfPendingProfileAvatarPhoto;
+        }
+
+        if (street && city && cap) {
+          const cleanAddr = { makerName: nextName, fullName: nextName, street, city, cap, phone };
+          if (typeof hydrateCreatorAddressLocally === 'function') {
+            hydrateCreatorAddressLocally(cleanAddr);
+          } else {
+            AppState.user.creatorAddress = cleanAddr;
+          }
+        }
+
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem('printforge_auth_session', JSON.stringify(AppState.user));
+          }
+        } catch(e) {}
+
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.updateUser === 'function') {
+          await supabaseClient.auth.updateUser({
+            data: {
+              full_name: nextName,
+              bio: nextBio,
+              avatar_photo: AppState.user.avatarPhoto || null,
+              creatorAddress: AppState.user.creatorAddress || null
+            }
+          }).catch(() => null);
+        }
+
+        if (typeof syncUserProfileToCloud === 'function' && AppState.user.email) {
+          await syncUserProfileToCloud(AppState.user);
+        }
+
+        if (typeof renderNavUserArea === 'function') renderNavUserArea();
+        openMobileProfileSheet({ forceOpen: true, openEditor: false });
+        if (typeof showToast === 'function') {
+          showToast(isEn ? '✓ Profile saved and synced!' : isEs ? '✓ ¡Perfil guardado!' : '✓ Profilo salvato e sincronizzato!', 'success');
+        }
+      } finally {
+        const curSaveBtn = document.getElementById('pfMobileProfileSaveBtn');
+        if (curSaveBtn && origLabel) {
+          curSaveBtn.disabled = false;
+          curSaveBtn.innerHTML = origLabel;
+        }
+      }
+    }
+    window.saveMobileProfileCustomization = saveMobileProfileCustomization;
+
+    function openMobileProfileSheet(options = {}) {
       const isLogged = Boolean(typeof AppState !== 'undefined' && AppState.user && AppState.user.isLoggedIn);
       if (!isLogged) {
         navigateTo('login-gate');
@@ -41173,70 +41399,165 @@ function renderDealChat(rfpId) {
         if (typeof toggleUserProfileDropdown === 'function') toggleUserProfileDropdown();
         return;
       }
-      if (!sheet.classList.contains('hidden')) {
+      const forceOpen = Boolean(options && (options.forceOpen || options.openEditor));
+      if (!sheet.classList.contains('hidden') && !forceOpen) {
         closeMobileProfileSheet();
         return;
       }
-      const isCreator = String(AppState.user.role || '').toLowerCase() === 'creator';
-      const isEn = currentLang === 'en';
-      const isEs = currentLang === 'es';
-      const userInitial = (AppState.user.name || 'U').charAt(0).toUpperCase();
-      const roleBadgeText = isCreator ? (isEn ? 'MAKER' : isEs ? 'CREADOR' : 'CREATOR') : (isEn ? 'CLIENT' : isEs ? 'CLIENTE' : 'CLIENTE');
-      const targetRole = isCreator ? 'client' : 'creator';
-      const switchTitle = isCreator
-        ? (isEn ? 'Switch to Client Mode' : isEs ? 'Cambiar a Modo Cliente' : 'Passa a Modalità Cliente')
-        : (isEn ? 'Switch to Maker Console' : isEs ? 'Cambiar a Consola Maker' : 'Passa alla Console Creator');
+
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
+      const displayName = AppState.user.name || 'Utente';
+      const userInitial = displayName.charAt(0).toUpperCase();
+      const userAvatarPhoto = (AppState.user.avatarPhoto && (/^data:image\//i.test(AppState.user.avatarPhoto) || /^https?:\/\//i.test(AppState.user.avatarPhoto))) ? AppState.user.avatarPhoto : null;
+      const userBio = String(AppState.user.bio || '').trim();
+      const savedAddr = (typeof getCreatorSavedAddress === 'function' ? getCreatorSavedAddress() : null) || AppState.user.creatorAddress || {};
+      const addrPreview = [savedAddr.street, savedAddr.cap, savedAddr.city].filter(Boolean).join(', ');
+      const showEditorDefault = Boolean(options && options.openEditor);
+
       const hasVerifiedStripe = typeof isPayoutVerifiedAndEnabled === 'function' && isPayoutVerifiedAndEnabled();
+      const hasActiveWork = Boolean((typeof getCreatorAcceptedActiveJobs === 'function' && getCreatorAcceptedActiveJobs().length > 0) || (typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()));
+
+      const editProfileLbl = isEn ? 'Customize profile, avatar, bio & address' : isEs ? 'Personalizar perfil, foto, bio y dirección' : 'Personalizza profilo, avatar, bio & indirizzo';
       const myOrdersLabel = isEn ? 'My Orders' : isEs ? 'Mis Pedidos' : 'I Miei Ordini';
-      const newOrderLabel = isEn ? 'New 3D Request' : isEs ? 'Nueva Solicitud 3D' : 'Nuova Richiesta 3D';
-      const myProjectsLabel = isEn ? 'My Projects & Showcase' : isEs ? 'Mis Proyectos y Vitrina' : 'I Miei Progetti & Vetrina';
+      const myOrdersSub = isEn ? 'Active broadcast requests only' : isEs ? 'Solo solicitudes broadcast activas' : 'Solo richieste broadcast attive';
+      const newOrderLabel = isEn ? 'Request a 3D print' : isEs ? 'Solicitar impresión 3D' : 'Richiedi una stampa 3D';
+      const myProjectsLabel = isEn ? 'Showcase / My Projects' : isEs ? 'Escaparate / Mis Proyectos' : 'Vetrina / I Miei Progetti';
       const requestsBoardLabel = isEn ? 'Client Requests Board' : isEs ? 'Tablón de Solicitudes' : 'Bacheca Richieste Clienti';
       const activityLabelSheet = isEn ? 'Activity & 3-Photo QC' : isEs ? 'Actividad y Control 3 Fotos' : 'Attività & Collaudo 3 Foto';
-      const connectedStripeLbl = isEn ? 'Stripe Connect connected' : isEs ? 'Stripe Connect conectado' : 'Stripe Connect connesso';
+      const sellBannerLbl = isEn ? 'Own a 3D printer? Sell on Printed' : isEs ? '¿Tienes impresora 3D? Vende en Printed' : 'Hai una stampante 3D? Vendi su Printed';
+      const connectedStripeLbl = isEn ? 'Stripe Connect connesso' : isEs ? 'Stripe Connect connesso' : 'Stripe Connect connesso';
       const connectStripeLbl = isEn ? 'Continue on Stripe Connect' : isEs ? 'Continuar en Stripe Connect' : 'Prosegui su Stripe Connect';
       const logoutLabel = isEn ? 'Sign Out' : isEs ? 'Cerrar Sesión' : 'Disconnetti Account';
-      const hasActiveWork = isCreator && ((typeof getCreatorAcceptedActiveJobs === 'function' && getCreatorAcceptedActiveJobs().length > 0) || (typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()));
+
+      const avatarHeaderHtml = userAvatarPhoto
+        ? `<img src="${escapeHtml(userAvatarPhoto)}" alt="" class="w-12 h-12 rounded-full object-cover shrink-0 border border-white/25" />`
+        : `<div class="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center font-display font-black text-base shrink-0">${escapeHtml(userInitial)}</div>`;
 
       body.innerHTML = `
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center font-display font-black text-sm shrink-0">
-              ${escapeHtml(userInitial)}
-            </div>
+        <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-white/10">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" onclick="toggleMobileProfileEditor(true)" class="relative shrink-0 cursor-pointer" title="${editProfileLbl}">
+              ${avatarHeaderHtml}
+              <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#12131A] border border-white/30 flex items-center justify-center text-white">
+                <i data-lucide="camera" class="w-2.5 h-2.5"></i>
+              </span>
+            </button>
             <div class="min-w-0">
-              <div class="text-white font-cyber font-bold text-xs truncate">${escapeHtml(AppState.user.name || 'Utente')}</div>
-              <div class="text-[10px] font-mono text-zinc-400 truncate">${escapeHtml(AppState.user.email || '')} · <strong class="text-white">${roleBadgeText}</strong></div>
+              <div class="text-white font-cyber font-bold text-sm truncate">${escapeHtml(displayName)}</div>
+              <div class="text-[10px] font-mono text-zinc-400 truncate">${escapeHtml(AppState.user.email || '')}</div>
+              ${userBio ? `<p class="text-[11px] font-sans text-zinc-300 mt-1 line-clamp-2">${escapeHtml(userBio)}</p>` : ''}
+              ${addrPreview ? `<p class="text-[10px] font-mono text-zinc-500 mt-0.5 truncate"><i data-lucide="map-pin" class="w-2.5 h-2.5 inline mr-1"></i>${escapeHtml(addrPreview)}</p>` : ''}
             </div>
           </div>
-          <button type="button" onclick="closeMobileProfileSheet()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white cursor-pointer" aria-label="Chiudi">
+          <button type="button" onclick="closeMobileProfileSheet()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white cursor-pointer shrink-0" aria-label="Chiudi">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
 
-        <button type="button" onclick="switchUserRole('${targetRole}'); closeMobileProfileSheet();" class="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-cyber font-bold text-xs flex items-center justify-between cursor-pointer">
-          <span class="flex items-center gap-2">
-            <i data-lucide="${isCreator ? 'user' : 'printer'}" class="w-4 h-4"></i>
-            <span>${switchTitle}</span>
+        <button type="button" id="pfMobileProfileEditToggleBtn" onclick="toggleMobileProfileEditor()" class="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/12 border border-white/20 text-white font-sans font-semibold text-xs flex items-center justify-between cursor-pointer transition">
+          <span class="flex items-center gap-2 truncate">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-zinc-300 shrink-0"></i>
+            <span class="truncate">${editProfileLbl}</span>
           </span>
-          <i data-lucide="arrow-right-left" class="w-3.5 h-3.5 text-zinc-300"></i>
+          <i data-lucide="chevron-down" id="pfMobileProfileEditChevron" class="w-4 h-4 text-zinc-400 transition-transform ${showEditorDefault ? 'rotate-180' : ''} shrink-0"></i>
         </button>
 
-        <div class="space-y-1.5 text-xs font-sans">
-          ${isCreator ? `
-            <button type="button" onclick="navigateTo('creator-portfolio'); closeMobileProfileSheet();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/10 text-white border border-white/10 cursor-pointer text-left">
-              <i data-lucide="briefcase" class="w-4 h-4 text-zinc-300 shrink-0"></i>
-              <span class="font-semibold">${myProjectsLabel}</span>
-            </button>
-            <button type="button" onclick="navigateTo('creator-requests'); closeMobileProfileSheet();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/10 text-white border border-white/10 cursor-pointer text-left">
-              <i data-lucide="inbox" class="w-4 h-4 text-zinc-300 shrink-0"></i>
-              <span class="font-semibold">${requestsBoardLabel}</span>
-            </button>
-            ${hasActiveWork ? `
-              <button type="button" onclick="navigateCreatorActiveWork(); closeMobileProfileSheet();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/10 text-white border border-white/10 cursor-pointer text-left">
-                <i data-lucide="cpu" class="w-4 h-4 text-zinc-300 shrink-0"></i>
-                <span class="font-semibold">${activityLabelSheet}</span>
+        <div id="pfMobileProfileEditorPanel" class="${showEditorDefault ? '' : 'hidden'} p-3 rounded-2xl bg-[#101117] border border-white/15 space-y-3 text-xs font-sans">
+          <div class="flex items-center gap-3">
+            <div id="pfProfileEditAvatarPreview" class="shrink-0">
+              ${avatarHeaderHtml}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="file" id="pfProfileAvatarInput" accept="image/*" class="hidden" onchange="handleMobileProfileAvatarChange(this)" />
+              <button type="button" onclick="document.getElementById('pfProfileAvatarInput')?.click()" class="px-3 py-1.5 rounded-lg bg-white text-black font-bold text-[11px] cursor-pointer hover:bg-zinc-200 transition">
+                ${isEn ? 'Upload avatar' : isEs ? 'Subir foto' : 'Carica foto'}
               </button>
-            ` : ''}
+              <button type="button" onclick="removeMobileProfileAvatar()" class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/15 text-zinc-300 hover:text-white text-[11px] cursor-pointer transition">
+                ${isEn ? 'Remove' : isEs ? 'Quitar' : 'Rimuovi'}
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="pfProfileEditNameInput" class="text-[10px] font-mono text-zinc-400 uppercase block">${isEn ? 'Name / Studio' : isEs ? 'Nombre / Estudio' : 'Nome / Studio'}</label>
+            <input type="text" id="pfProfileEditNameInput" value="${escapeHtml(displayName)}" maxlength="60" class="w-full bg-[#060608] border border-white/15 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-white" />
+          </div>
+
+          <div class="space-y-1">
+            <label for="pfProfileEditBioTextarea" class="text-[10px] font-mono text-zinc-400 uppercase block">Bio</label>
+            <textarea id="pfProfileEditBioTextarea" rows="2" maxlength="180" placeholder="${isEn ? 'Tell buyers or makers about your prints...' : isEs ? 'Cuenta qué imprimes o buscas en Printed...' : 'Descrivi cosa stampi o cerchi su Printed...'}" class="w-full bg-[#060608] border border-white/15 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-white resize-none">${escapeHtml(userBio)}</textarea>
+          </div>
+
+          <div class="pt-1 border-t border-white/10 space-y-2">
+            <div class="text-[10px] font-mono text-zinc-400 uppercase">${isEn ? 'Shipping & Pickup Address' : isEs ? 'Dirección de envío / recogida' : 'Indirizzo spedizione / ritiro'}</div>
+            <input type="text" id="pfProfileEditStreet" value="${escapeHtml(savedAddr.street || '')}" placeholder="${isEn ? 'Street & number' : isEs ? 'Calle y número' : 'Via e numero civico'}" class="w-full bg-[#060608] border border-white/15 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-white" />
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="pfProfileEditCity" value="${escapeHtml(savedAddr.city || '')}" placeholder="${isEn ? 'City' : isEs ? 'Ciudad' : 'Città'}" class="w-full bg-[#060608] border border-white/15 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-white" />
+              <input type="text" id="pfProfileEditCap" value="${escapeHtml(savedAddr.cap || '')}" placeholder="${isEn ? 'ZIP / CAP' : isEs ? 'Código postal' : 'CAP'}" class="w-full bg-[#060608] border border-white/15 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-white" />
+            </div>
+            <input type="text" id="pfProfileEditPhone" value="${escapeHtml(savedAddr.phone || '')}" placeholder="${isEn ? 'Phone (optional)' : isEs ? 'Teléfono (opcional)' : 'Telefono (opzionale)'}" class="w-full bg-[#060608] border border-white/15 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-white" />
+          </div>
+
+          <button type="button" id="pfMobileProfileSaveBtn" onclick="saveMobileProfileCustomization()" class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-cyber font-bold text-xs cursor-pointer transition">
+            ${isEn ? 'Save profile changes' : isEs ? 'Guardar cambios' : 'Salva modifiche profilo'}
+          </button>
+        </div>
+
+        <div class="space-y-1.5 text-xs font-sans">
+          <div class="px-1 pt-0.5 text-[10px] font-mono uppercase tracking-wider text-zinc-500">${isEn ? 'Orders & Requests' : isEs ? 'Pedidos y Solicitudes' : 'Ordini & Richieste'}</div>
+          <button type="button" id="mobileProfileMyOrdersBtn" onclick="navigateTo('my-requests'); closeMobileProfileSheet();" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/12 text-white border border-white/15 cursor-pointer text-left">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="package" class="w-4 h-4 text-white shrink-0"></i>
+              <span class="min-w-0">
+                <span class="font-semibold block truncate">${myOrdersLabel}</span>
+                <span class="text-[10px] text-zinc-400 block truncate">${myOrdersSub}</span>
+              </span>
+            </span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+          </button>
+          <button type="button" id="mobileProfileNewRequestBtn" onclick="navigateTo('client-request'); closeMobileProfileSheet();" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/10 text-white border border-white/10 cursor-pointer text-left">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="plus-circle" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+              <span class="font-semibold truncate">${newOrderLabel}</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+          </button>
+
+          <div class="px-1 pt-2 text-[10px] font-mono uppercase tracking-wider text-zinc-500">${isEn ? 'Showcase & Maker Sales' : isEs ? 'Escaparate y Ventas' : 'Vetrina & Gestione Vendite'}</div>
+          <button type="button" id="mobileProfileMyProjectsBtn" onclick="navigateTo('creator-portfolio'); closeMobileProfileSheet();" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/12 text-white border border-white/15 cursor-pointer text-left">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="briefcase" class="w-4 h-4 text-white shrink-0"></i>
+              <span class="font-semibold truncate">${myProjectsLabel}</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+          </button>
+          <button type="button" id="mobileProfileRequestsBoardBtn" onclick="navigateTo('creator-requests'); closeMobileProfileSheet();" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/10 text-white border border-white/10 cursor-pointer text-left">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="inbox" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+              <span class="font-semibold truncate">${requestsBoardLabel}</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+          </button>
+          ${hasActiveWork ? `
+            <button type="button" onclick="navigateCreatorActiveWork(); closeMobileProfileSheet();" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/10 text-white border border-white/10 cursor-pointer text-left">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <i data-lucide="cpu" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+                <span class="font-semibold truncate">${activityLabelSheet}</span>
+              </span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+            </button>
+          ` : `
+            <button type="button" onclick="closeMobileProfileSheet(); handleHomeCreatorCtaClick();" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-zinc-300 hover:text-white border border-white/10 cursor-pointer text-left">
+              <span class="flex items-center gap-2 min-w-0">
+                <i data-lucide="printer" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                <span class="text-[11px] font-medium truncate">${sellBannerLbl}</span>
+              </span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+            </button>
+          `}
+
+          <div class="pt-1.5">
             ${hasVerifiedStripe ? `
               <button type="button" id="mobileProfileStripeBtn" onclick="openPayoutConfigModal(); closeMobileProfileSheet();" class="pf-stripe-connected-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#000000] text-[#FFFFFF] border border-white/25 font-mono text-xs cursor-pointer">
                 <span class="flex items-center gap-2 font-bold text-[#FFFFFF]">
@@ -41256,16 +41577,7 @@ function renderDealChat(rfpId) {
                 </button>
               </div>
             `}
-          ` : `
-            <button type="button" id="mobileProfileMyOrdersBtn" onclick="navigateTo('my-requests'); closeMobileProfileSheet();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/10 text-white border border-white/10 cursor-pointer text-left">
-              <i data-lucide="package" class="w-4 h-4 text-zinc-300 shrink-0"></i>
-              <span class="font-semibold">${myOrdersLabel}</span>
-            </button>
-            <button type="button" onclick="navigateTo('client-request'); closeMobileProfileSheet();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/10 text-white border border-white/10 cursor-pointer text-left">
-              <i data-lucide="plus-circle" class="w-4 h-4 text-zinc-300 shrink-0"></i>
-              <span class="font-semibold">${newOrderLabel}</span>
-            </button>
-          `}
+          </div>
         </div>
 
         <button type="button" onclick="logoutUser(event); closeMobileProfileSheet();" class="w-full py-2.5 px-3 rounded-xl bg-white/[0.03] hover:bg-red-500/15 border border-white/10 hover:border-red-500/30 text-zinc-300 hover:text-red-400 font-cyber font-bold text-xs flex items-center justify-between cursor-pointer">
@@ -41278,6 +41590,11 @@ function renderDealChat(rfpId) {
       `;
       sheet.classList.remove('hidden');
       if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+    window.openMobileProfileSheet = openMobileProfileSheet;
+
+    function handleBottomBarProfileClick() {
+      openMobileProfileSheet();
     }
     window.handleBottomBarProfileClick = handleBottomBarProfileClick;
 
@@ -41367,19 +41684,14 @@ function renderDealChat(rfpId) {
           : 'Creator indipendenti, supportati da persone reali · Garanzia Stripe Escrow';
       }
 
-      const catOver = document.getElementById('i18n-homeCatOverline');
-      const catHead = document.getElementById('i18n-homeCatHeading');
-      const catAll = document.getElementById('i18n-homeCatSeeAll');
-      if (catOver) catOver.innerText = isEn ? 'Find your idea' : isEs ? 'Encuentra tu idea' : 'Trova la tua idea';
-      if (catHead) catHead.innerText = isEn ? 'Explore categories' : isEs ? 'Explora las categorías' : 'Esplora le categorie';
-      if (catAll) catAll.innerText = isEn ? 'View all' : isEs ? 'Ver todas' : 'Vedi tutte';
-
       const sellHeaderBtn = document.getElementById('i18n-headerSellBtn');
       if (sellHeaderBtn) sellHeaderBtn.innerText = isEn ? 'Sell' : isEs ? 'Vender' : 'Vendi';
-      const heroVisualCap = document.getElementById('i18n-heroVisualCaption');
-      if (heroVisualCap) heroVisualCap.innerText = isEn ? '01 — IDEAS TAKING SHAPE' : isEs ? '01 — IDEAS QUE TOMAN FORMA' : '01 — IDEE CHE PRENDONO FORMA';
+      const heroVisualTitle = document.getElementById('i18n-heroVisualTitle');
+      if (heroVisualTitle) heroVisualTitle.innerText = isEn ? 'Ideas taking shape' : isEs ? 'Ideas que toman forma' : 'Idee che prendono forma';
+      const heroVisualCtx = document.getElementById('i18n-heroVisualContext');
+      if (heroVisualCtx) heroVisualCtx.innerText = isEn ? 'From digital file to custom finished part.' : isEs ? 'Del archivo digital a la pieza final, a medida.' : 'Dal file digitale al pezzo finito, su misura.';
       const feedOver = document.getElementById('i18n-homeFeedOverline');
-      if (feedOver) feedOver.innerText = isEn ? 'Creator listings' : isEs ? 'Publicaciones de creadores' : 'Inserzioni dei creator';
+      if (feedOver) feedOver.innerText = isEn ? 'Explore categories & listings' : isEs ? 'Explora categorías y anuncios' : 'Esplora le categorie & inserzioni';
       const feedHead = document.getElementById('i18n-homeFeedHeading');
       if (feedHead) feedHead.innerText = isEn ? 'Trending creations' : isEs ? 'Creaciones del momento' : 'Le creazioni del momento';
       const feedAll = document.getElementById('i18n-homeFeedSeeAll');
@@ -41407,9 +41719,6 @@ function renderDealChat(rfpId) {
       if (crTitle) crTitle.innerText = isEn ? 'Own a 3D printer? Earn by printing for real clients' : isEs ? '¿Tienes impresora 3D? Gana imprimiendo para clientes reales' : 'Hai una stampante 3D? Guadagna stampando per clienti reali';
       if (crDesc) crDesc.innerText = isEn ? 'Publish your works in the Printed Showcase, accept board requests, ship with prepaid Packlink PRO labels, and get paid via Stripe Connect.' : isEs ? 'Publica tus obras en el Escaparate Printed, acepta pedidos, envía con Packlink PRO y cobra con Stripe Connect.' : 'Pubblica le tue opere nella Vetrina Printed, accetta commesse dalla Bacheca Richieste, spedisci con etichette Packlink PRO prepagate e ricevi bonifici sicuri tramite Stripe Connect.';
       if (crCta) crCta.innerText = isEn ? 'Sell on Printed' : isEs ? 'Vender en Printed' : 'Vendi su Printed';
-
-      const gateLbl = document.getElementById('i18n-gateRoleQuestionLabel');
-      if (gateLbl) gateLbl.innerText = isEn ? 'How will you use Printed? *' : isEs ? '¿Cómo usarás Printed? *' : 'Come utilizzerai Printed? *';
 
       const t = (typeof i18n !== 'undefined' && (i18n[currentLang] || i18n.it)) || {};
       const homeLabelPairs = [
@@ -44102,6 +44411,12 @@ function renderDealChat(rfpId) {
                 if (cloudProf.creatorAddress && cloudProf.creatorAddress.street && typeof hydrateCreatorAddressLocally === 'function') {
                   hydrateCreatorAddressLocally(cloudProf.creatorAddress);
                 }
+                if (cloudProf.bio) {
+                  AppState.user.bio = cloudProf.bio;
+                }
+                if (cloudProf.avatarPhoto) {
+                  AppState.user.avatarPhoto = cloudProf.avatarPhoto;
+                }
                 const cAcct = isValidLiveStripeAccountIdClient(cloudProf.stripeAccountId) ? cloudProf.stripeAccountId : null;
                 const cPayouts = Boolean(cAcct && cloudProf.payoutsEnabled === true);
                 const cCharges = Boolean(cAcct && cloudProf.chargesEnabled === true);
@@ -44153,7 +44468,12 @@ function renderDealChat(rfpId) {
       try { hydrateActiveEscrowWorkflow(); } catch (e) { console.warn('Hydrate workflow:', e); }
       try { recalculateInstantQuote(); } catch (e) { console.warn('Quote:', e); }
       try { calculateVolumetricShipping(); } catch (e) { console.warn('Shipping:', e); }
-      try { autoSelectIdealPackaging(80, 60, 25); } catch (e) { console.warn('AutoBox:', e); }
+      try {
+        const initDx = parseFloat(document.getElementById('dimX')?.value) || 0;
+        const initDy = parseFloat(document.getElementById('dimY')?.value) || 0;
+        const initDz = parseFloat(document.getElementById('dimZ')?.value) || 0;
+        autoSelectIdealPackaging(initDx, initDy, initDz);
+      } catch (e) { console.warn('AutoBox:', e); }
       try { init3DStudio(); } catch (e) { console.warn('3D Studio:', e); }
       try { selectStudioModel('gear'); } catch (e) { console.warn('Studio model:', e); }
       try { CustomSelectEngine.init(); } catch (e) { console.warn('CustomSelectEngine:', e); }
@@ -44274,11 +44594,9 @@ function renderDealChat(rfpId) {
           navigateTo('client-home', { isRestoring: true, restoreScrollY });
         }
       } else {
-        // Se autenticato: NON MOSTRARE MAI la schermata di login-gate
+        // Se autenticato: NON MOSTRARE MAI la schermata di login-gate (Home unificata stile Vinted)
         if (!targetView || targetView === 'login-gate' || targetView === 'home') {
-          targetView = (AppState.user.role === 'creator')
-            ? 'creator-requests'
-            : 'client-home';
+          targetView = 'client-home';
         }
 
         if (cloudGatedViews.includes(targetView)) {
@@ -44562,10 +44880,10 @@ function renderDealChat(rfpId) {
     </button>
   </nav>
 
-  <!-- MOBILE PROFILE BOTTOM SHEET (Profilo / Ruoli / I Miei Ordini / Stripe Connect / Logout) -->
-  <div id="pfMobileProfileSheet" class="hidden fixed inset-0 z-[999998] bg-black/80 backdrop-blur-sm lg:hidden flex items-end justify-center" onclick="if(event.target === this) closeMobileProfileSheet();">
-    <div id="pfMobileProfileSheetBody" class="w-full max-w-md bg-[#0B0C10] border-t border-x border-white/20 rounded-t-3xl p-4 pb-[calc(20px+env(safe-area-inset-bottom))] space-y-3 shadow-2xl">
-      <!-- Populated dynamically by handleBottomBarProfileClick() -->
+  <!-- PROFILE SHEET & CUSTOMIZATION DRAWER (Mobile Bottom Sheet / Desktop Modal) -->
+  <div id="pfMobileProfileSheet" class="hidden fixed inset-0 z-[999998] bg-black/85 backdrop-blur-sm flex items-end lg:items-center justify-center p-0 lg:p-4" onclick="if(event.target === this) closeMobileProfileSheet();">
+    <div id="pfMobileProfileSheetBody" class="w-full max-w-md bg-[#0B0C10] border-t border-x lg:border border-white/20 rounded-t-3xl lg:rounded-3xl p-4 sm:p-5 pb-[calc(22px+env(safe-area-inset-bottom))] lg:pb-5 space-y-3 shadow-2xl max-h-[88vh] overflow-y-auto">
+      <!-- Populated dynamically by handleBottomBarProfileClick() / openMobileProfileSheet() -->
     </div>
   </div>
 </body>
