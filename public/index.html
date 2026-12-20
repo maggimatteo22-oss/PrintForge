@@ -3227,53 +3227,41 @@
         -webkit-text-size-adjust: 100%;
       }
       
-      /* Main content wrapper padding: comfortable spacing on phones without bottom-bar overlap */
+      /* Main content wrapper padding: natural spacing on phones (fixed bottom bar removed) */
       main.max-w-7xl {
         padding-left: 12px !important;
         padding-right: 12px !important;
         padding-top: 14px !important;
-        padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+        padding-bottom: 24px !important;
       }
 
-      /* Mobile Navigation Bar: fit all tabs comfortably on one line on any phone without wrapping or cutting */
+      /* Mobile Top Navigation Bar: compact horizontally scrollable pill strip without clipping or wrapping */
       #mobileNavBar {
-        min-height: 44px !important;
-        padding: 5px 6px !important;
-        gap: 3px !important;
-        justify-content: space-between !important;
+        min-height: 42px !important;
+        padding: 6px 10px !important;
+        gap: 6px !important;
+        justify-content: flex-start !important;
         flex-wrap: nowrap !important;
         overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
       }
       #mobileNavBar button,
       #mobileNavBar a {
-        padding: 5px 6px !important;
-        font-size: 10px !important;
+        padding: 5.5px 11px !important;
+        font-size: 11.5px !important;
         font-weight: 600 !important;
-        min-height: 32px !important;
-        gap: 3.5px !important;
-        letter-spacing: -0.015em !important;
-        flex: 1 0 auto !important;
+        min-height: 30px !important;
+        gap: 5px !important;
+        letter-spacing: -0.01em !important;
+        flex: 0 0 auto !important;
         min-width: max-content !important;
         white-space: nowrap !important;
         justify-content: center !important;
       }
       #mobileNavBar svg {
-        width: 12px !important;
-        height: 12px !important;
+        width: 13px !important;
+        height: 13px !important;
         flex-shrink: 0 !important;
-      }
-      #mobileNavBar.pf-nav-5tabs {
-        padding: 4px 5px !important;
-        gap: 2.5px !important;
-      }
-      #mobileNavBar.pf-nav-5tabs button {
-        padding: 4.5px 5.5px !important;
-        font-size: 9.4px !important;
-        gap: 2.5px !important;
-      }
-      #mobileNavBar.pf-nav-5tabs svg {
-        width: 10.5px !important;
-        height: 10.5px !important;
       }
 
       /* Home Brand Hero Elements */
@@ -3390,76 +3378,13 @@
       }
     }
 
-    @media (max-width: 479px) {
-      #mobileNavBar.pf-nav-5tabs {
-        padding: 4px 4px !important;
-        gap: 2px !important;
-      }
-      #mobileNavBar.pf-nav-5tabs button,
-      #mobileNavBar.pf-nav-5tabs a {
-        padding: 4px 4.5px !important;
-        font-size: 9px !important;
-        gap: 2px !important;
-        letter-spacing: -0.02em !important;
-        min-height: 30px !important;
-      }
-      #mobileNavBar.pf-nav-5tabs svg {
-        width: 10px !important;
-        height: 10px !important;
-      }
-    }
-
-    @media (max-width: 400px) {
-      #mobileNavBar {
-        padding: 4px 4px !important;
-        gap: 2px !important;
-      }
-      #mobileNavBar button,
-      #mobileNavBar a {
-        padding: 4px 4.5px !important;
-        font-size: 9.2px !important;
-        gap: 2.5px !important;
-        min-height: 30px !important;
-      }
-      #mobileNavBar svg {
-        width: 11px !important;
-        height: 11px !important;
-      }
-      #mobileNavBar.pf-nav-5tabs {
-        padding: 4px 3px !important;
-        gap: 1.5px !important;
-      }
-      #mobileNavBar.pf-nav-5tabs button,
-      #mobileNavBar.pf-nav-5tabs a {
-        padding: 3.5px 3.5px !important;
-        font-size: 8.35px !important;
-        gap: 2px !important;
-        letter-spacing: -0.025em !important;
-      }
-      #mobileNavBar.pf-nav-5tabs svg {
-        width: 9.5px !important;
-        height: 9.5px !important;
-      }
-    }
-
-    @media (max-width: 355px) {
-      #mobileNavBar.pf-nav-5tabs button,
-      #mobileNavBar.pf-nav-5tabs a {
-        padding: 3.5px 3px !important;
-        font-size: 8.2px !important;
-      }
-      #mobileNavBar.pf-nav-5tabs svg {
-        display: none !important;
-      }
-    }
-
     @media (min-width: 1024px) and (max-width: 1279px) {
       #mainNavBar.pf-desktop-5tabs {
-        gap: 3px !important;
+        gap: 2px !important;
       }
       #mainNavBar.pf-desktop-5tabs button {
         padding: 5px 8px !important;
-        font-size: 10.5px !important;
+        font-size: 11px !important;
         gap: 4px !important;
       }
       #mainNavBar.pf-desktop-5tabs svg {
@@ -3498,9 +3423,14 @@
       #mobileNavBar {
         padding: 2px 6px !important;
         gap: 4px !important;
+        justify-content: flex-start !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
       }
       #mobileNavBar button,
       #mobileNavBar a {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
         padding: 2px 8px !important;
         font-size: 9.5px !important;
         height: 22px !important;
@@ -3761,18 +3691,9 @@
         padding: 12px 14px !important;
       }
 
-      /* 4. Chat 1-1 adattata con header, messaggi e input tutti visibili contemporaneamente */
-      #view-deal-chat {
-        padding-top: 2px !important;
-        space-y: 3px !important;
-      }
-      #view-deal-chat > div:first-child {
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        padding-bottom: 2px !important;
-        margin-bottom: 2px !important;
-        gap: 4px !important;
+      /* 4. Chat 1-1 Drawer compatto in orientamento landscape */
+      #view-deal-chat .pf-chat-drawer-panel {
+        max-width: 440px !important;
       }
       #view-deal-chat h2 {
         font-size: 12px !important;
@@ -3782,37 +3703,27 @@
         padding: 2px 6px !important;
         font-size: 9.5px !important;
       }
-      #view-deal-chat .max-w-xl {
-        max-width: 100% !important;
-        space-y: 2px !important;
-      }
-      #view-deal-chat .cyber-card.h-\[460px\],
-      #view-deal-chat div[class*="h-[460px]"] {
-        height: calc(100vh - 75px) !important;
-        max-height: 220px !important;
-        min-height: 160px !important;
-      }
       #view-deal-chat .px-4.py-2\.5 {
-        padding: 2px 6px !important;
+        padding: 4px 8px !important;
       }
       #dealChatMessagesContainer {
-        padding: 3px 6px !important;
-        gap: 3px !important;
-        font-size: 10.5px !important;
+        padding: 6px 8px !important;
+        gap: 4px !important;
+        font-size: 11px !important;
       }
       #dealChatForm {
-        padding: 3px 6px !important;
-        gap: 4px !important;
+        padding: 4px 8px !important;
+        gap: 6px !important;
       }
       #dealChatInput {
         padding: 2px 8px !important;
-        height: 28px !important;
-        font-size: 10px !important;
+        height: 30px !important;
+        font-size: 11px !important;
       }
       #dealChatForm button {
         padding: 2px 10px !important;
-        height: 28px !important;
-        font-size: 10px !important;
+        height: 30px !important;
+        font-size: 10.5px !important;
       }
 
       /* 5. Bacheca Creator affiancata a 2 colonne in orizzontale */
@@ -4277,30 +4188,15 @@
       border-color: rgba(255, 255, 255, 0.28) !important;
     }
 
-    /* VINTED-STYLE MONOCHROME APP SHELL & MOBILE BOTTOM NAVIGATION BAR */
-    @media screen and (max-width: 1023px) {
-      body {
-        padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
-      }
-      main.max-w-7xl {
-        padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
-      }
-      #mainAppFooter {
-        padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
-      }
-      #cookieConsentBanner {
-        bottom: 5.5rem !important;
-      }
+    /* MONOCHROME APP SHELL & TOP HEADER NAVIGATION */
+    @keyframes pfChatDrawerSlideIn {
+      from { transform: translateX(100%); opacity: 0.7; }
+      to { transform: translateX(0); opacity: 1; }
     }
-    #pfMobileBottomNav button.pf-bnav-active {
-      color: #FFFFFF !important;
-    }
-    #pfMobileBottomNav button.pf-bnav-active .pf-bnav-icon-wrap {
-      color: #FFFFFF !important;
+    .pf-chat-drawer-panel {
+      animation: pfChatDrawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     @media screen and (max-width: 768px) {
-      #pfMobileBottomNav button,
-      #pfMobileBottomNav button span,
       .pf-card-cta-btn,
       .pf-card-cta-btn span,
       .pf-card-order-icon-btn,
@@ -4315,10 +4211,6 @@
       #pfHeaderSellBtn span {
         font-size: 11px !important;
         line-height: 1.2 !important;
-      }
-      #pfMobileBottomNav button span.pf-bnav-label {
-        font-size: 10.5px !important;
-        line-height: 1.15 !important;
       }
       .pf-home-hero-btn,
       .pf-home-hero-btn span {
@@ -4475,12 +4367,12 @@
   <!-- NAVBAR (CHAKRA PETCH + ORBITRON · NOTIFICATION DRAWER · CLOUD)-->
   <!-- ========================================================================= -->
     <header id="mainAppHeader" class="header-sticky-home sticky top-0 z-50 bg-[#060608]/95 backdrop-blur-xl border-b border-white/[0.08] transition-all duration-200">
-    <div class="w-full max-w-7xl mx-auto px-2 sm:px-4 xl:px-6 h-13 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2 xl:gap-4 min-w-0">
+    <div class="w-full max-w-7xl mx-auto px-2.5 sm:px-4 xl:px-6 h-13 sm:h-16 flex items-center justify-between gap-2 xl:gap-3 min-w-0">
       
-      <!-- Brand & Navigation -->
-      <div class="flex items-center gap-2 xl:gap-3 min-w-0 flex-1 select-none">
+      <!-- Brand (Never compressed/squashed) -->
+      <div class="flex items-center gap-2 shrink-0 select-none">
         <!-- Navbar Brand: Clean Printed App Wordmark + Geometric P Monogram -->
-        <a href="#home" onclick="navigateTo('home'); return false;" class="flex items-center gap-2 shrink-0 group cursor-pointer select-none py-1 mr-1 transition-transform active:scale-95" title="Printed - Home">
+        <a href="#home" onclick="navigateTo('home'); return false;" class="flex items-center gap-2 shrink-0 group cursor-pointer select-none py-1 transition-transform active:scale-95" title="Printed - Home">
           <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#131419] border border-white/20 flex items-center justify-center shrink-0 shadow-sm">
             <svg viewBox="0 0 140 140" class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="none" aria-hidden="true">
               <path d="M 40 26 L 82 26 C 98 26 108 36 108 52 C 108 68 98 78 82 78 L 60 78 L 60 114 L 40 114 Z M 60 44 L 60 60 L 80 60 C 86 60 88 57 88 52 C 88 47 86 44 80 44 Z" fill="#FFFFFF" />
@@ -4491,18 +4383,18 @@
             <span class="font-display font-black text-lg sm:text-xl tracking-tight select-none pf-brand-text notranslate text-white lowercase" translate="no">printed</span><span class="font-display font-black text-lg sm:text-xl text-zinc-400 select-none" aria-hidden="true">.</span>
           </span>
         </a>
-
-        
         <span id="navRoleIndicator" class="hidden">PORTALE PUBBLICO</span>
-
-        <!-- Navigation Tabs: Dynamically Rendered Based on Role & Lang -->
-        <nav class="hidden lg:flex items-center gap-1 xl:gap-1.5 text-xs font-medium min-w-0 overflow-x-auto no-scrollbar flex-nowrap" id="mainNavBar">
-          <!-- Populated by updateNavigationTabs() -->
-        </nav>
       </div>
 
-      <!-- Right Controls: Clean Outline Marketplace Icons (Chat, Alerts, Lang, Profile) -->
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <!-- Right Controls: Desktop Shortcuts next to Language Selector + Vendi + Profile -->
+      <div class="flex items-center justify-end gap-1.5 sm:gap-2 xl:gap-2.5 min-w-0">
+
+        <!-- Desktop Top Navigation Shortcuts (Home, Esplora, Crea, Attività, Profilo) -->
+        <nav class="hidden lg:flex items-center gap-0.5 xl:gap-1 text-xs font-medium min-w-0 overflow-x-auto no-scrollbar flex-nowrap shrink" id="mainNavBar" aria-label="Navigazione principale">
+          <!-- Populated by updateNavigationTabs() -->
+        </nav>
+
+        <span class="hidden lg:block w-px h-5 bg-white/10 mx-0.5 shrink-0" aria-hidden="true"></span>
 
         <!-- Email Connessa & Notifiche Transazionali Mail (Al posto della campanella) -->
         <div class="hidden shrink-0" id="navEmailConnectedContainer" style="display: none !important;">
@@ -4526,21 +4418,31 @@
           </div>
         </div>
 
-        <!-- Vendi / Gestione Vetrina CTA (Compatto su Mobile & Desktop, Monocromatico) -->
+        <!-- SELETTORE LINGUA UFFICIALE (CLICK DIRETTO PER CAMBIARE: IT -> EN -> ES -> IT) -->
+        <div class="relative shrink-0" id="officialLangContainer">
+          <button type="button" 
+                  id="officialLangBtn"
+                  onclick="cycleAppLanguage(event)"
+                  class="h-8 px-2 xl:px-3 rounded-full bg-[#101014] border border-white/20 hover:border-white/50 text-white flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer select-none group"
+                  title="Cambia lingua: Italiano ⇄ English">
+            <span id="currentLangFlag" class="flex items-center shrink-0">
+              <div class="w-4 h-3 rounded-xs overflow-hidden shadow-sm border border-white/30 flex shrink-0">
+                <div class="w-1/3 h-full bg-[#009246]"></div>
+                <div class="w-1/3 h-full bg-[#ffffff]"></div>
+                <div class="w-1/3 h-full bg-[#ce2b37]"></div>
+              </div>
+            </span>
+            <span id="currentLangName" class="text-[11px] xl:text-xs font-mono font-bold inline">IT</span>
+            <span class="text-[10px] text-zinc-400 group-hover:text-emerald-400 transition-colors ml-0.5 hidden xl:inline">⇄</span>
+          </button>
+        </div>
+
+        <!-- Vendi / Gestione Vetrina CTA (Compatto su Mobile & Desktop, mai schiacciato) -->
         <button type="button"
                 id="pfHeaderSellBtn"
                 onclick="handleHomeCreatorCtaClick()"
-                class="inline-flex items-center px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-sans font-bold text-zinc-200 hover:text-white hover:bg-white/[0.08] border border-white/15 hover:border-white/35 transition cursor-pointer shrink-0">
+                class="inline-flex items-center px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-sans font-bold text-zinc-200 hover:text-white hover:bg-white/[0.08] border border-white/15 hover:border-white/35 transition cursor-pointer shrink-0 whitespace-nowrap">
           <span id="i18n-headerSellBtn">Vendi</span>
-        </button>
-
-        <!-- Quick Chat Icon (Solo Desktop lg+: su mobile è già nella bottom bar fissa) -->
-        <button type="button"
-                id="navHeaderChatBtn"
-                onclick="handleBottomBarChatClick()"
-                class="hidden lg:flex relative w-9 h-9 rounded-full text-zinc-300 hover:text-white hover:bg-white/[0.06] items-center justify-center cursor-pointer transition shrink-0"
-                title="Chat 1-1">
-          <i data-lucide="message-circle" class="w-[18px] h-[18px]"></i>
         </button>
 
         <!-- Pulsante Campanella Notifiche Transazionali & Webhook Drawer -->
@@ -4584,28 +4486,9 @@
           </div>
         </div>
 
-        <!-- SELETTORE LINGUA UFFICIALE (CLICK DIRETTO PER CAMBIARE: IT -> EN -> ES -> IT) -->
-        <div class="relative shrink-0" id="officialLangContainer">
-          <button type="button" 
-                  id="officialLangBtn"
-                  onclick="cycleAppLanguage(event)"
-                  class="h-8 px-2 xl:px-3 rounded-full bg-[#101014] border border-white/20 hover:border-white/50 text-white flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer select-none group"
-                  title="Cambia lingua: Italiano ⇄ English">
-            <span id="currentLangFlag" class="flex items-center shrink-0">
-              <div class="w-4 h-3 rounded-xs overflow-hidden shadow-sm border border-white/30 flex shrink-0">
-                <div class="w-1/3 h-full bg-[#009246]"></div>
-                <div class="w-1/3 h-full bg-[#ffffff]"></div>
-                <div class="w-1/3 h-full bg-[#ce2b37]"></div>
-              </div>
-            </span>
-            <span id="currentLangName" class="text-[11px] xl:text-xs font-mono font-bold inline">IT</span>
-            <span class="text-[10px] text-zinc-400 group-hover:text-emerald-400 transition-colors ml-0.5 hidden xl:inline">⇄</span>
-          </button>
-        </div>
-
         <!-- Selettore tema rimosso: sito permanentemente scuro/nero su richiesta utente -->
 
-        <!-- User Area: Full Pill CTA (Fai una richiesta) -->
+        <!-- User Area: Profile / Accedi -->
         <div id="navUserArea" class="shrink-0 relative">
           <!-- Rendered dynamically via renderNavUserArea() -->
         </div>
@@ -4614,8 +4497,8 @@
 
     </div>
 
-    <!-- MINIMAL MOBILE CONTEXTUAL BAR (Sola visualizzazione stati operativi contestuali su smartphone) -->
-    <nav class="hidden lg:hidden items-center justify-between md:justify-center gap-1 md:gap-2 px-1.5 py-1 border-t border-white/[0.06] bg-[#07070A]/95 overflow-x-auto no-scrollbar min-w-0 flex-nowrap" id="mobileNavBar">
+    <!-- COMPACT SCROLLABLE MOBILE TOP NAVIGATION BAR (Home, Esplora, Crea, Attività, Profilo) -->
+    <nav class="flex lg:hidden items-center justify-start md:justify-center gap-1.5 px-2.5 sm:px-4 py-1.5 border-t border-white/[0.06] bg-[#07070A]/95 overflow-x-auto no-scrollbar min-w-0 flex-nowrap" id="mobileNavBar" aria-label="Navigazione mobile app Printed">
       <!-- Populated dynamically by updateNavigationTabs() -->
     </nav>
   </header>
@@ -7716,147 +7599,8 @@
 
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- VISTA 3.5: TRATTATIVA 1-TO-1 CREATOR <-> CLIENTE SULLA RICHIESTA       -->
-    <!-- ===================================================================== -->
-    <section id="view-deal-chat" class="space-y-6 hidden">
-      
-      <!-- Top Bar: Navigation Back & Status Indicator -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-white/[0.08] pb-3 sm:pb-4">
-        <!-- Row 1 (Mobile) / Left Side (Desktop): Back Button + Mobile Budget Badge -->
-        <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 w-full sm:w-auto">
-          <button onclick="goBackFromDealChat()" class="btn-kowalski-secondary px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-mono text-zinc-300 hover:text-white flex items-center gap-1.5 sm:gap-2 border border-white/10 bg-[#121214] shrink-0">
-            <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
-            <span id="dealChatBackBtnLabel">Torna alle Richieste</span>
-          </button>
-
-          <!-- Escrow Badge visible on mobile next to Back button -->
-          <div id="dealChatMobileBudgetBadge" class="flex sm:hidden items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#18191B] border border-emerald-500/30 text-[11px] font-mono text-emerald-400 shrink-0 shadow-sm">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0 text-emerald-400"></i>
-            <span class="font-bold text-white whitespace-nowrap tabular-nums dealChatBudgetValueRef">€ 48,00</span>
-            <span class="text-[9px] text-zinc-400 uppercase whitespace-nowrap shrink-0">Escrow</span>
-          </div>
-        </div>
-
-        <!-- Row 2 (Mobile) / Center-Left (Desktop): Status & Request Title -->
-        <div class="min-w-0 flex-1 w-full">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-mono text-emerald-400 flex items-center gap-1.5 whitespace-nowrap">
-              <span id="dealChatStatusSub">Accordi &amp; Negoziazione Diretta</span>
-            </span>
-          </div>
-          <h2 class="text-base sm:text-2xl font-cyber font-bold text-white tracking-wide mt-0.5 sm:mt-1 truncate" id="dealChatHeaderRfpContainer">
-            <span id="dealChatHeaderRfpTitle">Richiesta</span>
-          </h2>
-        </div>
-
-        <!-- Desktop Escrow Badge -->
-        <div class="hidden sm:flex items-center gap-2 shrink-0">
-          <div id="dealChatBudgetBadge" class="px-3 py-1.5 rounded-xl bg-[#18191B] border border-emerald-500/30 text-xs font-mono text-emerald-400 flex items-center gap-2 shrink-0 whitespace-nowrap shadow-sm">
-            <i data-lucide="shield-check" class="w-4 h-4 shrink-0 text-emerald-400"></i>
-            <span class="font-bold text-white whitespace-nowrap tabular-nums" id="dealChatBudgetValue">€ 48,00</span>
-            <span class="text-[10px] text-zinc-400 uppercase whitespace-nowrap shrink-0" id="dealChatEscrowSub">in Custodia Escrow</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Main Layout: Focused 1-to-1 Chat Window (Compatta max-w-xl) -->
-      <div class="max-w-xl mx-auto space-y-3">
-        
-        <!-- Chat Window Box -->
-        <div class="cyber-card p-0 overflow-hidden flex flex-col h-[460px] bg-[#0E0F12] border border-white/10 rounded-2xl relative shadow-xl">
-          
-          <!-- Chat Window Header with Participants -->
-          <div class="px-4 py-2.5 border-b border-white/[0.08] bg-[#141518]/90 backdrop-blur-md flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-2.5">
-              <!-- Client Pill -->
-              <div class="flex items-center gap-1.5">
-                <div class="w-6 h-6 rounded-full bg-white text-black font-bold text-[10px] flex items-center justify-center shrink-0" id="dealChatClientAvatar">C</div>
-                <div>
-                  <span class="text-xs font-semibold text-white block leading-tight truncate max-w-[110px] sm:max-w-[150px]" id="dealChatClientName">Mario Rossi</span>
-                  <span class="text-[8px] font-mono text-zinc-400 flex items-center gap-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="dealChatClientBadge">CLIENTE</span>
-                  </span>
-                </div>
-              </div>
-
-              <div class="text-zinc-600 text-[10px] font-mono">⇄</div>
-
-              <!-- Creator Pill -->
-              <div class="flex items-center gap-1.5">
-                <div class="w-6 h-6 rounded-full bg-[#1F2228] border border-white/20 text-white font-bold text-[10px] flex items-center justify-center shrink-0" id="dealChatCreatorAvatar">P</div>
-                <div>
-                  <span class="text-xs font-semibold text-white block leading-tight truncate max-w-[110px] sm:max-w-[150px]" id="dealChatCreatorName">Printed Hub</span>
-                  <span class="text-[8px] font-mono text-zinc-400 flex items-center gap-1">
-                    <span id="dealChatCreatorBadge">CREATOR</span>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-1.5 text-[9px] font-mono text-zinc-500">
-              <i data-lucide="lock" class="w-3 h-3 text-zinc-500"></i>
-              <span class="hidden sm:inline">CRITTOGRAFIA END-TO-END</span>
-            </div>
-          </div>
-
-          <!-- Scrollable Message Stream -->
-          <div id="dealChatMessagesContainer" class="flex-1 p-3 sm:p-3.5 overflow-y-auto space-y-2.5 font-sans text-xs">
-            <!-- Rendered dynamically -->
-          </div>
-
-          <!-- Photo Attachment Preview Staging Tray -->
-          <div id="dealPhotoPreviewTray" class="hidden px-4 py-2.5 bg-[#101115] border-t border-white/10 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 overflow-hidden">
-              <div class="relative w-11 h-11 rounded-lg overflow-hidden border border-white/20 bg-black/60 shrink-0">
-                <img id="dealPhotoPreviewImg" src="" alt="Anteprima foto" class="w-full h-full object-cover" />
-              </div>
-              <div class="space-y-0.5 font-mono text-[11px] overflow-hidden">
-                <div class="flex items-center gap-1.5 text-white font-bold">
-                  <i data-lucide="image" class="w-3.5 h-3.5 text-white shrink-0"></i>
-                  <span id="dealPhotoPreviewName" class="truncate max-w-[180px] sm:max-w-[280px]">foto.png</span>
-                </div>
-                <span id="dealPhotoPreviewSize" class="text-zinc-400 text-[10px] block truncate">Foto pronta per l'invio</span>
-              </div>
-            </div>
-            <button type="button" onclick="cancelDealPhotoAttachment()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition shrink-0" title="Rimuovi foto">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-          </div>
-
-          <!-- Message & Photo Input Area -->
-          <!-- Realtime Typing Indicator -->
-          <div id="dealChatTypingIndicator" class="hidden px-4 py-1.5 bg-[#141519]/90 border-t border-white/[0.04] text-emerald-400 font-mono text-[11px] flex items-center gap-2 transition-all">
-            <span class="flex gap-1 items-center">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0ms"></span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 150ms"></span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 300ms"></span>
-            </span>
-            <span id="dealChatTypingText" class="text-zinc-400 font-mono text-[11px]">L'altra parte sta scrivendo...</span>
-          </div>
-
-          <form id="dealChatForm" onsubmit="handleSendDealMessage(event)" class="p-3 bg-[#141519] border-t border-white/[0.08] flex items-center gap-2 shrink-0">
-            <!-- Hidden file input for real photo upload -->
-            <input type="file" id="dealChatPhotoInput" accept="image/png, image/jpeg, image/webp, image/gif, image/svg+xml" class="hidden" onchange="handleDealPhotoSelected(event)" />
-
-            <button type="button" onclick="triggerDealPhotoUpload()" class="p-2.5 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5 border border-transparent hover:border-white/10" title="Invia foto o disegno tecnico dal dispositivo">
-              <i data-lucide="camera" class="w-4 h-4 text-white"></i>
-            </button>
-
-            <input type="text" id="dealChatInput" oninput="handleDealChatTyping(this)" placeholder="Scrivi un messaggio o incolla uno screenshot con Ctrl+V..." autocomplete="off" class="flex-1 bg-[#0A0B0E] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30" />
-
-            <button type="submit" class="btn-kowalski-primary px-5 py-2.5 rounded-xl font-cyber font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg">
-              <i data-lucide="send" class="w-3.5 h-3.5"></i>
-              <span id="dealChatSendBtnLabel">Invia</span>
-            </button>
-          </form>
-
-        </div>
-
-      </div>
-
-      <!-- Contenitore Specifiche Tecniche & Accordi Definiti (Nascosto dalla schermata chat come richiesto) -->
-      <div id="dealAgreementHiddenContainer" class="hidden">
+    <!-- Accordi Tecnici Nascosti (preservati per sincronizzazione stato e i18n) -->
+    <div id="dealAgreementHiddenContainer" class="hidden">
         
         <!-- Accordi Tecnici Checklist Card -->
         <div class="cyber-card p-5 space-y-4 border border-white/10 bg-[#101114] rounded-2xl shadow-xl">
@@ -8005,7 +7749,7 @@
 
       </div>
 
-    </section>
+    </div>
 
     <!-- ===================================================================== -->
     <!-- VISTA 4: STUDIO CAD (VISIBILE ESCLUSIVAMENTE AI CREATOR)           -->
@@ -8044,6 +7788,12 @@
             <span class="font-mono font-bold text-emerald-400 text-xs tabular-nums whitespace-nowrap" id="studioFondiEscrowBadge">€&nbsp;0,00</span>
           </div>
           
+          <button type="button" onclick="openDealChatFromStudio()" id="btnActivityHeaderChatDrawer" class="relative px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-cyber font-bold transition flex items-center gap-1.5 border border-white/20 shadow-sm cursor-pointer" title="Apri Chat 1-1 nel drawer laterale">
+            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+            <span id="i18n-activityHeaderChatLabel">Chat</span>
+            <span id="chatBadgeActivityHeader" class="hidden min-w-[16px] h-4 px-1 rounded-full bg-white text-black font-mono font-bold text-[9px] flex items-center justify-center">0</span>
+          </button>
+
           <button type="button" onclick="downloadClientAttachment()" id="btnDownloadClientAttachment" class="btn-kowalski-primary py-2 px-3.5 rounded-xl font-cyber font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition active:scale-95" title="Scarica il file tecnico depositato dal cliente">
             <i data-lucide="download" class="w-4 h-4 text-black"></i>
             <span id="i18n-studioDownloadTechFile">SCARICA FILE TECNICO</span>
@@ -12020,18 +11770,20 @@
         } catch(e) {}
       }
 
-      // 2. Badge Studio CAD Nuvoletta Chat
-      const studioBadge = document.getElementById('chatBadgeStudio');
-      if (studioBadge) {
-        const activeReq = AppState.loadedRequestInStudio || AppState.activeEscrowOrder || (AppState.broadcastRequests || []).find(r => r.id === AppState.activeDealRfpId) || (AppState.broadcastRequests || []).find(r => r.isAccepted);
-        const count = (activeReq && unreadMap[activeReq.id]) || 0;
-        if (count > 0 && isUserChatParticipant(activeReq)) {
-          studioBadge.innerText = count > 99 ? '99+' : String(count);
-          studioBadge.classList.remove('hidden');
+      // 2. Badge Studio CAD / Attività Nuvoletta & Header Chat Drawer
+      const activeStudioReq = AppState.loadedRequestInStudio || AppState.activeEscrowOrder || (AppState.broadcastRequests || []).find(r => r.id === AppState.activeDealRfpId) || (AppState.broadcastRequests || []).find(r => r.isAccepted);
+      const studioCount = (activeStudioReq && unreadMap[activeStudioReq.id]) || 0;
+      const showStudioBadge = Boolean(studioCount > 0 && isUserChatParticipant(activeStudioReq));
+      ['chatBadgeStudio', 'chatBadgeActivityHeader'].forEach(badgeId => {
+        const b = document.getElementById(badgeId);
+        if (!b) return;
+        if (showStudioBadge) {
+          b.innerText = studioCount > 99 ? '99+' : String(studioCount);
+          b.classList.remove('hidden');
         } else {
-          studioBadge.classList.add('hidden');
+          b.classList.add('hidden');
         }
-      }
+      });
 
       // 3. Badge Escrow Room Nuvoletta Chat
       const escrowBadge = document.getElementById('chatBadgeEscrow');
@@ -12046,16 +11798,17 @@
         }
       }
 
-      // 4. Badge Chat nella Fixed Mobile Bottom Bar
-      const bottomChatBadge = document.getElementById('pfBottomChatBadge');
-      if (bottomChatBadge) {
+      // 4. Badge Unread su Attività nella barra di navigazione top Desktop & Mobile
+      ['navActivityUnreadBadge', 'mobileActivityUnreadBadge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
         if (totalUnread > 0) {
-          bottomChatBadge.innerText = totalUnread > 9 ? '9+' : String(totalUnread);
-          bottomChatBadge.classList.remove('hidden');
+          el.innerText = totalUnread > 9 ? '9+' : String(totalUnread);
+          el.classList.remove('hidden');
         } else {
-          bottomChatBadge.classList.add('hidden');
+          el.classList.add('hidden');
         }
-      }
+      });
 
       if (typeof lucide !== 'undefined' && lucide.createIcons) {
         lucide.createIcons();
@@ -12078,10 +11831,10 @@
             : '🔒 1-on-1 Chat unavailable: it will reactivate automatically with the next active contract with a Creator.',
           'info'
         );
-        navigateTo('deal-chat');
         if (typeof renderDealChatLockedState === 'function') {
           renderDealChatLockedState();
         }
+        if (typeof openDealChatDrawer === 'function') openDealChatDrawer();
         return;
       }
 
@@ -12124,10 +11877,10 @@
           : '🔒 1-on-1 Chat unavailable: it will automatically reactivate with the next active contract with a Creator.',
         'info'
       );
-      navigateTo('deal-chat');
       if (typeof renderDealChatLockedState === 'function') {
         renderDealChatLockedState();
       }
+      if (typeof openDealChatDrawer === 'function') openDealChatDrawer();
     }
     window.openActiveDealChat = openActiveDealChat;
 
@@ -13452,8 +13205,9 @@
           if (payload.senderEmail && myEmail && payload.senderEmail.toLowerCase().trim() === myEmail) return;
           if (payload.senderUserId && myId && payload.senderUserId.toLowerCase().trim() === myId) return;
 
-          // Se l'utente è attualmente nella schermata della chat di questo RFP
-          if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId === payload.rfpId) {
+          // Se l'utente è attualmente nella chat (drawer laterale aperto o vista) di questo RFP
+          const isChatOpenNow = (typeof isDealChatDrawerOpen === 'function' ? isDealChatDrawerOpen() : false) || AppState.currentView === 'deal-chat';
+          if (isChatOpenNow && AppState.activeDealRfpId === payload.rfpId) {
             const typingIndicator = document.getElementById('dealChatTypingIndicator');
             const typingText = document.getElementById('dealChatTypingText');
             if (typingIndicator && typingText) {
@@ -13497,7 +13251,8 @@
             const typingIndicator = document.getElementById('dealChatTypingIndicator');
             if (typingIndicator) typingIndicator.classList.add('hidden');
 
-            if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId === payload.rfpId) {
+            const isChatOpenForMsg = (typeof isDealChatDrawerOpen === 'function' ? isDealChatDrawerOpen() : false) || AppState.currentView === 'deal-chat';
+            if (isChatOpenForMsg && AppState.activeDealRfpId === payload.rfpId) {
               renderDealChatMessages(rfp);
               if (AppState.unreadDealMessages) {
                 delete AppState.unreadDealMessages[payload.rfpId];
@@ -16961,7 +16716,7 @@
         budgetCalcBadge: '✓ Auto-calcolato sul volume dell\'algoritmo',
         matCategoryBadge: 'FDM / RESINA / SLS / METALLO',
         colorCertBadge: 'PIGMENTAZIONE CERTIFICATA',
-        dealChatBack: 'Torna alle Richieste',
+        dealChatBack: 'Chiudi',
         dealChatStatusSub: 'Accordi & Negoziazione Diretta',
         dealChatEscrowSub: 'in Custodia Escrow',
         dealChatOpenStudioLabel: 'APRI IN CAD',
@@ -17820,7 +17575,7 @@
         budgetCalcBadge: '✓ Auto-calculated based on algorithm volume',
         matCategoryBadge: 'FDM / RESIN / SLS / METAL',
         colorCertBadge: 'CERTIFIED PIGMENTATION',
-        dealChatBack: 'Back to Requests',
+        dealChatBack: 'Close',
         dealChatStatusSub: 'Direct Deal & Technical Negotiation',
         dealChatEscrowSub: 'in Escrow Custody',
         dealChatOpenStudioLabel: 'OPEN IN CAD',
@@ -18676,7 +18431,7 @@
         budgetCalcBadge: '✓ Calculado automáticamente sobre el volumen del algoritmo',
         matCategoryBadge: 'FDM / RESINA / SLS / METAL',
         colorCertBadge: 'PIGMENTACIÓN CERTIFICADA',
-        dealChatBack: 'Volver a Solicitudes',
+        dealChatBack: 'Cerrar',
         dealChatStatusSub: 'Negociación Directa & Acuerdos',
         dealChatEscrowSub: 'en Custodia Escrow',
         dealChatOpenStudioLabel: 'ABRIR EN CAD',
@@ -24508,146 +24263,99 @@ END-ISO-10303-21;`;
       const mobileNav = document.getElementById('mobileNavBar');
       if (!nav && !mobileNav) return;
 
-      const isCreator = Boolean(AppState.user && (AppState.user.role === 'creator' || AppState.user.role === 'Creator'));
+      const isLogged = Boolean(AppState.user && AppState.user.isLoggedIn);
+      const isCreator = Boolean(isLogged && (AppState.user.role === 'creator' || AppState.user.role === 'Creator'));
       let html = '';
       let mobileHtml = '';
 
       const v = AppState.currentView || 'client-home';
-      const activeClass = "btn-kowalski-secondary px-2 xl:px-3 py-1.5 rounded-full text-white border-white/30 font-semibold text-[11px] xl:text-xs flex items-center gap-1 xl:gap-1.5 shadow-sm whitespace-nowrap shrink-0";
-      const inactiveClass = "px-2 xl:px-3 py-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.04] text-[11px] xl:text-xs font-medium flex items-center gap-1 xl:gap-1.5 whitespace-nowrap shrink-0 transition";
-      const mActive = "btn-kowalski-secondary px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-full text-white border-white/30 font-semibold text-[10px] sm:text-xs flex items-center justify-center gap-1 sm:gap-1.5 shadow-sm whitespace-nowrap shrink-0 min-h-[30px] sm:min-h-[34px]";
-      const mInactive = "px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-full text-zinc-300 hover:text-white text-[10px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 min-h-[30px] sm:min-h-[34px]";
+      const activeClass = "btn-kowalski-secondary px-2 xl:px-2.5 py-1.5 rounded-full text-white border-white/30 font-semibold text-[11px] xl:text-xs flex items-center gap-1 xl:gap-1.5 shadow-sm whitespace-nowrap shrink-0 cursor-pointer";
+      const inactiveClass = "px-2 xl:px-2.5 py-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.04] text-[11px] xl:text-xs font-medium flex items-center gap-1 xl:gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer";
+      const mActive = "btn-kowalski-secondary px-3 py-1.5 rounded-full text-white border-white/30 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap shrink-0 cursor-pointer";
+      const mInactive = "px-3 py-1.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/[0.05] text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer";
 
       const isHome = (v === 'client-home' || v === 'home');
+      const isExp = (v === 'explore' || v === 'esplora' || v === 'showcase-order');
+      const isCreate = isCreator ? (v === 'creator-portfolio') : (v === 'client-request');
+      const isAct = (v === 'activity' || v === 'studio' || v === 'creator-requests' || v === 'my-requests');
+      const isProf = (v === 'login-gate');
+      const isEsc = (v === 'order-room' || v === 'escrow');
 
-      // Traduzioni dinamiche: navigazione unificata stile Vinted senza bivio manuale Cliente/Creator
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
+      const homeLabel = 'Home';
       const showcaseLabel = isEn ? 'Explore' : isEs ? 'Explorar' : 'Esplora';
-      const mShowcaseLabel = showcaseLabel;
-      const requestsLabel = isEn ? 'Requests' : isEs ? 'Solicitudes' : 'Richieste';
-      const mRequestsLabel = requestsLabel;
-      const howItWorksLabel = isEn ? 'How it works' : isEs ? 'Cómo funciona' : 'Come funziona';
-      const activityLabel = isEn ? 'ACTIVITY' : isEs ? 'ACTIVIDAD' : 'ATTIVITÀ';
-      const mActivityLabel = activityLabel;
+      const createLabel = isCreator ? (isEn ? 'Sell' : isEs ? 'Crear' : 'Crea') : (isEn ? 'Create' : isEs ? 'Crear' : 'Crea');
+      const activityLabel = isEn ? 'Activity' : isEs ? 'Actividad' : 'Attività';
+      const profileLabel = isEn ? 'Profile' : isEs ? 'Perfil' : 'Profilo';
 
-      const isExp = (v === 'explore' || v === 'esplora' || v === 'showcase-order');
       const activeCreatorJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
       const hasAccepted = typeof hasAcceptedRequest === 'function' ? hasAcceptedRequest() : false;
-      const activeCreatorReq = hasAccepted ? (AppState.loadedRequestInStudio || activeCreatorJobs[0] || null) : (activeCreatorJobs[0] || null);
       const hasActiveActivity = Boolean(isCreator && (activeCreatorJobs.length > 0 || hasAccepted));
-      const pendingCount = typeof getCreatorOpenBroadcastRequests === 'function' ? getCreatorOpenBroadcastRequests().length : 0;
+      const unreadTotal = Object.values((typeof AppState !== 'undefined' && AppState.unreadDealMessages) || {}).reduce((s, n) => s + (Number(n) || 0), 0);
+      const isEscrowActiveNow = typeof hasActiveEscrowOrder === 'function' && hasActiveEscrowOrder();
 
-      // Desktop top nav (stile app marketplace pulito: Esplora, Richieste, Come funziona + contestuali Attività / Escrow Room)
-      let creatorTabCount = 0;
+      let tabCount = 5;
 
-      // 1. Esplora
-      creatorTabCount++;
+      // Desktop Top Navigation Shortcuts (Home, Esplora, Crea, Attività, Profilo + contextual Escrow Room)
       html += `
-        <button type="button" onclick="navigateTo('esplora')" id="navExploreBtn" class="${isExp ? activeClass : inactiveClass}">
+        <button type="button" onclick="navigateTo('client-home')" id="navHomeBtn" class="${isHome ? activeClass : inactiveClass}">
+          <span>${homeLabel}</span>
+        </button>
+        <button type="button" onclick="navigateTo('explore')" id="navExploreBtn" class="${isExp ? activeClass : inactiveClass}">
           <span>${showcaseLabel}</span>
         </button>
-      `;
-
-      // 2. Richieste (Bacheca se lato creator attivo, oppure Richiedi 3D)
-      creatorTabCount++;
-      const isReqs = isCreator ? (v === 'creator-requests') : (v === 'client-request' || v === 'my-requests');
-      const reqTarget = isCreator ? 'creator-requests' : 'client-request';
-      const badgeCls = pendingCount > 0
-        ? 'bg-white/15 text-white border border-white/25'
-        : 'bg-white/10 text-zinc-400';
-      html += `
-        <button type="button" onclick="navigateTo('${reqTarget}')" id="${isCreator ? 'navRequestsFeedBtn' : 'navRequestBtn'}" class="${isReqs ? activeClass : inactiveClass}">
-          <span>${requestsLabel}</span>
-          ${isCreator ? `<span id="navLiveRequestsCount" class="px-1.5 py-0 rounded-full ${badgeCls} text-[9.5px] font-mono font-bold leading-tight">${pendingCount}</span>` : ''}
+        <button type="button" onclick="handleBottomBarCreateClick()" id="navCreateBtn" class="${isCreate ? activeClass : inactiveClass}">
+          <span>${createLabel}</span>
+        </button>
+        <button type="button" onclick="handleTopNavActivityClick()" id="navActiveRequestBtn" class="relative ${isAct ? activeClass : inactiveClass}" title="${isEn ? 'Orders, Requests & 1-on-1 Chat' : isEs ? 'Pedidos, Actividad y Chat' : 'Ordini, Lavorazione & Chat'}">
+          <span>${activityLabel}</span>
+          ${hasActiveActivity ? '<span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>' : ''}
+          <span id="navActivityUnreadBadge" class="${unreadTotal > 0 ? '' : 'hidden '}min-w-[15px] h-3.5 px-1 rounded-full bg-white text-black font-mono font-bold text-[9px] inline-flex items-center justify-center leading-none">${unreadTotal > 9 ? '9+' : unreadTotal}</span>
+        </button>
+        <button type="button" onclick="handleTopNavProfileClick()" id="navProfileShortcutBtn" class="${isProf ? activeClass : inactiveClass}">
+          <span>${profileLabel}</span>
         </button>
       `;
 
-      // 3. Come funziona
-      creatorTabCount++;
-      html += `
-        <button type="button" id="pfNavHowItWorksBtn" onclick="if(typeof scrollToHowItWorksSection==='function') scrollToHowItWorksSection();" class="${inactiveClass}">
-          <span>${howItWorksLabel}</span>
-        </button>
-      `;
-
-      // 4. ATTIVITÀ (solo se incarico creator preso in carico)
-      if (hasActiveActivity) {
-        creatorTabCount++;
-        const isAct = (v === 'activity' || v === 'studio');
-        const activeCount = activeCreatorJobs.length || (activeCreatorReq ? 1 : 0);
-        html += `
-          <button type="button" onclick="navigateTo('activity')" id="navActiveRequestBtn" class="${isAct ? activeClass : inactiveClass}" title="${isEn ? 'Workshop & 3-Photo QC' : 'Lavorazione e Collaudo 3 Foto'}">
-            <i data-lucide="cpu" class="w-3.5 h-3.5 shrink-0 ${isAct ? 'text-white' : 'text-zinc-400'}"></i>
-            <span>${activityLabel}</span>
-            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>
-            ${activeCount > 1 ? `<span class="px-1 py-0 rounded-full bg-white/15 text-white text-[9px] font-mono font-bold leading-tight">${activeCount}</span>` : ''}
-          </button>
-        `;
-      }
-
-      // 5. ESCROW ROOM (esclusivamente dopo validazione 3 foto QC e ordine attivo)
-      const isEscrowActiveNow = typeof hasActiveEscrowOrder === 'function' && hasActiveEscrowOrder();
       if (isEscrowActiveNow) {
-        creatorTabCount++;
-        const isEsc = (v === 'order-room' || v === 'escrow');
+        tabCount++;
         html += `
           <button type="button" onclick="navigateTo('order-room')" id="${isCreator ? 'navEscrowRoomBtn' : 'navOrderBtn'}" class="${isEsc ? activeClass : inactiveClass}" title="${isEn ? 'Stripe Escrow Room' : 'Stanza Escrow Stripe'}">
             <i data-lucide="shield-check" class="w-3.5 h-3.5 text-white shrink-0"></i>
-            <span class="notranslate" translate="no">ESCROW ROOM</span>
+            <span class="notranslate" translate="no">ESCROW</span>
           </button>
         `;
       }
 
       if (nav) {
         nav.innerHTML = html;
-        nav.classList.toggle('pf-desktop-5tabs', creatorTabCount >= 5);
+        nav.classList.toggle('pf-desktop-5tabs', tabCount >= 5);
       }
+
+      // Mobile Top Scrollable Navigation Bar (Home, Esplora, Crea, Attività, Profilo + contextual Escrow Room)
       if (mobileNav) {
-        // Mobile contextual strip ONLY appears when user has live Creator Activity / verified Escrow / inside Creator workflow (never cluttering Home top flow!)
-        const ctxMobileHtml = [];
-        const inCreatorWorkflow = isCreator && !isHome;
-        if (inCreatorWorkflow) {
-          ctxMobileHtml.push(`
-            <button type="button" onclick="navigateTo('creator-requests')" class="${v === 'creator-requests' ? mActive : mInactive}">
-              <i data-lucide="inbox" class="w-3 h-3 shrink-0 text-white"></i>
-              <span>${mRequestsLabel}</span>
-              <span class="px-1.5 py-0 rounded-full bg-white/15 text-white border border-white/25 text-[8.5px] font-mono font-bold leading-tight">${pendingCount}</span>
-            </button>
-          `);
-        }
-        if (hasActiveActivity) {
-          const isActCtx = (v === 'activity' || v === 'studio');
-          ctxMobileHtml.push(`
-            <button type="button" onclick="navigateTo('activity')" class="${isActCtx ? mActive : mInactive}">
-              <i data-lucide="cpu" class="w-3 h-3 shrink-0 text-white"></i>
-              <span>${mActivityLabel}</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>
-            </button>
-          `);
-        }
+        const mobItems = [
+          `<button type="button" onclick="navigateTo('client-home')" id="mobNavHomeBtn" class="${isHome ? mActive : mInactive}"><i data-lucide="home" class="w-3.5 h-3.5 shrink-0"></i><span>${homeLabel}</span></button>`,
+          `<button type="button" onclick="navigateTo('explore')" id="mobNavExploreBtn" class="${isExp ? mActive : mInactive}"><i data-lucide="compass" class="w-3.5 h-3.5 shrink-0"></i><span>${showcaseLabel}</span></button>`,
+          `<button type="button" onclick="handleBottomBarCreateClick()" id="mobNavCreateBtn" class="${isCreate ? mActive : mInactive}"><i data-lucide="box" class="w-3.5 h-3.5 shrink-0"></i><span>${createLabel}</span></button>`,
+          `<button type="button" onclick="handleTopNavActivityClick()" id="mobNavActivityBtn" class="relative ${isAct ? mActive : mInactive}"><i data-lucide="cpu" class="w-3.5 h-3.5 shrink-0"></i><span>${activityLabel}</span>${hasActiveActivity ? '<span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>' : ''}<span id="mobileActivityUnreadBadge" class="${unreadTotal > 0 ? '' : 'hidden '}min-w-[15px] h-3.5 px-1 rounded-full bg-white text-black font-mono font-bold text-[9px] inline-flex items-center justify-center leading-none">${unreadTotal > 9 ? '9+' : unreadTotal}</span></button>`,
+          `<button type="button" onclick="handleTopNavProfileClick()" id="mobNavProfileBtn" class="${isProf ? mActive : mInactive}"><i data-lucide="user" class="w-3.5 h-3.5 shrink-0"></i><span>${profileLabel}</span></button>`
+        ];
         if (isEscrowActiveNow) {
-          const isEscCtx = (v === 'order-room' || v === 'escrow');
-          ctxMobileHtml.push(`
-            <button type="button" onclick="navigateTo('order-room')" class="${isEscCtx ? mActive : mInactive}">
-              <i data-lucide="shield-check" class="w-3 h-3 shrink-0 text-white"></i>
+          mobItems.push(`
+            <button type="button" onclick="navigateTo('order-room')" id="mobNavEscrowBtn" class="${isEsc ? mActive : mInactive}">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-white shrink-0"></i>
               <span class="notranslate" translate="no">ESCROW ROOM</span>
             </button>
           `);
         }
-        if (ctxMobileHtml.length > 0) {
-          mobileNav.innerHTML = ctxMobileHtml.join('');
-          mobileNav.classList.remove('hidden');
-          mobileNav.classList.add('flex');
-        } else {
-          mobileNav.innerHTML = '';
-          mobileNav.classList.add('hidden');
-          mobileNav.classList.remove('flex');
-        }
-        mobileNav.classList.toggle('pf-nav-5tabs', creatorTabCount >= 5);
-        mobileNav.classList.toggle('pf-nav-4tabs', creatorTabCount === 4);
+        mobileNav.innerHTML = mobItems.join('');
+        mobileNav.classList.remove('hidden');
+        mobileNav.classList.add('flex');
       }
+
       if (typeof syncMobileBottomNav === 'function') syncMobileBottomNav();
       if (typeof updateHeroActionArea === 'function') updateHeroActionArea();
       if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
@@ -33801,43 +33509,61 @@ END-ISO-10303-21;`;
         }
       }
 
-      AppState.currentView = viewId;
-      document.documentElement.setAttribute('data-current-view', viewId);
-      const isHomeView = (viewId === 'client-home' || viewId === 'home');
-      const headerBarEl = document.getElementById('mainAppHeader');
-      if (headerBarEl) {
-        if (isHomeView) {
-          headerBarEl.classList.remove('header-relative');
-          headerBarEl.classList.add('header-sticky-home');
-        } else {
-          headerBarEl.classList.remove('header-sticky-home');
-          headerBarEl.classList.add('header-relative');
-        }
-      }
-      if (viewId !== 'client-home' && viewId !== 'home') {
-        if (typeof RemotionVideoEngine !== 'undefined' && typeof RemotionVideoEngine.stopLoop === 'function') {
-          RemotionVideoEngine.stopLoop();
-        }
+      if (viewId !== 'deal-chat' && typeof closeDealChatDrawer === 'function') {
+        closeDealChatDrawer();
       }
 
-      ['login-gate', 'client-home', 'client-request', 'creator-requests', 'deal-chat', 'studio', 'order-room', 'explore', 'creator-portfolio', 'showcase-order'].forEach(v => {
-        const sec = document.getElementById(`view-${v}`);
-        if (sec) {
-          sec.classList.add('hidden');
-          sec.classList.remove('view-spring-enter');
+      if (viewId === 'deal-chat') {
+        const isCreatorChat = Boolean(AppState.user && String(AppState.user.role || '').toLowerCase() === 'creator');
+        const hasAcceptedChatJob = Boolean((typeof getCreatorAcceptedActiveJobs === 'function' && getCreatorAcceptedActiveJobs().length > 0) || (typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()));
+        const fallbackUnderlay = prevView && prevView !== 'deal-chat'
+          ? prevView
+          : (isCreatorChat ? (hasAcceptedChatJob ? 'activity' : 'creator-requests') : (AppState.user && AppState.user.isLoggedIn ? 'my-requests' : 'client-home'));
+        const underlaySec = document.getElementById(fallbackUnderlay === 'activity' ? 'view-studio' : (fallbackUnderlay === 'my-requests' ? 'view-client-request' : `view-${fallbackUnderlay}`));
+        if (underlaySec) {
+          underlaySec.classList.remove('hidden');
         }
-      });
+        AppState.currentView = fallbackUnderlay;
+        if (typeof openDealChatDrawer === 'function') openDealChatDrawer();
+      } else {
+        AppState.currentView = viewId;
+        document.documentElement.setAttribute('data-current-view', viewId);
+        const isHomeView = (viewId === 'client-home' || viewId === 'home');
+        const headerBarEl = document.getElementById('mainAppHeader');
+        if (headerBarEl) {
+          if (isHomeView) {
+            headerBarEl.classList.remove('header-relative');
+            headerBarEl.classList.add('header-sticky-home');
+          } else {
+            headerBarEl.classList.remove('header-sticky-home');
+            headerBarEl.classList.add('header-relative');
+          }
+        }
+        if (viewId !== 'client-home' && viewId !== 'home') {
+          if (typeof RemotionVideoEngine !== 'undefined' && typeof RemotionVideoEngine.stopLoop === 'function') {
+            RemotionVideoEngine.stopLoop();
+          }
+        }
 
-      const targetId = (viewId === 'activity')
-        ? 'view-studio'
-        : (viewId === 'my-requests')
-        ? 'view-client-request'
-        : `view-${viewId}`;
-      const activeSec = document.getElementById(targetId);
-      if (activeSec) {
-        activeSec.classList.remove('hidden');
-        void activeSec.offsetWidth; // Force reflow to trigger transition
-        activeSec.classList.add('view-spring-enter');
+        ['login-gate', 'client-home', 'client-request', 'creator-requests', 'studio', 'order-room', 'explore', 'creator-portfolio', 'showcase-order'].forEach(v => {
+          const sec = document.getElementById(`view-${v}`);
+          if (sec) {
+            sec.classList.add('hidden');
+            sec.classList.remove('view-spring-enter');
+          }
+        });
+
+        const targetId = (viewId === 'activity')
+          ? 'view-studio'
+          : (viewId === 'my-requests')
+          ? 'view-client-request'
+          : `view-${viewId}`;
+        const activeSec = document.getElementById(targetId);
+        if (activeSec) {
+          activeSec.classList.remove('hidden');
+          void activeSec.offsetWidth; // Force reflow to trigger transition
+          activeSec.classList.add('view-spring-enter');
+        }
       }
 
       // In 'my-requests' ("I Miei Ordini") mostra ESCLUSIVAMENTE le richieste broadcast attive, senza MAI aprire il modulo "Fai una richiesta"
@@ -37113,6 +36839,33 @@ END-ISO-10303-21;`;
       if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
     }
 
+    function isDealChatDrawerOpen() {
+      const drawer = document.getElementById('view-deal-chat');
+      return Boolean(drawer && !drawer.classList.contains('hidden'));
+    }
+    window.isDealChatDrawerOpen = isDealChatDrawerOpen;
+
+    function openDealChatDrawer() {
+      const drawer = document.getElementById('view-deal-chat');
+      if (!drawer) return;
+      drawer.classList.remove('hidden');
+      if (typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.classList.add('pf-chat-drawer-open');
+      }
+      if (typeof startDealChatPolling === 'function') startDealChatPolling();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+    window.openDealChatDrawer = openDealChatDrawer;
+
+    function closeDealChatDrawer() {
+      const drawer = document.getElementById('view-deal-chat');
+      if (drawer) drawer.classList.add('hidden');
+      if (typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.classList.remove('pf-chat-drawer-open');
+      }
+    }
+    window.closeDealChatDrawer = closeDealChatDrawer;
+
     async function openDealChat(rfpId) {
       if (!AppState.user.isLoggedIn) {
         showToast(currentLang === 'it' 
@@ -37153,10 +36906,10 @@ END-ISO-10303-21;`;
             : '🔒 1-on-1 Chat locked: contract completed and funds released.',
           'info'
         );
-        navigateTo('deal-chat');
         if (typeof renderDealChatLockedState === 'function') {
           renderDealChatLockedState();
         }
+        openDealChatDrawer();
         return;
       }
 
@@ -37184,7 +36937,7 @@ END-ISO-10303-21;`;
       }
 
       renderDealChat(rfp.id);
-      navigateTo('deal-chat');
+      openDealChatDrawer();
 
       // Carica messaggi isolati dal database (request_id = rfp.id)
       if (typeof loadDealChatMessages === 'function') {
@@ -37196,18 +36949,15 @@ END-ISO-10303-21;`;
     }
 
     function goBackFromDealChat() {
-      if (AppState.user.role === 'creator') {
-        navigateTo('creator-requests');
-      } else {
-        navigateTo('client-request');
-      }
+      closeDealChatDrawer();
     }
 
     let dealChatPollingInterval = null;
     function startDealChatPolling() {
       if (dealChatPollingInterval) clearInterval(dealChatPollingInterval);
       dealChatPollingInterval = setInterval(async () => {
-        if (AppState.currentView === 'deal-chat' && AppState.activeDealRfpId && AppState.user && AppState.user.isLoggedIn) {
+        const drawerVisible = (typeof isDealChatDrawerOpen === 'function' && isDealChatDrawerOpen()) || AppState.currentView === 'deal-chat';
+        if (drawerVisible && AppState.activeDealRfpId && AppState.user && AppState.user.isLoggedIn) {
           const targetId = AppState.activeDealRfpId;
           const rfp = (AppState.broadcastRequests || []).find(r => r && r.id === targetId);
           if (!rfp || (typeof isUserChatParticipant === 'function' && !isUserChatParticipant(rfp))) return;
@@ -37241,7 +36991,7 @@ END-ISO-10303-21;`;
               renderDealChatMessages(rfp);
             }
           }
-        } else if (AppState.currentView !== 'deal-chat' && dealChatPollingInterval) {
+        } else if (!drawerVisible && dealChatPollingInterval) {
           clearInterval(dealChatPollingInterval);
           dealChatPollingInterval = null;
         }
@@ -37268,7 +37018,8 @@ function renderDealChat(rfpId) {
       if (typeof loadDealChatMessages === 'function' && !rawRfp._dealMessagesLoaded) {
         rawRfp._dealMessagesLoaded = true;
         loadDealChatMessages(rawRfp.id).then(() => {
-          if (AppState.activeDealRfpId === rawRfp.id && AppState.currentView === 'deal-chat') {
+          const isDrawerOn = (typeof isDealChatDrawerOpen === 'function' && isDealChatDrawerOpen()) || AppState.currentView === 'deal-chat';
+          if (AppState.activeDealRfpId === rawRfp.id && isDrawerOn) {
             renderDealChatMessages(rawRfp);
           }
         }).catch(() => {});
@@ -37607,7 +37358,8 @@ function renderDealChat(rfpId) {
 
     // Support drag and drop on chat container & paste from clipboard
     window.addEventListener('paste', (e) => {
-      if (AppState.currentView !== 'deal-chat') return;
+      const isDrawerOn = (typeof isDealChatDrawerOpen === 'function' && isDealChatDrawerOpen()) || AppState.currentView === 'deal-chat';
+      if (!isDrawerOn) return;
       const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
       if (!items) return;
       for (let i = 0; i < items.length; i++) {
@@ -37633,6 +37385,7 @@ function renderDealChat(rfpId) {
     function closeTopOpenModalOnEscape() {
       const modalEntries = [
         ['dealPhotoLightboxModal', () => closePhotoLightbox()],
+        ['view-deal-chat', () => typeof closeDealChatDrawer === 'function' && closeDealChatDrawer()],
         ['modalPayoutConfig', () => closePayoutConfigModal()],
         ['modalCreatorAddress', () => typeof closeCreatorAddressModal === 'function' && closeCreatorAddressModal()],
         ['modalCreatorEarnings', () => typeof closeCreatorEarningsModal === 'function' && closeCreatorEarningsModal()],
@@ -41184,6 +40937,49 @@ function renderDealChat(rfpId) {
     }
     window.handleHomeCreatorCtaClick = handleHomeCreatorCtaClick;
 
+    function handleTopNavActivityClick() {
+      if (typeof closeMobileProfileSheet === 'function') closeMobileProfileSheet();
+      const isLogged = Boolean(typeof AppState !== 'undefined' && AppState.user && AppState.user.isLoggedIn);
+      if (!isLogged) {
+        if (typeof showToast === 'function') {
+          showToast(currentLang === 'en' ? 'Please sign in to access Activity and Chat.' : currentLang === 'es' ? 'Inicia sesión para ver Actividad y Chat.' : 'Accedi per aprire Attività e la Chat.', 'info');
+        }
+        navigateTo('login-gate');
+        return;
+      }
+      const isCreator = Boolean(String(AppState.user.role || '').toLowerCase() === 'creator');
+      const activeJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
+      const hasAccepted = typeof hasAcceptedRequest === 'function' ? hasAcceptedRequest() : false;
+      if (activeJobs.length > 0 || (isCreator && hasAccepted)) {
+        navigateTo('activity');
+        return;
+      }
+      if (typeof hasActiveEscrowOrder === 'function' && hasActiveEscrowOrder()) {
+        navigateTo('order-room');
+        return;
+      }
+      if (isCreator) {
+        navigateTo('creator-requests');
+        return;
+      }
+      navigateTo('my-requests');
+    }
+    window.handleTopNavActivityClick = handleTopNavActivityClick;
+
+    function handleTopNavProfileClick() {
+      const isLogged = Boolean(typeof AppState !== 'undefined' && AppState.user && AppState.user.isLoggedIn);
+      if (!isLogged) {
+        navigateTo('login-gate');
+        return;
+      }
+      if (typeof openMobileProfileSheet === 'function') {
+        openMobileProfileSheet();
+      } else {
+        navigateTo('login-gate');
+      }
+    }
+    window.handleTopNavProfileClick = handleTopNavProfileClick;
+
     function handleBottomBarCreateClick() {
       if (typeof closeMobileProfileSheet === 'function') closeMobileProfileSheet();
       const isLogged = Boolean(typeof AppState !== 'undefined' && AppState.user && AppState.user.isLoggedIn);
@@ -41200,8 +40996,8 @@ function renderDealChat(rfpId) {
       if (typeof closeMobileProfileSheet === 'function') closeMobileProfileSheet();
       if (typeof openActiveDealChat === 'function') {
         openActiveDealChat();
-      } else {
-        navigateTo('deal-chat');
+      } else if (typeof openDealChatDrawer === 'function') {
+        openDealChatDrawer();
       }
     }
     window.handleBottomBarChatClick = handleBottomBarChatClick;
@@ -41596,56 +41392,22 @@ function renderDealChat(rfpId) {
     window.openMobileProfileSheet = openMobileProfileSheet;
 
     function handleBottomBarProfileClick() {
-      openMobileProfileSheet();
+      handleTopNavProfileClick();
     }
     window.handleBottomBarProfileClick = handleBottomBarProfileClick;
 
     function syncMobileBottomNav() {
-      const bar = document.getElementById('pfMobileBottomNav');
-      if (!bar) return;
-      const v = (typeof AppState !== 'undefined' && AppState.currentView) ? AppState.currentView : 'client-home';
-      const isLogged = Boolean(typeof AppState !== 'undefined' && AppState.user && AppState.user.isLoggedIn);
-      const isCreator = Boolean(isLogged && String(AppState.user.role || '').toLowerCase() === 'creator');
-      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
-      const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
-
-      const setActive = (id, active) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.classList.toggle('pf-bnav-active', Boolean(active));
-        if (id !== 'pfBottomNavCreate') {
-          el.classList.toggle('text-white', Boolean(active));
-          el.classList.toggle('text-zinc-400', !active);
-        }
-      };
-
-      setActive('pfBottomNavHome', v === 'client-home' || v === 'home');
-      setActive('pfBottomNavExplore', v === 'explore' || v === 'esplora' || v === 'showcase-order');
-      setActive('pfBottomNavCreate', isCreator ? v === 'creator-portfolio' : v === 'client-request');
-      setActive('pfBottomNavChat', v === 'deal-chat');
-      setActive('pfBottomNavProfile', v === 'login-gate' || v === 'my-requests' || (isCreator && (v === 'creator-requests' || v === 'activity' || v === 'order-room')));
-
-      const lblHome = document.getElementById('pfBottomNavHomeLabel');
-      const lblExplore = document.getElementById('pfBottomNavExploreLabel');
-      const lblCreate = document.getElementById('pfBottomNavCreateLabel');
-      const lblChat = document.getElementById('pfBottomNavChatLabel');
-      const lblProfile = document.getElementById('pfBottomNavProfileLabel');
-      if (lblHome) lblHome.innerText = 'Home';
-      if (lblExplore) lblExplore.innerText = isEn ? 'Explore' : isEs ? 'Explorar' : 'Esplora';
-      if (lblCreate) lblCreate.innerText = isCreator ? (isEn ? 'Sell' : isEs ? 'Publicar' : 'Crea') : (isEn ? 'Create' : isEs ? 'Crear' : 'Crea');
-      if (lblChat) lblChat.innerText = 'Chat';
-      if (lblProfile) lblProfile.innerText = isEn ? 'Profile' : isEs ? 'Perfil' : 'Profilo';
-
-      const chatBadge = document.getElementById('pfBottomChatBadge');
-      if (chatBadge) {
-        const unread = Object.values((typeof AppState !== 'undefined' && AppState.unreadDealMessages) || {}).reduce((s, n) => s + (Number(n) || 0), 0);
+      const unread = Object.values((typeof AppState !== 'undefined' && AppState.unreadDealMessages) || {}).reduce((s, n) => s + (Number(n) || 0), 0);
+      ['navActivityUnreadBadge', 'mobileActivityUnreadBadge'].forEach(id => {
+        const badge = document.getElementById(id);
+        if (!badge) return;
         if (unread > 0) {
-          chatBadge.innerText = unread > 9 ? '9+' : String(unread);
-          chatBadge.classList.remove('hidden');
+          badge.innerText = unread > 9 ? '9+' : String(unread);
+          badge.classList.remove('hidden');
         } else {
-          chatBadge.classList.add('hidden');
+          badge.classList.add('hidden');
         }
-      }
+      });
     }
     window.syncMobileBottomNav = syncMobileBottomNav;
 
@@ -44999,47 +44761,125 @@ function renderDealChat(rfpId) {
   </script>
 
   <!-- ========================================================================= -->
-  <!-- VINTED-STYLE FIXED MOBILE BOTTOM NAVIGATION BAR (Home, Esplora, Crea, Chat, Profilo) -->
+  <!-- LATERAL RIGHT CHAT DRAWER (APRE LA CHAT 1-ON-1 DA ATTIVITÀ / ORDINI)      -->
   <!-- ========================================================================= -->
-  <nav id="pfMobileBottomNav"
-       aria-label="Navigazione principale app Printed"
-       class="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-[#060608]/95 backdrop-blur-xl border-t border-white/15 px-1.5 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] grid grid-cols-5 items-center gap-0.5 shadow-[0_-10px_30px_rgba(0,0,0,0.85)]">
-    <button type="button" id="pfBottomNavHome" onclick="navigateTo('client-home')" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-zinc-400 hover:text-white transition cursor-pointer min-w-0">
-      <span class="pf-bnav-icon-wrap flex items-center justify-center">
-        <i data-lucide="home" class="w-4 h-4"></i>
-      </span>
-      <span id="pfBottomNavHomeLabel" class="pf-bnav-label font-mono font-bold truncate max-w-full">Home</span>
-    </button>
+  <section id="view-deal-chat"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="dealChatHeaderRfpTitle"
+           onclick="if(event.target === this) closeDealChatDrawer();"
+           class="hidden fixed inset-0 z-[999990] bg-black/75 backdrop-blur-xs flex justify-end">
+    <div class="pf-chat-drawer-panel w-full sm:max-w-[460px] md:max-w-[500px] h-full bg-[#090A0D] border-l border-white/15 shadow-[-24px_0_64px_rgba(0,0,0,0.92)] flex flex-col overflow-hidden">
+      <!-- Top Bar: Request Title, Escrow Badge & Close Drawer -->
+      <div class="px-4 py-3 border-b border-white/[0.08] bg-[#0D0E13] flex items-center justify-between gap-2.5 shrink-0">
+        <div class="min-w-0 flex-1">
+          <span class="text-[10.5px] font-mono text-emerald-400 flex items-center gap-1.5 whitespace-nowrap truncate">
+            <span id="dealChatStatusSub">Accordi &amp; Negoziazione Diretta</span>
+          </span>
+          <h2 class="text-sm sm:text-base font-cyber font-bold text-white tracking-wide mt-0.5 truncate" id="dealChatHeaderRfpContainer">
+            <span id="dealChatHeaderRfpTitle">Richiesta</span>
+          </h2>
+        </div>
 
-    <button type="button" id="pfBottomNavExplore" onclick="navigateTo('explore')" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-zinc-400 hover:text-white transition cursor-pointer min-w-0">
-      <span class="pf-bnav-icon-wrap flex items-center justify-center">
-        <i data-lucide="compass" class="w-4 h-4"></i>
-      </span>
-      <span id="pfBottomNavExploreLabel" class="pf-bnav-label font-mono font-bold truncate max-w-full">Esplora</span>
-    </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <div id="dealChatBudgetBadge" class="px-2.5 py-1 rounded-xl bg-[#18191B] border border-emerald-500/30 text-[11px] font-mono text-emerald-400 flex items-center gap-1.5 shrink-0 whitespace-nowrap shadow-sm">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0 text-emerald-400"></i>
+            <span class="font-bold text-white whitespace-nowrap tabular-nums dealChatBudgetValueRef" id="dealChatBudgetValue">€ 48,00</span>
+            <span class="hidden sm:inline text-[9.5px] text-zinc-400 uppercase whitespace-nowrap shrink-0" id="dealChatEscrowSub">Escrow</span>
+          </div>
+          <div id="dealChatMobileBudgetBadge" class="hidden" aria-hidden="true"></div>
+          <button type="button" onclick="goBackFromDealChat()" class="btn-kowalski-secondary px-2.5 py-1.5 rounded-xl text-xs font-mono text-zinc-200 hover:text-white flex items-center gap-1 border border-white/15 bg-[#14151B] shrink-0 cursor-pointer" title="Chiudi chat">
+            <i data-lucide="x" class="w-4 h-4 shrink-0"></i>
+            <span id="dealChatBackBtnLabel" class="hidden sm:inline">Chiudi</span>
+          </button>
+        </div>
+      </div>
 
-    <button type="button" id="pfBottomNavCreate" onclick="handleBottomBarCreateClick()" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-zinc-300 hover:text-white transition cursor-pointer min-w-0">
-      <span class="pf-bnav-icon-wrap flex items-center justify-center">
-        <i data-lucide="box" class="w-4 h-4"></i>
-      </span>
-      <span id="pfBottomNavCreateLabel" class="pf-bnav-label font-mono font-bold truncate max-w-full">Crea</span>
-    </button>
+      <!-- Participants Bar -->
+      <div class="px-4 py-2.5 border-b border-white/[0.08] bg-[#111218] flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Client Pill -->
+          <div class="flex items-center gap-1.5 min-w-0">
+            <div class="w-6 h-6 rounded-full bg-white text-black font-bold text-[10px] flex items-center justify-center shrink-0" id="dealChatClientAvatar">C</div>
+            <div class="min-w-0">
+              <span class="text-xs font-semibold text-white block leading-tight truncate max-w-[110px] sm:max-w-[140px]" id="dealChatClientName">Mario Rossi</span>
+              <span class="text-[8px] font-mono text-zinc-400 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span id="dealChatClientBadge">CLIENTE</span>
+              </span>
+            </div>
+          </div>
 
-    <button type="button" id="pfBottomNavChat" onclick="handleBottomBarChatClick()" class="relative flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-zinc-400 hover:text-white transition cursor-pointer min-w-0">
-      <span class="pf-bnav-icon-wrap relative flex items-center justify-center">
-        <i data-lucide="message-square" class="w-4 h-4"></i>
-        <span id="pfBottomChatBadge" class="hidden absolute -top-1.5 -right-2 min-w-[14px] h-3.5 px-1 rounded-full bg-white text-black font-mono font-bold text-[8.5px] flex items-center justify-center">0</span>
-      </span>
-      <span id="pfBottomNavChatLabel" class="pf-bnav-label font-mono font-bold truncate max-w-full">Chat</span>
-    </button>
+          <div class="text-zinc-600 text-[10px] font-mono shrink-0">⇄</div>
 
-    <button type="button" id="pfBottomNavProfile" onclick="handleBottomBarProfileClick()" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-zinc-400 hover:text-white transition cursor-pointer min-w-0">
-      <span class="pf-bnav-icon-wrap flex items-center justify-center">
-        <i data-lucide="user" class="w-4 h-4"></i>
-      </span>
-      <span id="pfBottomNavProfileLabel" class="pf-bnav-label font-mono font-bold truncate max-w-full">Profilo</span>
-    </button>
-  </nav>
+          <!-- Creator Pill -->
+          <div class="flex items-center gap-1.5 min-w-0">
+            <div class="w-6 h-6 rounded-full bg-[#1F2228] border border-white/20 text-white font-bold text-[10px] flex items-center justify-center shrink-0" id="dealChatCreatorAvatar">P</div>
+            <div class="min-w-0">
+              <span class="text-xs font-semibold text-white block leading-tight truncate max-w-[110px] sm:max-w-[140px]" id="dealChatCreatorName">Printed Hub</span>
+              <span class="text-[8px] font-mono text-zinc-400 flex items-center gap-1">
+                <span id="dealChatCreatorBadge">CREATOR</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 text-[9px] font-mono text-zinc-500 shrink-0">
+          <i data-lucide="lock" class="w-3 h-3 text-zinc-500"></i>
+          <span class="hidden sm:inline">E2E</span>
+        </div>
+      </div>
+
+      <!-- Scrollable Message Stream -->
+      <div id="dealChatMessagesContainer" class="flex-1 min-h-0 p-3.5 overflow-y-auto space-y-2.5 font-sans text-xs bg-[#0B0C10]">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Photo Attachment Preview Staging Tray -->
+      <div id="dealPhotoPreviewTray" class="hidden px-4 py-2.5 bg-[#101115] border-t border-white/10 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 overflow-hidden">
+          <div class="relative w-11 h-11 rounded-lg overflow-hidden border border-white/20 bg-black/60 shrink-0">
+            <img id="dealPhotoPreviewImg" src="" alt="Anteprima foto" class="w-full h-full object-cover" />
+          </div>
+          <div class="space-y-0.5 font-mono text-[11px] overflow-hidden">
+            <div class="flex items-center gap-1.5 text-white font-bold">
+              <i data-lucide="image" class="w-3.5 h-3.5 text-white shrink-0"></i>
+              <span id="dealPhotoPreviewName" class="truncate max-w-[180px] sm:max-w-[260px]">foto.png</span>
+            </div>
+            <span id="dealPhotoPreviewSize" class="text-zinc-400 text-[10px] block truncate">Foto pronta per l'invio</span>
+          </div>
+        </div>
+        <button type="button" onclick="cancelDealPhotoAttachment()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition shrink-0" title="Rimuovi foto">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Realtime Typing Indicator -->
+      <div id="dealChatTypingIndicator" class="hidden px-4 py-1.5 bg-[#141519]/90 border-t border-white/[0.04] text-emerald-400 font-mono text-[11px] flex items-center gap-2 transition-all shrink-0">
+        <span class="flex gap-1 items-center">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0ms"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 150ms"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 300ms"></span>
+        </span>
+        <span id="dealChatTypingText" class="text-zinc-400 font-mono text-[11px]">L'altra parte sta scrivendo...</span>
+      </div>
+
+      <!-- Message & Photo Input Area -->
+      <form id="dealChatForm" onsubmit="handleSendDealMessage(event)" class="p-3 pb-[calc(12px+env(safe-area-inset-bottom))] bg-[#141519] border-t border-white/[0.08] flex items-center gap-2 shrink-0">
+        <input type="file" id="dealChatPhotoInput" accept="image/png, image/jpeg, image/webp, image/gif, image/svg+xml" class="hidden" onchange="handleDealPhotoSelected(event)" />
+
+        <button type="button" onclick="triggerDealPhotoUpload()" class="p-2.5 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5 border border-transparent hover:border-white/10 shrink-0" title="Invia foto o disegno tecnico dal dispositivo">
+          <i data-lucide="camera" class="w-4 h-4 text-white"></i>
+        </button>
+
+        <input type="text" id="dealChatInput" oninput="handleDealChatTyping(this)" placeholder="Scrivi un messaggio o incolla uno screenshot con Ctrl+V..." autocomplete="off" class="flex-1 min-w-0 bg-[#0A0B0E] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30" />
+
+        <button type="submit" id="dealChatSendBtn" class="btn-kowalski-primary px-4 sm:px-5 py-2.5 rounded-xl font-cyber font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shrink-0">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          <span id="dealChatSendBtnLabel">Invia</span>
+        </button>
+      </form>
+    </div>
+  </section>
 
   <!-- PROFILE SHEET & CUSTOMIZATION DRAWER (Mobile Bottom Sheet / Desktop Modal) -->
   <div id="pfMobileProfileSheet" class="hidden fixed inset-0 z-[999998] bg-black/85 backdrop-blur-sm flex items-end lg:items-center justify-center p-0 lg:p-4" onclick="if(event.target === this) closeMobileProfileSheet();">
