@@ -2336,13 +2336,13 @@
       --pf-illus-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.14) inset, 0 20px 40px -15px rgba(0, 0, 0, 0.72);
       position: relative;
       width: 100%;
-      max-width: 1024px;
-      margin: 8px auto 8px auto;
+      max-width: min(100%, 64rem);
+      margin: 4px auto 4px auto;
       padding: 12px 0 8px 0;
       border: none;
       background: transparent;
       color: var(--pf-illus-fg);
-      overflow: visible;
+      overflow-x: clip;
       box-sizing: border-box;
       text-align: left;
     }
@@ -2412,8 +2412,14 @@
 
     @media (max-width: 639px) {
       #heroProcessIllustrations {
+        width: 100% !important;
         max-width: 100% !important;
         overflow-x: hidden !important;
+      }
+      #heroProcessIllustrations .pf-illus-wrap {
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+        box-sizing: border-box !important;
       }
       .pf-illus-steps > li {
         padding-left: 38px !important;
@@ -4301,9 +4307,7 @@
       .pf-link-btn,
       .pf-link-btn span,
       .pf-profile-action-btn,
-      .pf-profile-action-btn span,
-      #pfTopSearchClearBtn,
-      #pfTopSearchSubmitBtn {
+      .pf-profile-action-btn span {
         font-size: 12px !important;
         line-height: 1.2 !important;
       }
@@ -4441,7 +4445,7 @@
         font-size: 17.6px;
       }
       #heroProcessIllustrations {
-        max-width: 1024px !important;
+        max-width: min(100%, 64rem) !important;
       }
     }
     /* Validazione rigorosa campi obbligatori (massima specificità sopra ogni tema) */
@@ -4608,35 +4612,6 @@
 
       </div>
 
-    </div>
-
-    <!-- VINTED / MARKETPLACE STYLE MONOCHROME TOP SEARCH BAR -->
-    <div id="pfTopSearchWrapper" class="w-full max-w-7xl mx-auto px-3 sm:px-4 xl:px-6 pb-2.5">
-      <form onsubmit="handleTopSearchSubmit(event)" class="relative flex items-center w-full h-10 sm:h-11 rounded-2xl bg-[#111217] border border-white/12 focus-within:border-white/45 px-1.5 transition" role="search">
-        <i data-lucide="search" class="w-4 h-4 text-zinc-400 ml-2.5 shrink-0 pointer-events-none"></i>
-        <input type="search"
-               id="pfTopSearchInput"
-               oninput="handleTopSearchInput(this.value)"
-               placeholder="Cerca qualsiasi creazione..."
-               aria-label="Cerca qualsiasi creazione"
-               class="flex-1 min-w-0 h-full bg-transparent px-2.5 text-white placeholder:text-zinc-500 font-sans text-xs sm:text-sm outline-none border-none" />
-        <button type="button"
-                id="pfTopSearchClearBtn"
-                onclick="clearTopSearch()"
-                aria-label="Cancella ricerca"
-                class="hidden w-7 h-7 mr-1 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-300 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0">
-          <i data-lucide="x" class="w-3.5 h-3.5"></i>
-        </button>
-        <button type="submit"
-                id="pfTopSearchSubmitBtn"
-                aria-label="Cerca"
-                class="w-8 h-8 rounded-xl bg-white text-black hover:bg-zinc-200 flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer shadow-sm">
-          <i data-lucide="arrow-right" class="w-4 h-4 text-black"></i>
-        </button>
-        <kbd id="pfTopSearchShortcutPill"
-             class="hidden sm:inline-flex items-center gap-0.5 ml-1.5 px-2 py-1 rounded-lg bg-white/[0.05] border border-white/12 text-[10px] font-mono text-zinc-400 select-none shrink-0"
-             title="Scorciatoia ricerca (Ctrl+K / ⌘K)">⌘K</kbd>
-      </form>
     </div>
 
     <!-- MINIMAL MOBILE CONTEXTUAL BAR (Sola visualizzazione stati operativi contestuali su smartphone) -->
@@ -4901,6 +4876,16 @@
               <span id="i18n-filterCosplayLabel" class="truncate max-w-full">Cosplay</span>
             </button>
           </div>
+        </div>
+
+        <!-- Badge Creator Attivo (quando si clicca un Creator dalla Community) -->
+        <div id="exploreActiveCreatorBar" class="hidden flex items-center gap-2">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-sans text-white">
+            <span id="exploreActiveCreatorLabel"></span>
+            <button type="button" onclick="clearExploreCreatorFilter()" aria-label="Rimuovi filtro creator" class="w-4 h-4 rounded-full bg-white/15 hover:bg-white/30 flex items-center justify-center text-white transition cursor-pointer">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </span>
         </div>
 
         <!-- Griglia Cards Vetrina (2 colonne compatte su mobile stile Vinted) -->
@@ -5710,6 +5695,110 @@
       </div>
 
       <!-- ================================================================= -->
+      <!-- PRINTED HOW IT WORKS V2 · MOBILE COMPACT + CSS KEYFRAMES (01-04)  -->
+      <!-- ================================================================= -->
+      <section id="heroProcessIllustrations" class="pf-illus-shell pf-root" data-paused="false" aria-labelledby="i18n-processTitle">
+        <div class="pf-illus-wrap">
+          <div class="pf-illus-head">
+            <h3 class="pf-illus-title" id="i18n-processTitle">Come funziona Printed</h3>
+            <div class="pf-illus-sub" id="i18n-processSubtitle">Dalla quotazione alla consegna in 4 semplici passaggi, in totale sicurezza.</div>
+          </div>
+          <ol id="pfProcessSteps" class="pf-illus-steps">
+            <li data-step="0" data-s="active">
+              <span class="pf-step-node" aria-hidden="true">01</span>
+              <span class="pf-step-conn" aria-hidden="true"><span class="pf-fill" data-state="active"></span></span>
+              <button type="button" class="pf-card" data-active="true" aria-current="step">
+                <span class="pf-step-art">
+                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="62" y="28" width="64" height="84" rx="6" />
+                    <path class="pf-type" pathLength="1" d="M76 52H112" />
+                    <path class="pf-type" pathLength="1" d="M76 68H100" style="animation-delay: 0.5s;" />
+                    <path d="M150 96V120H198V96" />
+                    <g class="pf-drop">
+                      <rect x="162" y="36" width="24" height="30" rx="3" style="fill: var(--pf-illus-bg, #090a0e);" />
+                    </g>
+                    <circle class="pf-pulse" cx="126" cy="112" r="10" />
+                    <circle cx="126" cy="112" r="10" style="fill: var(--pf-illus-bg, #090a0e);" />
+                    <path d="M121 112H131M126 107V117" />
+                  </svg>
+                </span>
+                <span class="pf-step-body">
+                  <span class="pf-step-ttl">#1. Crea la tua opera</span>
+                  <span class="pf-step-dsc">Pubblica gratuitamente la tua richiesta indicando requisiti di riferimento, materiale e budget indicativo.</span>
+                </span>
+              </button>
+            </li>
+            <li data-step="1" data-s="idle">
+              <span class="pf-step-node" aria-hidden="true">02</span>
+              <span class="pf-step-conn" aria-hidden="true"><span class="pf-fill" data-state="idle"></span></span>
+              <button type="button" class="pf-card" data-active="false">
+                <span class="pf-step-art">
+                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M36 112V60H62V88H98V112Z" />
+                    <path class="pf-scan" d="M32 50V118" stroke-width="1.75" />
+                    <rect x="132" y="44" width="72" height="72" rx="6" />
+                    <path d="M146 62H178" opacity=".4" />
+                    <text x="146" y="88" font-size="18" fill="currentColor" stroke="none" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">&#8364;</text>
+                    <rect class="pf-grow" x="146" y="98" width="44" height="4" rx="2" fill="currentColor" stroke="none" />
+                  </svg>
+                </span>
+                <span class="pf-step-body">
+                  <span class="pf-step-ttl">#2. Presa in carico</span>
+                  <span class="pf-step-dsc">Attendi che un Maker partner qualificato accetti il progetto e prenda in carico la tua richiesta di stampa.</span>
+                </span>
+              </button>
+            </li>
+            <li data-step="2" data-s="idle">
+              <span class="pf-step-node" aria-hidden="true">03</span>
+              <span class="pf-step-conn" aria-hidden="true"><span class="pf-fill" data-state="idle"></span></span>
+              <button type="button" class="pf-card" data-active="false">
+                <span class="pf-step-art">
+                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="pf-breathe" d="M120 14L146 24V46C146 62 135 72 120 78C105 72 94 62 94 46V24Z" stroke-width="4" opacity=".2" />
+                    <path d="M120 14L146 24V46C146 62 135 72 120 78C105 72 94 62 94 46V24Z" style="fill: var(--pf-illus-bg, #090a0e);" />
+                    <rect x="111" y="42" width="18" height="14" rx="2" />
+                    <path d="M114 42V37a6 6 0 0 1 12 0V42" />
+                    <g class="pf-nozzle">
+                      <path d="M98 96H110L104 110Z" />
+                    </g>
+                    <rect class="pf-build" x="108" y="124" width="24" height="16" rx="2" />
+                    <path d="M70 144H170" />
+                  </svg>
+                </span>
+                <span class="pf-step-body">
+                  <span class="pf-step-ttl">#3. Accordo in Chat &amp; Checkout</span>
+                  <span class="pf-step-dsc">Definisci prezzo reale, dettagli e spedizione nella chat privata 1-a-1 con il Maker e blocca i fondi al checkout.</span>
+                </span>
+              </button>
+            </li>
+            <li data-step="3" data-s="idle">
+              <span class="pf-step-node" aria-hidden="true">04</span>
+              <span aria-hidden="true" class="pf-timer-anchor pf-fill" data-state="idle"></span>
+              <button type="button" class="pf-card" data-active="false">
+                <span class="pf-step-art">
+                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <g class="pf-float">
+                      <path d="M64 28L94 44V78L64 94L34 78V44Z" style="fill: var(--pf-illus-bg, #090a0e);" />
+                      <path d="M34 44L64 60L94 44M64 60V94" />
+                    </g>
+                    <path class="pf-march" d="M108 86H146" opacity=".6" />
+                    <circle cx="172" cy="90" r="22" style="fill: var(--pf-illus-bg, #090a0e);" />
+                    <circle class="pf-pulse" cx="172" cy="90" r="22" />
+                    <circle class="pf-ring" pathLength="1" cx="172" cy="90" r="22" transform="rotate(-90 172 90)" />
+                    <path class="pf-tick" pathLength="1" d="M162 90l7 7l14-15" />
+                  </svg>
+                </span>
+                <span class="pf-step-body">
+                  <span class="pf-step-ttl">#4. Collaudo &amp; Consegna</span>
+                  <span class="pf-step-dsc">Aspetta che il maker invii tre foto nell'escrow room. I fondi verranno svincolati solo a consegna avvenuta.</span>
+                </span>
+              </button>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
       <!-- HAI UN'IDEA IN TESTA? · LA TUA IDEA, NELLE MANI GIUSTE.          -->
       <!-- ================================================================= -->
       <div id="homeIdeaCtaCard" class="max-w-5xl mx-auto p-4 sm:p-5 rounded-2xl bg-[#0D0E12] border border-white/12 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-5">
@@ -5850,110 +5939,6 @@
           </div>
         </div>
       </div>
-
-      <!-- ================================================================= -->
-      <!-- PRINTED HOW IT WORKS V2 · MOBILE COMPACT + CSS KEYFRAMES          -->
-      <!-- ================================================================= -->
-      <section id="heroProcessIllustrations" class="pf-illus-shell pf-root" data-paused="false" aria-labelledby="i18n-processTitle">
-        <div class="pf-illus-wrap">
-          <div class="pf-illus-head">
-            <h3 class="pf-illus-title" id="i18n-processTitle">Come funziona Printed</h3>
-            <div class="pf-illus-sub" id="i18n-processSubtitle">Dalla quotazione alla consegna in 4 semplici passaggi, in totale sicurezza.</div>
-          </div>
-          <ol id="pfProcessSteps" class="pf-illus-steps">
-            <li data-step="0" data-s="active">
-              <span class="pf-step-node" aria-hidden="true">01</span>
-              <span class="pf-step-conn" aria-hidden="true"><span class="pf-fill" data-state="active"></span></span>
-              <button type="button" class="pf-card" data-active="true" aria-current="step">
-                <span class="pf-step-art">
-                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="62" y="28" width="64" height="84" rx="6" />
-                    <path class="pf-type" pathLength="1" d="M76 52H112" />
-                    <path class="pf-type" pathLength="1" d="M76 68H100" style="animation-delay: 0.5s;" />
-                    <path d="M150 96V120H198V96" />
-                    <g class="pf-drop">
-                      <rect x="162" y="36" width="24" height="30" rx="3" style="fill: var(--pf-illus-bg, #090a0e);" />
-                    </g>
-                    <circle class="pf-pulse" cx="126" cy="112" r="10" />
-                    <circle cx="126" cy="112" r="10" style="fill: var(--pf-illus-bg, #090a0e);" />
-                    <path d="M121 112H131M126 107V117" />
-                  </svg>
-                </span>
-                <span class="pf-step-body">
-                  <span class="pf-step-ttl">#1. Crea la tua opera</span>
-                  <span class="pf-step-dsc">Pubblica gratuitamente la tua richiesta indicando requisiti di riferimento, materiale e budget indicativo.</span>
-                </span>
-              </button>
-            </li>
-            <li data-step="1" data-s="idle">
-              <span class="pf-step-node" aria-hidden="true">02</span>
-              <span class="pf-step-conn" aria-hidden="true"><span class="pf-fill" data-state="idle"></span></span>
-              <button type="button" class="pf-card" data-active="false">
-                <span class="pf-step-art">
-                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M36 112V60H62V88H98V112Z" />
-                    <path class="pf-scan" d="M32 50V118" stroke-width="1.75" />
-                    <rect x="132" y="44" width="72" height="72" rx="6" />
-                    <path d="M146 62H178" opacity=".4" />
-                    <text x="146" y="88" font-size="18" fill="currentColor" stroke="none" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">&#8364;</text>
-                    <rect class="pf-grow" x="146" y="98" width="44" height="4" rx="2" fill="currentColor" stroke="none" />
-                  </svg>
-                </span>
-                <span class="pf-step-body">
-                  <span class="pf-step-ttl">#2. Presa in carico</span>
-                  <span class="pf-step-dsc">Attendi che un Maker partner qualificato accetti il progetto e prenda in carico la tua richiesta di stampa.</span>
-                </span>
-              </button>
-            </li>
-            <li data-step="2" data-s="idle">
-              <span class="pf-step-node" aria-hidden="true">03</span>
-              <span class="pf-step-conn" aria-hidden="true"><span class="pf-fill" data-state="idle"></span></span>
-              <button type="button" class="pf-card" data-active="false">
-                <span class="pf-step-art">
-                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path class="pf-breathe" d="M120 14L146 24V46C146 62 135 72 120 78C105 72 94 62 94 46V24Z" stroke-width="4" opacity=".2" />
-                    <path d="M120 14L146 24V46C146 62 135 72 120 78C105 72 94 62 94 46V24Z" style="fill: var(--pf-illus-bg, #090a0e);" />
-                    <rect x="111" y="42" width="18" height="14" rx="2" />
-                    <path d="M114 42V37a6 6 0 0 1 12 0V42" />
-                    <g class="pf-nozzle">
-                      <path d="M98 96H110L104 110Z" />
-                    </g>
-                    <rect class="pf-build" x="108" y="124" width="24" height="16" rx="2" />
-                    <path d="M70 144H170" />
-                  </svg>
-                </span>
-                <span class="pf-step-body">
-                  <span class="pf-step-ttl">#3. Accordo in Chat &amp; Checkout</span>
-                  <span class="pf-step-dsc">Definisci prezzo reale, dettagli e spedizione nella chat privata 1-a-1 con il Maker e blocca i fondi al checkout.</span>
-                </span>
-              </button>
-            </li>
-            <li data-step="3" data-s="idle">
-              <span class="pf-step-node" aria-hidden="true">04</span>
-              <span aria-hidden="true" class="pf-timer-anchor pf-fill" data-state="idle"></span>
-              <button type="button" class="pf-card" data-active="false">
-                <span class="pf-step-art">
-                  <svg viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <g class="pf-float">
-                      <path d="M64 28L94 44V78L64 94L34 78V44Z" style="fill: var(--pf-illus-bg, #090a0e);" />
-                      <path d="M34 44L64 60L94 44M64 60V94" />
-                    </g>
-                    <path class="pf-march" d="M108 86H146" opacity=".6" />
-                    <circle cx="172" cy="90" r="22" style="fill: var(--pf-illus-bg, #090a0e);" />
-                    <circle class="pf-pulse" cx="172" cy="90" r="22" />
-                    <circle class="pf-ring" pathLength="1" cx="172" cy="90" r="22" transform="rotate(-90 172 90)" />
-                    <path class="pf-tick" pathLength="1" d="M162 90l7 7l14-15" />
-                  </svg>
-                </span>
-                <span class="pf-step-body">
-                  <span class="pf-step-ttl">#4. Collaudo &amp; Consegna</span>
-                  <span class="pf-step-dsc">Aspetta che il maker invii tre foto nell'escrow room. I fondi verranno svincolati solo a consegna avvenuta.</span>
-                </span>
-              </button>
-            </li>
-          </ol>
-        </div>
-      </section>
 
       <!-- 3 Feature Columns Below Process Illustrations (Truthful, Minimal) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 max-w-5xl mx-auto pt-2">
@@ -40475,6 +40460,7 @@ function renderDealChat(rfpId) {
 
     function filterExploreCategory(cat) {
       currentExploreFilter = (cat || 'all').toLowerCase();
+      if (typeof window !== 'undefined') window._printedCreatorFilter = '';
       const exploreDefs = [
         { id: 'filterBtnAll', val: 'all' },
         { id: 'filterBtnMechanics', val: 'mechanics' },
@@ -40891,9 +40877,20 @@ function renderDealChat(rfpId) {
         setCreatorMobileTab(window._creatorMobileActiveTab || 'publish');
       }
       const filter = (currentExploreFilter || 'all').toLowerCase();
-      const rawSearch = (typeof window !== 'undefined' && typeof window._printedSearchQuery === 'string')
-        ? window._printedSearchQuery.trim().toLowerCase()
+      const creatorFilter = (typeof window !== 'undefined' && typeof window._printedCreatorFilter === 'string')
+        ? window._printedCreatorFilter.trim()
         : '';
+      const creatorFilterLower = creatorFilter.toLowerCase();
+      const creatorBar = document.getElementById('exploreActiveCreatorBar');
+      const creatorBarLbl = document.getElementById('exploreActiveCreatorLabel');
+      if (creatorBar) {
+        if (creatorFilter) {
+          if (creatorBarLbl) creatorBarLbl.innerText = 'Creator: ' + creatorFilter;
+          creatorBar.classList.remove('hidden');
+        } else {
+          creatorBar.classList.add('hidden');
+        }
+      }
 
       // Identifica qualsiasi opera associata a una commessa su Supabase già accettata, in lavorazione o completata
       const takenWorkIds = new Set();
@@ -40934,14 +40931,9 @@ function renderDealChat(rfpId) {
         const desc = (w.description || '').toLowerCase();
         const creator = (w.creatorName || '').toLowerCase();
 
-        // FILTRO RICERCA TESTUALE DALLA BARRA SUPERIORE
-        if (rawSearch) {
-          const matchesSearch = title.includes(rawSearch) ||
-                                mat.includes(rawSearch) ||
-                                desc.includes(rawSearch) ||
-                                creator.includes(rawSearch) ||
-                                workCat.includes(rawSearch);
-          if (!matchesSearch) return false;
+        // FILTRO CREATOR ATTIVO (SE SELEZIONATO DALLA COMMUNITY)
+        if (creatorFilterLower && !creator.includes(creatorFilterLower)) {
+          return false;
         }
 
         // FILTRO PER CATEGORIA D'USO (all, mechanics, prototypes, design, cosplay)
@@ -40977,11 +40969,11 @@ function renderDealChat(rfpId) {
       // GESTIONE STATO VUOTO (EMPTY STATE SENZA UNDEFINED)
       if (filtered.length === 0) {
         const langObj = (typeof i18n !== 'undefined' && (i18n[currentLang] || i18n.it)) || {};
-        const emptyTitle = rawSearch
-          ? (currentLang === 'en' ? 'No matching items found' : currentLang === 'es' ? 'No hay resultados para tu búsqueda' : 'Nessun risultato trovato')
+        const emptyTitle = creatorFilter
+          ? (currentLang === 'en' ? 'No works found for this creator' : currentLang === 'es' ? 'No hay obras de este creador' : 'Nessuna opera trovata per questo creator')
           : (langObj.emptyWorksTitle || (currentLang === 'en' ? 'No projects in this category' : currentLang === 'es' ? 'Ningún proyecto en esta categoría' : 'Nessun progetto in questa categoria'));
-        const emptySubtitle = rawSearch
-          ? (currentLang === 'en' ? 'Try searching another material, part or creator, or clear your search.' : currentLang === 'es' ? 'Prueba otro material o limpia el filtro de búsqueda.' : 'Prova con un altro materiale, componente o creator, oppure azzera la ricerca.')
+        const emptySubtitle = creatorFilter
+          ? (currentLang === 'en' ? 'Try removing the creator filter or selecting another category.' : currentLang === 'es' ? 'Prueba quitando el filtro de creador o elige otra categoría.' : 'Prova a rimuovere il filtro creator o a selezionare un\'altra categoria.')
           : (langObj.emptyWorksSubtitle || (currentLang === 'en' ? "Certified labs haven't uploaded works for this filter yet. Try selecting ALL." : currentLang === 'es' ? 'Los laboratorios certificados no han subido trabajos para este filtro aún. Prueba seleccionando TODOS.' : 'I laboratori certificati non hanno ancora caricato lavori per questo filtro. Riprova selezionando TUTTI.'));
 
         const emptyMarkup = `
@@ -41140,69 +41132,22 @@ function renderDealChat(rfpId) {
     window.renderHomeCommunityCreators = renderHomeCommunityCreators;
 
     function filterByCommunityCreator(creatorName) {
-      const input = document.getElementById('pfTopSearchInput');
-      if (input) input.value = creatorName || '';
-      handleTopSearchInput(creatorName || '');
+      if (typeof filterExploreCategory === 'function') filterExploreCategory('all');
+      if (typeof window !== 'undefined') window._printedCreatorFilter = String(creatorName || '').trim();
+      if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
       if (typeof navigateTo === 'function') navigateTo('explore');
     }
     window.filterByCommunityCreator = filterByCommunityCreator;
 
+    function clearExploreCreatorFilter() {
+      if (typeof window !== 'undefined') window._printedCreatorFilter = '';
+      if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
+    }
+    window.clearExploreCreatorFilter = clearExploreCreatorFilter;
+
     /* ========================================================================= */
-    /* VINTED-STYLE MONOCHROME APP CONTROLLERS (SEARCH, BOTTOM BAR & PROFILE)   */
+    /* VINTED-STYLE MONOCHROME APP CONTROLLERS (BOTTOM BAR & PROFILE SHEET)      */
     /* ========================================================================= */
-    window._printedSearchQuery = window._printedSearchQuery || '';
-
-    function handleTopSearchInput(rawVal) {
-      window._printedSearchQuery = String(rawVal || '').trim();
-      const clearBtn = document.getElementById('pfTopSearchClearBtn');
-      if (clearBtn) {
-        if (window._printedSearchQuery.length > 0) {
-          clearBtn.classList.remove('hidden');
-        } else {
-          clearBtn.classList.add('hidden');
-        }
-      }
-      if (typeof renderExploreShowcase === 'function') {
-        renderExploreShowcase();
-      }
-    }
-    window.handleTopSearchInput = handleTopSearchInput;
-
-    function handleTopSearchSubmit(e) {
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      const input = document.getElementById('pfTopSearchInput');
-      if (input) {
-        handleTopSearchInput(input.value);
-      }
-      const curView = (typeof AppState !== 'undefined' && AppState.currentView) ? AppState.currentView : 'client-home';
-      if (curView !== 'explore' && typeof navigateTo === 'function') {
-        navigateTo('explore');
-      } else if (typeof renderExploreShowcase === 'function') {
-        renderExploreShowcase();
-      }
-    }
-    window.handleTopSearchSubmit = handleTopSearchSubmit;
-
-    function clearTopSearch() {
-      const input = document.getElementById('pfTopSearchInput');
-      if (input) input.value = '';
-      handleTopSearchInput('');
-    }
-    window.clearTopSearch = clearTopSearch;
-
-    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !window._pfSearchKeybound) {
-      window._pfSearchKeybound = true;
-      document.addEventListener('keydown', function(e) {
-        if ((e.metaKey || e.ctrlKey) && String(e.key || '').toLowerCase() === 'k') {
-          const inp = document.getElementById('pfTopSearchInput');
-          if (inp) {
-            e.preventDefault();
-            inp.focus();
-            if (typeof inp.select === 'function') inp.select();
-          }
-        }
-      });
-    }
 
     function scrollToHowItWorksSection() {
       const cur = (typeof AppState !== 'undefined' && AppState.currentView) ? AppState.currentView : '';
@@ -41864,22 +41809,6 @@ function renderDealChat(rfpId) {
     function syncPrintedVintedUiTranslations() {
       const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
       const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
-      const searchInput = document.getElementById('pfTopSearchInput');
-      if (searchInput) {
-        const ph = isEn
-          ? 'Search any 3D creation...'
-          : isEs
-          ? 'Buscar cualquier creación...'
-          : 'Cerca qualsiasi creazione...';
-        searchInput.setAttribute('placeholder', ph);
-        searchInput.setAttribute('aria-label', ph);
-      }
-      const searchBtn = document.getElementById('pfTopSearchSubmitBtn');
-      if (searchBtn) {
-        const searchLbl = isEn ? 'Search' : isEs ? 'Buscar' : 'Cerca';
-        searchBtn.setAttribute('aria-label', searchLbl);
-        searchBtn.setAttribute('title', searchLbl);
-      }
 
       const heroHeadlineEl = document.getElementById('i18n-simplHeadline');
       if (heroHeadlineEl) {
