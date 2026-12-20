@@ -2315,20 +2315,20 @@
       color: #0F172A !important;
     }
 
-    /* 4. PRINTFORGE HOW IT WORKS V2 (MOBILE COMPACT + CSS KEYFRAMES + SEAMLESS BG) */
+    /* 4. PRINTED HOW IT WORKS V2 (MOBILE COMPACT + CSS KEYFRAMES + SEAMLESS BG) */
     .pf-illus-shell {
       --pf-dur: 4800ms;
-      --pf-illus-bg: #090a0e;
-      --pf-illus-panel: rgba(13, 14, 20, 0.65);
-      --pf-illus-panel-active: rgba(18, 19, 28, 0.78);
-      --pf-illus-line: rgba(255, 255, 255, 0.10);
+      --pf-illus-bg: #0B0C0F;
+      --pf-illus-panel: #111216;
+      --pf-illus-panel-active: #16181F;
+      --pf-illus-line: rgba(255, 255, 255, 0.08);
       --pf-illus-line-2: rgba(255, 255, 255, 0.22);
       --pf-illus-fg: #f4f4f5;
       --pf-illus-mute: #a1a1aa;
       --pf-illus-dim: #71717a;
-      --pf-illus-art-bg: rgba(7, 8, 12, 0.72);
+      --pf-illus-art-bg: #0B0C0F;
       --pf-illus-art-active: #e4e4e7;
-      --pf-illus-node-bg: rgba(13, 14, 20, 0.75);
+      --pf-illus-node-bg: #111216;
       --pf-illus-node-active-bg: #ffffff;
       --pf-illus-node-active-fg: #09090b;
       --pf-illus-fill: #e4e4e7;
@@ -2337,8 +2337,8 @@
       position: relative;
       width: 100%;
       max-width: min(100%, 64rem);
-      margin: 4px auto 4px auto;
-      padding: 12px 0 8px 0;
+      margin: 0 auto;
+      padding: 4px 0 2px 0;
       border: none;
       background: transparent;
       color: var(--pf-illus-fg);
@@ -4318,9 +4318,9 @@
     /* EDITORIAL DARK HERO CARD: WIDE MONOCHROME STUDIO COMPOSITION */
     .pf-editorial-hero-shell {
       background:
-        radial-gradient(ellipse 64% 88% at 78% 45%, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.014) 48%, rgba(9, 10, 13, 0) 76%),
-        linear-gradient(155deg, #131419 0%, #0C0D11 54%, #08090C 100%);
-      border: 1px solid rgba(255, 255, 255, 0.09);
+        radial-gradient(ellipse 64% 88% at 78% 45%, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.012) 48%, rgba(11, 12, 15, 0) 76%),
+        linear-gradient(155deg, #111216 0%, #0D0E12 54%, #0B0C0F 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       box-sizing: border-box;
       position: relative;
       overflow: hidden;
@@ -5485,7 +5485,7 @@
     <!-- ===================================================================== -->
     <!-- VISTA 1: HOME PAGE - SIMPLSALES.AI PROTOTYPE & SCENIC VIDEO SHOWCASE  -->
     <!-- ===================================================================== -->
-    <section id="view-client-home" class="space-y-4 sm:space-y-6 py-1">
+    <section id="view-client-home" class="space-y-8 sm:space-y-11 py-2 sm:py-4">
 
       <!-- ================================================================= -->
       <!-- HERO MARKETPLACE REALE (STILE APP, PALETTE MONOCROMATICA)        -->
@@ -5606,9 +5606,11 @@
       </div>
 
       <!-- ================================================================= -->
-      <!-- PRINTED HOW IT WORKS V2 · MOBILE COMPACT + CSS KEYFRAMES (01-04)  -->
+      <!-- 02 · COME FUNZIONA (STEP 01-04)                                   -->
       <!-- ================================================================= -->
-      <section id="heroProcessIllustrations" class="pf-illus-shell pf-root" data-paused="false" aria-labelledby="i18n-processTitle">
+      <div id="homeHowItWorksSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+        <div class="p-4 sm:p-7 rounded-2xl sm:rounded-3xl bg-[#0B0C0F] border border-white/[0.08] shadow-xl">
+          <section id="heroProcessIllustrations" class="pf-illus-shell pf-root" data-paused="false" aria-labelledby="i18n-processTitle">
         <div class="pf-illus-wrap">
           <div class="pf-illus-head">
             <h3 class="pf-illus-title" id="i18n-processTitle">Come funziona Printed</h3>
@@ -5708,50 +5710,25 @@
           </ol>
         </div>
       </section>
-
-      <!-- ================================================================= -->
-      <!-- HAI UN'IDEA IN TESTA? · LA TUA IDEA, NELLE MANI GIUSTE.          -->
-      <!-- ================================================================= -->
-      <div id="homeIdeaCtaCard" class="max-w-5xl mx-auto p-4 sm:p-5 rounded-2xl bg-[#0D0E12] border border-white/12 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-5">
-        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-          <div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
-            <i data-lucide="plus" class="w-5 h-5"></i>
-          </div>
-          <div class="space-y-0.5 min-w-0">
-            <span id="i18n-homeIdeaOverline" class="text-[11px] font-sans text-zinc-400 block">Hai un'idea in testa?</span>
-            <h3 id="i18n-homeIdeaTitle" class="text-base sm:text-lg font-display font-bold text-white tracking-tight leading-snug">
-              La tua idea, nelle mani giuste.
-            </h3>
-            <p id="i18n-homeIdeaDesc" class="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed">
-              Raccontaci cosa ti serve o carica un file 3D. I creator verificati ti invieranno un preventivo.
-            </p>
-          </div>
         </div>
-        <button type="button" onclick="navigateTo('client-request')" class="pf-home-hero-btn btn-kowalski-primary w-full md:w-auto shrink-0 py-2.5 sm:py-3 px-5 rounded-xl font-sans font-bold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer whitespace-nowrap">
-          <span id="i18n-homeIdeaBtn">Inizia una richiesta</span>
-          <i data-lucide="arrow-right" class="w-4 h-4 text-black"></i>
-        </button>
       </div>
 
       <!-- ================================================================= -->
-      <!-- BLOCCO CONTINUO: FILTRI CATEGORIA (CON TUTTI) + LE CREAZIONI      -->
+      <!-- 03 · ESPLORA LE CREAZIONI (CON "TUTTI" INTEGRATO, NO "VEDI TUTTE")-->
       <!-- ================================================================= -->
-      <div id="homeVintedFeedSection" class="max-w-5xl mx-auto space-y-3.5">
-        <div class="flex items-end justify-between gap-2">
-          <div class="min-w-0">
-            <span id="i18n-homeFeedOverline" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-zinc-500 block">Esplora le categorie &amp; inserzioni</span>
-            <div class="flex items-center gap-2 min-w-0">
-              <h2 id="i18n-homeFeedHeading" class="font-display font-bold text-white text-lg sm:text-xl tracking-tight truncate">
-                Le creazioni del momento
-              </h2>
-              <span id="homeVintedFeedCountPill" class="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 font-mono text-[10px] font-bold text-zinc-200 shrink-0">0</span>
+      <section id="homeVintedFeedSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+        <div class="p-5 sm:p-7 rounded-2xl sm:rounded-3xl bg-[#0B0C0F] border border-white/[0.08] space-y-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
+            <div class="min-w-0 space-y-1">
+              <span id="i18n-homeFeedOverline" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-500 block">CATALOGO &amp; CATEGORIE</span>
+              <div class="flex items-center gap-2.5 min-w-0">
+                <h2 id="i18n-homeFeedHeading" class="font-display font-bold text-white text-lg sm:text-2xl tracking-tight truncate">
+                  Esplora le creazioni
+                </h2>
+                <span id="homeVintedFeedCountPill" class="px-2.5 py-0.5 rounded-full bg-[#111216] border border-white/[0.08] font-mono text-[10px] font-bold text-zinc-200 shrink-0">0</span>
+              </div>
             </div>
           </div>
-          <button type="button" onclick="navigateTo('explore')" class="pf-link-btn text-xs sm:text-sm font-semibold text-zinc-200 hover:text-white inline-flex items-center gap-1 shrink-0 transition cursor-pointer">
-            <span id="i18n-homeFeedSeeAll">Scopri tutte</span>
-            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
 
         <div id="homeCategoryFilterBar" role="group" aria-label="Categorie rapide Printed" class="grid grid-cols-5 gap-2 sm:gap-3 w-full max-w-full">
           <button type="button" onclick="filterExploreCategory('all')" id="homeFilterBtnAll" title="TUTTI" aria-label="TUTTI" aria-pressed="true" class="pf-cat-filter-btn is-active flex flex-col items-center justify-start gap-1.5 transition cursor-pointer min-w-0 group">
@@ -5806,104 +5783,175 @@
           </button>
         </div>
 
-        <div id="homeVintedShowcaseGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div id="homeVintedShowcaseGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 pt-1">
           <!-- Populated dynamically by renderExploreShowcase() -->
         </div>
-      </div>
-
-      <!-- ================================================================= -->
-      <!-- PERSONE CHE CREANO · LA COMMUNITY PRINTED (SOLO CREATOR REALI)    -->
-      <!-- ================================================================= -->
-      <div id="homeCommunitySection" class="max-w-5xl mx-auto space-y-3.5 pt-1">
-        <div>
-          <span id="i18n-homeCommunityOverline" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-zinc-500 block">PERSONE CHE CREANO</span>
-          <h2 id="i18n-homeCommunityHeading" class="text-lg sm:text-xl font-display font-bold text-white tracking-tight">La community Printed</h2>
         </div>
-
-        <div id="homeCommunityCreatorsGrid" class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
-          <!-- Popolato da renderHomeCommunityCreators() solo con Creator reali -->
-        </div>
-      </div>
+      </section>
 
       <!-- ================================================================= -->
-      <!-- SEZIONE CREATOR SPOTLIGHT (IN BASSO · DOPO CREAZIONI E COMMUNITY) -->
+      <!-- 04 · SEZIONE DEDICATA: PER CHI VUOLE FARE UNA RICHIESTA           -->
       <!-- ================================================================= -->
-      <div id="homeCreatorSpotlightSection" class="max-w-5xl mx-auto p-4 sm:p-6 bg-[#0B0C10] border border-white/12 rounded-2xl shadow-xl">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="space-y-1.5 min-w-0">
-            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-mono uppercase tracking-wider text-zinc-200 font-bold">
-              <i data-lucide="printer" class="w-3 h-3"></i>
-              <span id="i18n-homeCreatorBadge">Area Creator &amp; Laboratori</span>
+      <section id="homeBuyerRequestSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+        <div id="homeIdeaCtaCard" class="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-[#0B0C0F] border border-white/[0.08] shadow-xl space-y-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+            <div class="flex items-start gap-3.5 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-xl bg-[#111216] border border-white/[0.08] flex items-center justify-center text-white shrink-0">
+                <i data-lucide="plus" class="w-5 h-5"></i>
+              </div>
+              <div class="space-y-1.5 min-w-0">
+                <span id="i18n-homeIdeaOverline" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400 block">Per chi vuole fare una richiesta</span>
+                <h3 id="i18n-homeIdeaTitle" class="text-lg sm:text-2xl font-display font-bold text-white tracking-tight leading-snug">
+                  La tua idea, nelle mani giuste.
+                </h3>
+                <p id="i18n-homeIdeaDesc" class="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed max-w-2xl">
+                  Raccontaci cosa ti serve o carica un file 3D. I creator verificati ti invieranno un preventivo.
+                </p>
+              </div>
             </div>
-            <h3 id="i18n-homeCreatorTitle" class="font-display font-bold text-base sm:text-xl text-white tracking-tight">
-              Hai una stampante 3D? Guadagna stampando per clienti reali
-            </h3>
-            <p id="i18n-homeCreatorDesc" class="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed max-w-2xl">
-              Pubblica le tue opere nella Vetrina Printed, accetta commesse dalla Bacheca Richieste, spedisci con etichette Packlink PRO prepagate e ricevi bonifici sicuri tramite Stripe Connect.
-            </p>
-          </div>
-          <div class="shrink-0">
-            <button type="button" onclick="handleHomeCreatorCtaClick()" class="pf-home-hero-btn btn-kowalski-primary w-full md:w-auto px-5 py-2.5 rounded-xl font-sans font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer">
-              <span id="i18n-homeCreatorCtaBtn">Vendi su Printed</span>
-              <i data-lucide="arrow-up-right" class="w-4 h-4 text-black"></i>
+            <button type="button" onclick="navigateTo('client-request')" class="pf-home-hero-btn btn-kowalski-primary w-full md:w-auto shrink-0 py-3 px-5 rounded-xl font-sans font-bold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer whitespace-nowrap">
+              <span id="i18n-homeIdeaBtn">Inizia una richiesta</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-black"></i>
             </button>
           </div>
-        </div>
-      </div>
 
-      <!-- 3 Feature Columns Below Process Illustrations (Truthful, Minimal) -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 max-w-5xl mx-auto pt-2">
-        
-        <!-- Column 1: Direct Maker Requests -->
-        <div class="cyber-card p-2.5 sm:p-5 bg-[#090A0D]/90 border border-white/10 rounded-xl sm:rounded-2xl hover:border-white/20 transition-all duration-300 flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-2">
-          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/5 border border-white/10 text-white flex items-center justify-center shrink-0">
-            <i data-lucide="send" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-          </div>
-          <div class="min-w-0 flex-1">
-            <h3 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col1Title">Richieste Dirette ai Maker</h3>
-            <p class="text-[10px] sm:text-[11px] text-zinc-400 font-sans leading-tight sm:leading-relaxed mt-0.5 sm:mt-1" id="i18n-col1Desc">
-              Carica file 3D o disegni tecnici e indica misure e materiale: i Maker sulla bacheca visionano la richiesta e ti contattano in chat.
-            </p>
-          </div>
-        </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-5 border-t border-white/[0.08]">
+            <!-- Column 1: Direct Maker Requests -->
+            <div class="p-3.5 sm:p-4 bg-[#111216] border border-white/[0.08] rounded-xl flex sm:flex-col items-start gap-3 sm:gap-2">
+              <div class="w-8 h-8 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-white flex items-center justify-center shrink-0">
+                <i data-lucide="send" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h4 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col1Title">Richieste Dirette ai Maker</h4>
+                <p class="text-[11px] text-zinc-400 font-sans leading-relaxed mt-1" id="i18n-col1Desc">
+                  Carica file 3D o disegni tecnici e indica misure e materiale: i Maker sulla bacheca visionano la richiesta e ti contattano in chat.
+                </p>
+              </div>
+            </div>
 
-        <!-- Column 2: Transparent Estimate & Custom Budget -->
-        <div class="cyber-card p-2.5 sm:p-5 bg-[#090A0D]/90 border border-white/10 rounded-xl sm:rounded-2xl hover:border-white/20 transition-all duration-300 flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-2">
-          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/5 border border-white/10 text-white flex items-center justify-center shrink-0">
-            <i data-lucide="calculator" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-          </div>
-          <div class="min-w-0 flex-1">
-            <h3 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col2Title">Stima Trasparente &amp; Budget Libero</h3>
-            <p class="text-[10px] sm:text-[11px] text-zinc-400 font-sans leading-tight sm:leading-relaxed mt-0.5 sm:mt-1" id="i18n-col2Desc">
-              Calcolo indicativo da dimensioni, materiale, riempimento e imballo, con possibilità di proporre il tuo budget prima dell'invio.
-            </p>
-          </div>
-        </div>
+            <!-- Column 2: Transparent Estimate & Custom Budget -->
+            <div class="p-3.5 sm:p-4 bg-[#111216] border border-white/[0.08] rounded-xl flex sm:flex-col items-start gap-3 sm:gap-2">
+              <div class="w-8 h-8 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-white flex items-center justify-center shrink-0">
+                <i data-lucide="calculator" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h4 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col2Title">Stima Trasparente &amp; Budget Libero</h4>
+                <p class="text-[11px] text-zinc-400 font-sans leading-relaxed mt-1" id="i18n-col2Desc">
+                  Calcolo indicativo da dimensioni, materiale, riempimento e imballo, con possibilità di proporre il tuo budget prima dell'invio.
+                </p>
+              </div>
+            </div>
 
-        <!-- Column 3: Stripe Escrow & 3-Photo Check -->
-        <div class="cyber-card p-2.5 sm:p-5 bg-[#090A0D]/90 border border-white/10 rounded-xl sm:rounded-2xl hover:border-white/20 transition-all duration-300 flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-2">
-          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/5 border border-white/10 text-emerald-400 flex items-center justify-center shrink-0">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-          </div>
-          <div class="min-w-0 flex-1">
-            <h3 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col3Title">Stripe Escrow &amp; Verifica a 3 Foto</h3>
-            <p class="text-[10px] sm:text-[11px] text-zinc-400 font-sans leading-tight sm:leading-relaxed mt-0.5 sm:mt-1" id="i18n-col3Desc">
-              Pagamento custodito su Stripe: il Maker carica 3 foto di pezzo e pacco sigillato da approvare prima di generare l'etichetta.
-            </p>
+            <!-- Column 3: Stripe Escrow & 3-Photo Check -->
+            <div class="p-3.5 sm:p-4 bg-[#111216] border border-white/[0.08] rounded-xl flex sm:flex-col items-start gap-3 sm:gap-2">
+              <div class="w-8 h-8 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-white flex items-center justify-center shrink-0">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h4 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-col3Title">Stripe Escrow &amp; Verifica a 3 Foto</h4>
+                <p class="text-[11px] text-zinc-400 font-sans leading-relaxed mt-1" id="i18n-col3Desc">
+                  Pagamento custodito su Stripe: il Maker carica 3 foto di pezzo e pacco sigillato da approvare prima di generare l'etichetta.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
+      </section>
 
-      </div>
+      <!-- ================================================================= -->
+      <!-- 05 · SEZIONE DEDICATA: PER CHI VUOLE VENDERE                      -->
+      <!-- ================================================================= -->
+      <section id="homeCreatorSpotlightSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+        <div class="p-5 sm:p-8 bg-[#0B0C0F] border border-white/[0.08] rounded-2xl sm:rounded-3xl shadow-xl space-y-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+            <div class="flex items-start gap-3.5 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-xl bg-[#111216] border border-white/[0.08] flex items-center justify-center text-white shrink-0">
+                <i data-lucide="printer" class="w-5 h-5"></i>
+              </div>
+              <div class="space-y-1.5 min-w-0">
+                <span id="i18n-homeCreatorBadge" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400 block">Per chi vuole vendere</span>
+                <h3 id="i18n-homeCreatorTitle" class="font-display font-bold text-lg sm:text-2xl text-white tracking-tight leading-snug">
+                  Hai una stampante 3D? Guadagna stampando per clienti reali
+                </h3>
+                <p id="i18n-homeCreatorDesc" class="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed max-w-2xl">
+                  Pubblica le tue opere nella Vetrina Printed, accetta commesse dalla Bacheca Richieste, spedisci con etichette Packlink PRO prepagate e ricevi bonifici sicuri tramite Stripe Connect.
+                </p>
+              </div>
+            </div>
+            <div class="shrink-0">
+              <button type="button" onclick="handleHomeCreatorCtaClick()" class="pf-home-hero-btn btn-kowalski-primary w-full md:w-auto px-5 py-3 rounded-xl font-sans font-bold text-sm inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer whitespace-nowrap">
+                <span id="i18n-homeCreatorCtaBtn">Vendi su Printed</span>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-black"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-5 border-t border-white/[0.08]">
+            <div class="p-3.5 sm:p-4 bg-[#111216] border border-white/[0.08] rounded-xl flex sm:flex-col items-start gap-3 sm:gap-2">
+              <div class="w-8 h-8 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-white flex items-center justify-center shrink-0">
+                <i data-lucide="landmark" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h4 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-sellPillarStripeTitle">Stripe Connect</h4>
+                <p class="text-[11px] text-zinc-400 font-sans leading-relaxed mt-1" id="i18n-sellPillarStripeDesc">
+                  Verifica Stripe Connect Express e bonifici automatici sui tuoi ordini completati senza intermediari manuali.
+                </p>
+              </div>
+            </div>
+
+            <div class="p-3.5 sm:p-4 bg-[#111216] border border-white/[0.08] rounded-xl flex sm:flex-col items-start gap-3 sm:gap-2">
+              <div class="w-8 h-8 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-white flex items-center justify-center shrink-0">
+                <i data-lucide="truck" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h4 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-sellPillarPacklinkTitle">Packlink PRO</h4>
+                <p class="text-[11px] text-zinc-400 font-sans leading-relaxed mt-1" id="i18n-sellPillarPacklinkDesc">
+                  Etichette reali di spedizione e codice tracking ufficiale generati e tracciati dopo la verifica a 3 foto.
+                </p>
+              </div>
+            </div>
+
+            <div class="p-3.5 sm:p-4 bg-[#111216] border border-white/[0.08] rounded-xl flex sm:flex-col items-start gap-3 sm:gap-2">
+              <div class="w-8 h-8 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-white flex items-center justify-center shrink-0">
+                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h4 class="font-cyber font-bold text-white text-xs sm:text-sm tracking-wide" id="i18n-sellPillarShowcaseTitle">Vetrina 2D &amp; Bacheca</h4>
+                <p class="text-[11px] text-zinc-400 font-sans leading-relaxed mt-1" id="i18n-sellPillarShowcaseDesc">
+                  Esponi le tue stampe pronte nella Vetrina e rispondi alle richieste su misura dalla Bacheca Creator.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 06 · COMMUNITY PRINTED (SOLO CREATOR REALI)                       -->
+      <!-- ================================================================= -->
+      <section id="homeCommunitySection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+        <div class="p-5 sm:p-7 rounded-2xl sm:rounded-3xl bg-[#0B0C0F] border border-white/[0.08] space-y-5 shadow-xl">
+          <div class="pb-4 border-b border-white/[0.08] space-y-1">
+            <span id="i18n-homeCommunityOverline" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-500 block">PERSONE CHE CREANO · SOLO CREATOR REALI</span>
+            <h2 id="i18n-homeCommunityHeading" class="text-lg sm:text-2xl font-display font-bold text-white tracking-tight">Community Printed</h2>
+          </div>
+
+          <div id="homeCommunityCreatorsGrid" class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+            <!-- Popolato da renderHomeCommunityCreators() solo con Creator reali -->
+          </div>
+        </div>
+      </section>
 
       <!-- ===================================================================== -->
-      <!-- SEZIONE 1: TECNOLOGIE & MATERIALI SELEZIONABILI IN PIATTAFORMA        -->
+      <!-- 07 · TECNOLOGIE & MATERIALI SELEZIONABILI IN PIATTAFORMA              -->
       <!-- ===================================================================== -->
-      <div id="homeMaterialsTechSection" class="cyber-card p-4 sm:p-6 max-w-5xl mx-auto bg-gradient-to-b from-[#111216] via-[#0E0F14] to-[#0A0B0E] border border-white/10 rounded-2xl shadow-xl space-y-4">
-        <div class="border-b border-white/[0.08] pb-3">
+      <div class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+        <div id="homeMaterialsTechSection" class="p-5 sm:p-7 bg-[#0B0C0F] border border-white/[0.08] rounded-2xl sm:rounded-3xl shadow-xl space-y-5">
+        <div class="border-b border-white/[0.08] pb-3.5">
           <h3 class="font-cyber font-bold text-white text-xs sm:text-sm uppercase tracking-wider" id="i18n-materialsHeaderTitle">
             TECNOLOGIE &amp; MATERIALI IN PIATTAFORMA
           </h3>
-          <p class="text-[10.5px] sm:text-xs text-zinc-400 font-sans mt-1 leading-relaxed" id="i18n-materialsHeaderSubtitle">
+          <p class="text-[11px] sm:text-xs text-zinc-400 font-sans mt-1 leading-relaxed" id="i18n-materialsHeaderSubtitle">
             I quattro processi di stampa 3D disponibili nel modulo di richiesta. Colori, finiture ed esigenze specifiche si definiscono nel preventivo e in chat con il Maker.
           </p>
         </div>
@@ -5911,59 +5959,61 @@
         <!-- Grid delle 4 Tecnologie Reali (#reqMaterial) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-left">
           <!-- 1. FDM / FFF -->
-          <div class="p-3.5 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
+          <div class="p-3.5 rounded-xl bg-[#111216] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
             <div class="space-y-1.5">
-              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">FDM / FFF</span>
+              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 border border-white/10 font-bold">FDM / FFF</span>
               <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matFdmTitle">Filamento Termoplastico</h4>
               <p class="text-[10px] text-zinc-400 font-sans leading-snug" id="i18n-matFdmDesc">Parti funzionali, staffe, cover e prototipi</p>
             </div>
-            <div class="pt-2.5 border-t border-white/[0.06]">
+            <div class="pt-2.5 border-t border-white/[0.08]">
               <p class="text-[9.5px] font-mono text-zinc-300 leading-relaxed" id="i18n-matFdmList">PETG · PLA+ · PA12-CF · TPU 95A · ABS · ASA · PEEK</p>
             </div>
           </div>
 
           <!-- 2. SLA / DLP -->
-          <div class="p-3.5 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
+          <div class="p-3.5 rounded-xl bg-[#111216] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
             <div class="space-y-1.5">
-              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-bold">SLA / DLP</span>
+              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 border border-white/10 font-bold">SLA / DLP</span>
               <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matSlaTitle">Resina Fotosensibile</h4>
               <p class="text-[10px] text-zinc-400 font-sans leading-snug" id="i18n-matSlaDesc">Dettagli fini e superfici lisce di precisione</p>
             </div>
-            <div class="pt-2.5 border-t border-white/[0.06]">
+            <div class="pt-2.5 border-t border-white/[0.08]">
               <p class="text-[9.5px] font-mono text-zinc-300 leading-relaxed" id="i18n-matSlaList">Tough · Alta Temp · Calcinabile · Flessibile · Biocompatibile</p>
             </div>
           </div>
 
           <!-- 3. SLS -->
-          <div class="p-3.5 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
+          <div class="p-3.5 rounded-xl bg-[#111216] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
             <div class="space-y-1.5">
-              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 font-bold">SLS</span>
+              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 border border-white/10 font-bold">SLS</span>
               <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matSlsTitle">Sinterizzazione a Polvere</h4>
               <p class="text-[10px] text-zinc-400 font-sans leading-snug" id="i18n-matSlsDesc">Polimeri resistenti stampati senza supporti</p>
             </div>
-            <div class="pt-2.5 border-t border-white/[0.06]">
+            <div class="pt-2.5 border-t border-white/[0.08]">
               <p class="text-[9.5px] font-mono text-zinc-300 leading-relaxed" id="i18n-matSlsList">Nylon PA12 SLS · TPU SLS Polvere</p>
             </div>
           </div>
 
           <!-- 4. DMLS / SLM Metallo -->
-          <div class="p-3.5 rounded-xl bg-[#14151B] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
+          <div class="p-3.5 rounded-xl bg-[#111216] border border-white/[0.08] hover:border-white/20 transition flex flex-col justify-between gap-3">
             <div class="space-y-1.5">
-              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-bold">DMLS / SLM</span>
+              <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 border border-white/10 font-bold">DMLS / SLM</span>
               <h4 class="font-cyber font-bold text-white text-xs" id="i18n-matMetalTitle">Stampa Metallo</h4>
               <p class="text-[10px] text-zinc-400 font-sans leading-snug" id="i18n-matMetalDesc">Sinterizzazione laser su polveri metalliche</p>
             </div>
-            <div class="pt-2.5 border-t border-white/[0.06]">
+            <div class="pt-2.5 border-t border-white/[0.08]">
               <p class="text-[9.5px] font-mono text-zinc-300 leading-relaxed" id="i18n-matMetalList">Acciaio Inox 316L · Alluminio AlSi10Mg · Titanio Grado 5</p>
             </div>
           </div>
         </div>
+        </div>
       </div>
 
       <!-- ===================================================================== -->
-      <!-- SEZIONE 2: DOMANDE FREQUENTI A FISARMONICA & GARANZIE OPERATIVE       -->
+      <!-- 08 · DOMANDE FREQUENTI A FISARMONICA & GARANZIE OPERATIVE             -->
       <!-- ===================================================================== -->
-      <div id="homeFaqSection" class="cyber-card p-4 sm:p-6 md:p-8 max-w-5xl mx-auto bg-gradient-to-b from-[#111216] via-[#0E0F14] to-[#0A0B0E] border border-white/10 rounded-2xl shadow-xl space-y-4 sm:space-y-6 text-left">
+      <div class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+        <div id="homeFaqSection" class="p-5 sm:p-7 md:p-8 bg-[#0B0C0F] border border-white/[0.08] rounded-2xl sm:rounded-3xl shadow-xl space-y-5 text-left">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
           <div>
             <div class="flex items-center gap-2">
@@ -6066,6 +6116,7 @@
               <span id="i18n-faqA6">Certamente! Puoi esplorare la Vetrina 2D e ordinare con specifiche pre-impostate con un solo clic, oppure inserire una descrizione tecnica del componente o pezzo di ricambio nella richiesta: i Creator certificati della nostra rete possono occuparsi anche della modellazione 3D CAD prima di avviare la stampa.</span>
             </div>
           </div>
+        </div>
         </div>
       </div>
 
@@ -40871,9 +40922,9 @@ function renderDealChat(rfpId) {
         const emptyHead = isEn ? 'Independent labs joining daily' : isEs ? 'Talleres independientes verificados' : 'Laboratori indipendenti in crescita';
         const emptySub = isEn ? 'Publish your first 3D creations on Printed' : isEs ? 'Publica tus primeras piezas 3D en Printed' : 'Pubblica le tue creazioni 3D nella Vetrina Printed';
         grid.innerHTML = `
-          <div onclick="handleHomeCreatorCtaClick()" class="col-span-full p-4 rounded-2xl bg-[#0D0E12] border border-white/10 hover:border-white/25 transition flex items-center justify-between gap-3 cursor-pointer">
+          <div onclick="handleHomeCreatorCtaClick()" class="col-span-full p-4 rounded-2xl bg-[#111216] border border-white/[0.08] hover:border-white/25 transition flex items-center justify-between gap-3 cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
+              <div class="w-10 h-10 rounded-full bg-white/10 border border-white/[0.08] flex items-center justify-center text-white shrink-0">
                 <i data-lucide="printer" class="w-4 h-4"></i>
               </div>
               <div class="min-w-0">
@@ -40898,8 +40949,8 @@ function renderDealChat(rfpId) {
         const safeSub = escapeHtml(`${countLabel} · ${c.material}`);
 
         return `
-          <button type="button" onclick="filterByCommunityCreator('${safeName.replace(/'/g, '&#39;')}')" class="pf-creator-card-btn text-left p-3 sm:p-4 rounded-2xl bg-[#0D0E12] border border-white/10 hover:border-white/30 transition flex items-center gap-3 cursor-pointer min-w-0">
-            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white font-display font-bold text-sm shrink-0">
+          <button type="button" onclick="filterByCommunityCreator('${safeName.replace(/'/g, '&#39;')}')" class="pf-creator-card-btn text-left p-3 sm:p-4 rounded-2xl bg-[#111216] border border-white/[0.08] hover:border-white/30 transition flex items-center gap-3 cursor-pointer min-w-0">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/10 border border-white/[0.08] flex items-center justify-center text-white font-display font-bold text-sm shrink-0">
               ${safeInitial}
             </div>
             <div class="min-w-0 flex-1">
@@ -41636,22 +41687,20 @@ function renderDealChat(rfpId) {
           : '01 — IDEE CHE PRENDONO FORMA';
       }
       const feedOver = document.getElementById('i18n-homeFeedOverline');
-      if (feedOver) feedOver.innerText = isEn ? 'Explore categories & listings' : isEs ? 'Explora categorías y anuncios' : 'Esplora le categorie & inserzioni';
+      if (feedOver) feedOver.innerText = isEn ? 'CATALOG & CATEGORIES' : isEs ? 'CATÁLOGO Y CATEGORÍAS' : 'CATALOGO & CATEGORIE';
       const feedHead = document.getElementById('i18n-homeFeedHeading');
-      if (feedHead) feedHead.innerText = isEn ? 'Trending creations' : isEs ? 'Creaciones del momento' : 'Le creazioni del momento';
-      const feedAll = document.getElementById('i18n-homeFeedSeeAll');
-      if (feedAll) feedAll.innerText = isEn ? 'Explore all' : isEs ? 'Descubrir todas' : 'Scopri tutte';
+      if (feedHead) feedHead.innerText = isEn ? 'Explore creations' : isEs ? 'Explora las creaciones' : 'Esplora le creazioni';
 
       const commOver = document.getElementById('i18n-homeCommunityOverline');
       const commHead = document.getElementById('i18n-homeCommunityHeading');
-      if (commOver) commOver.innerText = isEn ? 'PEOPLE WHO CREATE' : isEs ? 'PERSONAS QUE CREAN' : 'PERSONE CHE CREANO';
-      if (commHead) commHead.innerText = isEn ? 'The Printed community' : isEs ? 'La comunidad Printed' : 'La community Printed';
+      if (commOver) commOver.innerText = isEn ? 'PEOPLE WHO CREATE · REAL CREATORS ONLY' : isEs ? 'PERSONAS QUE CREAN · SOLO CREADORES REALES' : 'PERSONE CHE CREANO · SOLO CREATOR REALI';
+      if (commHead) commHead.innerText = isEn ? 'Community Printed' : isEs ? 'Comunidad Printed' : 'Community Printed';
 
       const ideaOver = document.getElementById('i18n-homeIdeaOverline');
       const ideaTitle = document.getElementById('i18n-homeIdeaTitle');
       const ideaDesc = document.getElementById('i18n-homeIdeaDesc');
       const ideaBtn = document.getElementById('i18n-homeIdeaBtn');
-      if (ideaOver) ideaOver.innerText = isEn ? 'Have an idea in mind?' : isEs ? '¿Tienes una idea en mente?' : "Hai un'idea in testa?";
+      if (ideaOver) ideaOver.innerText = isEn ? 'For buyers & requests' : isEs ? 'Para quienes quieren pedir' : 'Per chi vuole fare una richiesta';
       if (ideaTitle) ideaTitle.innerText = isEn ? 'Your idea, in the right hands.' : isEs ? 'Tu idea, en buenas manos.' : 'La tua idea, nelle mani giuste.';
       if (ideaDesc) ideaDesc.innerText = isEn ? 'Tell us what you need or upload a 3D file. Verified creators will send you a quote.' : isEs ? 'Cuéntanos qué necesitas o sube un archivo 3D. Los creadores te enviarán presupuesto.' : 'Raccontaci cosa ti serve o carica un file 3D. I creator verificati ti invieranno un preventivo.';
       if (ideaBtn) ideaBtn.innerText = isEn ? 'Start a request' : isEs ? 'Iniciar una solicitud' : 'Inizia una richiesta';
@@ -41660,10 +41709,19 @@ function renderDealChat(rfpId) {
       const crTitle = document.getElementById('i18n-homeCreatorTitle');
       const crDesc = document.getElementById('i18n-homeCreatorDesc');
       const crCta = document.getElementById('i18n-homeCreatorCtaBtn');
-      if (crBadge) crBadge.innerText = isEn ? 'Creators & 3D Labs Area' : isEs ? 'Área de Creadores y Talleres' : 'Area Creator & Laboratori';
+      if (crBadge) crBadge.innerText = isEn ? 'For sellers & makers' : isEs ? 'Para quienes quieren vender' : 'Per chi vuole vendere';
       if (crTitle) crTitle.innerText = isEn ? 'Own a 3D printer? Earn by printing for real clients' : isEs ? '¿Tienes impresora 3D? Gana imprimiendo para clientes reales' : 'Hai una stampante 3D? Guadagna stampando per clienti reali';
       if (crDesc) crDesc.innerText = isEn ? 'Publish your works in the Printed Showcase, accept board requests, ship with prepaid Packlink PRO labels, and get paid via Stripe Connect.' : isEs ? 'Publica tus obras en el Escaparate Printed, acepta pedidos, envía con Packlink PRO y cobra con Stripe Connect.' : 'Pubblica le tue opere nella Vetrina Printed, accetta commesse dalla Bacheca Richieste, spedisci con etichette Packlink PRO prepagate e ricevi bonifici sicuri tramite Stripe Connect.';
       if (crCta) crCta.innerText = isEn ? 'Sell on Printed' : isEs ? 'Vender en Printed' : 'Vendi su Printed';
+
+      const sStripeDesc = document.getElementById('i18n-sellPillarStripeDesc');
+      const sPackDesc = document.getElementById('i18n-sellPillarPacklinkDesc');
+      const sShowTitle = document.getElementById('i18n-sellPillarShowcaseTitle');
+      const sShowDesc = document.getElementById('i18n-sellPillarShowcaseDesc');
+      if (sStripeDesc) sStripeDesc.innerText = isEn ? 'Verified Stripe Connect Express onboarding with automated bank payouts on completed orders.' : isEs ? 'Onboarding verificado de Stripe Connect Express con transferencias automáticas en pedidos completados.' : 'Verifica Stripe Connect Express e bonifici automatici sui tuoi ordini completati senza intermediari manuali.';
+      if (sPackDesc) sPackDesc.innerText = isEn ? 'Real shipping labels and official tracking codes generated and synced after the 3-photo QC check.' : isEs ? 'Etiquetas reales de envío y tracking oficial generados tras la validación de las 3 fotos.' : 'Etichette reali di spedizione e codice tracking ufficiale generati e tracciati dopo la verifica a 3 foto.';
+      if (sShowTitle) sShowTitle.innerText = isEn ? '2D Showcase & Board' : isEs ? 'Escaparate 2D y Tablón' : 'Vetrina 2D & Bacheca';
+      if (sShowDesc) sShowDesc.innerText = isEn ? 'Display ready-to-print works in the Showcase and accept custom jobs from the Creator Board.' : isEs ? 'Expón tus piezas listas en el Escaparate y acepta pedidos personalizados en el Tablón.' : 'Esponi le tue stampe pronte nella Vetrina e rispondi alle richieste su misura dalla Bacheca Creator.';
 
       const t = (typeof i18n !== 'undefined' && (i18n[currentLang] || i18n.it)) || {};
       const homeLabelPairs = [
