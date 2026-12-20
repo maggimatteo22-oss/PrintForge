@@ -79,17 +79,6 @@ export async function POST(req: NextRequest) {
       } catch {}
     }
 
-    if (roleRaw && roleRaw !== 'creator' && roleRaw !== 'maker') {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Solo un account Creator/Maker può prendere in carico una richiesta.',
-          code: 'creator_role_required',
-        },
-        { status: 403 }
-      );
-    }
-
     const { data: existingRow, error: fetchErr } = await db
       .from('broadcast_requests')
       .select('*')

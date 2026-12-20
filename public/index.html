@@ -7831,6 +7831,89 @@
     </div>
 
     <!-- ===================================================================== -->
+    <!-- VISTA HUB: /attivita (ACQUISTI & RICHIESTE + VENDITE & VETRINA + CHAT)-->
+    <!-- ===================================================================== -->
+    <section id="view-activity" class="max-w-5xl mx-auto space-y-5 hidden">
+      <!-- Header Hub Attività -->
+      <div class="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-[#0B0C0F] border border-white/[0.08] shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="min-w-0 space-y-1">
+          <span class="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400 block" id="i18n-activityHubOverline">HUB ATTIVITÀ PRINTED</span>
+          <h2 class="text-xl sm:text-2xl font-display font-bold text-white tracking-tight truncate" id="i18n-activityHubTitle">Attività</h2>
+          <p class="text-xs sm:text-sm text-zinc-400 font-sans" id="i18n-activityHubSubtitle">
+            Acquisti, richieste broadcast prese in carico, vendite in corso, chat 1-a-1 nel drawer ed Escrow Room.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap shrink-0">
+          <button type="button" onclick="openActiveDealChat()" id="btnActivityHubChatDrawer" class="relative px-3.5 py-2 rounded-xl bg-white text-black hover:bg-zinc-200 text-xs font-sans font-bold transition inline-flex items-center gap-2 shadow cursor-pointer whitespace-nowrap">
+            <i data-lucide="message-square" class="w-4 h-4 text-black shrink-0"></i>
+            <span id="i18n-activityHubChatBtn">Chat 1-1</span>
+            <span id="chatBadgeActivityHub" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-black text-white font-mono font-bold text-[10px] inline-flex items-center justify-center">0</span>
+          </button>
+          <button type="button" onclick="navigateTo('creator-requests')" class="px-3.5 py-2 rounded-xl bg-[#111216] hover:bg-white/10 text-zinc-200 hover:text-white border border-white/[0.08] text-xs font-sans font-semibold transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+            <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+            <span id="i18n-activityHubBoardBtn">Bacheca Richieste</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Segmented Tabs: Acquisti & Richieste | Vendite & Vetrina -->
+      <div class="p-1.5 rounded-2xl bg-[#0B0C0F] border border-white/[0.08] grid grid-cols-2 gap-1.5">
+        <button type="button" id="activityTabPurchasesBtn" onclick="switchActivityHubTab('purchases')" aria-selected="true" class="py-2.5 px-3 sm:px-4 rounded-xl bg-white text-black font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer min-w-0">
+          <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate" id="i18n-activityTabPurchases">Acquisti &amp; Richieste</span>
+          <span id="activityPurchasesCountBadge" class="px-2 py-0.5 rounded-full bg-black/15 text-black font-mono text-[10px] font-bold shrink-0">0</span>
+        </button>
+        <button type="button" id="activityTabSalesBtn" onclick="switchActivityHubTab('sales')" aria-selected="false" class="py-2.5 px-3 sm:px-4 rounded-xl bg-transparent text-zinc-300 hover:text-white hover:bg-[#111216] font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer min-w-0">
+          <i data-lucide="briefcase" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate" id="i18n-activityTabSales">Vendite &amp; Vetrina</span>
+          <span id="activitySalesCountBadge" class="px-2 py-0.5 rounded-full bg-white/10 text-zinc-200 font-mono text-[10px] font-bold shrink-0">0</span>
+        </button>
+      </div>
+
+      <!-- Panel 1: Acquisti & Richieste (Cliente) -->
+      <div id="activityPurchasesPanel" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <p class="text-xs font-sans text-zinc-400" id="i18n-activityPurchasesHint">
+            Monitora le tue richieste inviate, gli ordini presi in carico dal creator e l'accesso diretto a /escrow/[id] per le 3 foto QC.
+          </p>
+          <button type="button" onclick="navigateTo('client-request')" class="px-3 py-1.5 rounded-xl bg-[#111216] hover:bg-white/10 border border-white/[0.08] text-white text-xs font-sans font-semibold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span id="i18n-activityNewRequestBtn">Nuova richiesta</span>
+          </button>
+        </div>
+        <div id="activityPurchasesList" class="space-y-3.5">
+          <!-- Populated dynamically by renderActivityHub() -->
+        </div>
+      </div>
+
+      <!-- Panel 2: Vendite & Vetrina (Creator) -->
+      <div id="activitySalesPanel" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <p class="text-xs font-sans text-zinc-400" id="i18n-activitySalesHint">
+            Commesse broadcast prese in carico, Studio CAD con validazione 3 foto QC, Escrow Room e le tue opere in Vetrina 2D.
+          </p>
+          <button type="button" onclick="navigateTo('creator-portfolio')" class="px-3 py-1.5 rounded-xl bg-[#111216] hover:bg-white/10 border border-white/[0.08] text-white text-xs font-sans font-semibold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span id="i18n-activityManageShowcaseBtn">Gestisci Vetrina 2D</span>
+          </button>
+        </div>
+        <div id="activitySalesJobsList" class="space-y-3.5">
+          <!-- Populated dynamically by renderActivityHub() -->
+        </div>
+        <div id="activitySalesShowcaseWrapper" class="pt-4 border-t border-white/[0.08] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-display font-bold text-white" id="i18n-activityMyShowcaseHeading">La tua Vetrina 2D</h3>
+            <button type="button" onclick="navigateTo('creator-portfolio')" class="text-xs font-mono text-zinc-300 hover:text-white underline cursor-pointer" id="i18n-activityOpenFullPortfolioBtn">Apri Vetrina completa →</button>
+          </div>
+          <div id="activitySalesShowcaseList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- Populated dynamically by renderActivityHub() -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
     <!-- VISTA 4: STUDIO CAD (VISIBILE ESCLUSIVAMENTE AI CREATOR)           -->
     <!-- ===================================================================== -->
     <!-- ===================================================================== -->
@@ -7878,8 +7961,13 @@
             <span id="i18n-studioDownloadTechFile">SCARICA FILE TECNICO</span>
           </button>
 
-          <button type="button" onclick="navigateTo('creator-requests')" id="btnBackToRequestsFeed" class="px-3 py-2 rounded-xl bg-[#18181D] hover:bg-[#222228] text-zinc-300 hover:text-white text-xs font-cyber transition flex items-center gap-1.5 border border-white/10 shadow-sm" title="Torna alla bacheca richieste">
+          <button type="button" onclick="navigateTo('activity')" id="btnBackToActivityHub" class="px-3 py-2 rounded-xl bg-[#18181D] hover:bg-[#222228] text-zinc-200 hover:text-white text-xs font-cyber transition flex items-center gap-1.5 border border-white/15 shadow-sm cursor-pointer" title="Torna all'Hub Attività">
             <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span id="i18n-studioBackActivityBtn">Attività</span>
+          </button>
+
+          <button type="button" onclick="navigateTo('creator-requests')" id="btnBackToRequestsFeed" class="px-3 py-2 rounded-xl bg-[#18181D] hover:bg-[#222228] text-zinc-300 hover:text-white text-xs font-cyber transition flex items-center gap-1.5 border border-white/10 shadow-sm" title="Torna alla bacheca richieste">
+            <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
             <span id="i18n-studioBackRequestsBtn">Bacheca</span>
           </button>
         </div>
@@ -11864,6 +11952,16 @@
         }
       });
 
+      const hubBadge = document.getElementById('chatBadgeActivityHub');
+      if (hubBadge) {
+        if (totalUnread > 0) {
+          hubBadge.innerText = totalUnread > 99 ? '99+' : String(totalUnread);
+          hubBadge.classList.remove('hidden');
+        } else {
+          hubBadge.classList.add('hidden');
+        }
+      }
+
       // 3. Badge Escrow Room Nuvoletta Chat
       const escrowBadge = document.getElementById('chatBadgeEscrow');
       if (escrowBadge) {
@@ -12700,7 +12798,7 @@
     window.buildActiveEscrowOrderFromRequest = buildActiveEscrowOrderFromRequest;
 
     function handleClientRequestAcceptedRealtime(rfpOrId, info = {}) {
-      if (!AppState.user || !AppState.user.isLoggedIn || AppState.user.role === 'creator') return;
+      if (!AppState.user || !AppState.user.isLoggedIn) return;
       const rfpId = typeof rfpOrId === 'string' ? rfpOrId : (rfpOrId && rfpOrId.id);
       if (!rfpId) return;
 
@@ -12739,9 +12837,12 @@
       const bTableEl = document.getElementById('broadcastTableContainer');
       if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
       if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+      if (typeof renderActivityHub === 'function') renderActivityHub();
       if (typeof updateNavigationTabs === 'function') updateNavigationTabs();
       if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
       if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
+
+      if (AppState.user.role === 'creator' && String(AppState.currentView || '') !== 'activity') return;
 
       if (!window.__pfNotifiedAcceptedIds) window.__pfNotifiedAcceptedIds = new Set();
       if (window.__pfNotifiedAcceptedIds.has(rfp.id)) return;
@@ -13040,39 +13141,31 @@
             const rowMakerEmail = String(metaCheck.makerEmail || '').toLowerCase().trim();
             const rowStatusLower = String(dbR.status || '').toLowerCase().trim();
 
-            if (isClient) {
-              if (metaCheck.deletedByClient === true || metaCheck.hiddenForClient === true) return false;
-              if (isUuidString(myUidRaw) && isUuidString(rowClientId)) {
-                return rowClientId === myUid;
-              }
-              if (myUid && rowClientId && rowClientId === myUid) return true;
-              if (!isUuidString(rowClientId) && myEmail && rowClientEmail && rowClientEmail === myEmail) return true;
+            const targetIdLow = String(metaCheck.targetCreatorId || '').toLowerCase().trim();
+            const targetEmailLow = String(metaCheck.targetCreatorEmail || '').toLowerCase().trim();
+            const targetNameLow = String(metaCheck.targetCreatorName || '').toLowerCase().trim();
+            const isDirectCheck = Boolean(metaCheck.isDirectShowcase || metaCheck.isShowcaseOrder || targetIdLow || targetEmailLow);
+
+            const isDirectForMe = isDirectCheck && (
+              (myUid && (rowMakerId === myUid || targetIdLow === myUid)) ||
+              (myEmail && (rowMakerEmail === myEmail || targetEmailLow === myEmail)) ||
+              (!rowMakerId && !targetIdLow && !targetEmailLow && myName && targetNameLow && targetNameLow === myName)
+            );
+            const isAssignedToMe =
+              (isUuidString(myUidRaw) && isUuidString(rowMakerId) && rowMakerId === myUid) ||
+              (myUid && rowMakerId && rowMakerId === myUid) ||
+              (!isUuidString(rowMakerId) && myEmail && rowMakerEmail && rowMakerEmail === myEmail) ||
+              (!rowMakerId && !rowMakerEmail && myName && dbR.maker_name && String(dbR.maker_name).toLowerCase().trim() === myName);
+            const isCreatedByMe =
+              (isUuidString(myUidRaw) && isUuidString(rowClientId) && rowClientId === myUid) ||
+              (myUid && rowClientId && rowClientId === myUid) ||
+              (!isUuidString(rowClientId) && myEmail && rowClientEmail && rowClientEmail === myEmail);
+
+            if (isCreatedByMe && !isAssignedToMe && (metaCheck.deletedByClient === true || metaCheck.hiddenForClient === true)) {
               return false;
             }
-
-            if (isCreator) {
-              const targetIdLow = String(metaCheck.targetCreatorId || '').toLowerCase().trim();
-              const targetEmailLow = String(metaCheck.targetCreatorEmail || '').toLowerCase().trim();
-              const targetNameLow = String(metaCheck.targetCreatorName || '').toLowerCase().trim();
-              const isDirectCheck = Boolean(metaCheck.isDirectShowcase || metaCheck.isShowcaseOrder || targetIdLow || targetEmailLow);
-              const isUnassignedOpen = rowStatusLower === 'open' && !metaCheck.isAccepted && !rowMakerId && !dbR.maker_name && !isDirectCheck;
-              const isDirectForMe = isDirectCheck && (
-                (myUid && (rowMakerId === myUid || targetIdLow === myUid)) ||
-                (myEmail && (rowMakerEmail === myEmail || targetEmailLow === myEmail)) ||
-                (!rowMakerId && !targetIdLow && !targetEmailLow && myName && targetNameLow && targetNameLow === myName)
-              );
-              const isAssignedToMe =
-                (isUuidString(myUidRaw) && isUuidString(rowMakerId) && rowMakerId === myUid) ||
-                (myUid && rowMakerId && rowMakerId === myUid) ||
-                (!isUuidString(rowMakerId) && myEmail && rowMakerEmail && rowMakerEmail === myEmail) ||
-                (!rowMakerId && !rowMakerEmail && myName && dbR.maker_name && String(dbR.maker_name).toLowerCase().trim() === myName);
-              const isCreatedByMe =
-                (isUuidString(myUidRaw) && isUuidString(rowClientId) && rowClientId === myUid) ||
-                (!isUuidString(rowClientId) && myEmail && rowClientEmail && rowClientEmail === myEmail);
-              return isUnassignedOpen || isDirectForMe || isAssignedToMe || isCreatedByMe;
-            }
-
-            return false;
+            const isUnassignedOpen = rowStatusLower === 'open' && !metaCheck.isAccepted && !rowMakerId && !dbR.maker_name && !isDirectCheck;
+            return isUnassignedOpen || isDirectForMe || isAssignedToMe || isCreatedByMe;
           });
 
           console.log(`📦 [Supabase] Caricate ${actualRequests.length} richieste isolate per utente ${myEmail || myUid}`);
@@ -13090,7 +13183,7 @@
           }).filter(Boolean);
 
           if (!window.__pfNotifiedAcceptedIds) window.__pfNotifiedAcceptedIds = new Set();
-          if (wasInitialBootLoad && isClient) {
+          if (wasInitialBootLoad) {
             AppState.broadcastRequests.forEach(r => {
               if (r && r.id && r.isAccepted && !r.isCompleted) {
                 window.__pfNotifiedAcceptedIds.add(r.id);
@@ -13098,25 +13191,21 @@
             });
           }
 
-          // ISOLAMENTO MULTI-TENANT: Imposta activeEscrowOrder e loadedRequestInStudio ESCLUSIVAMENTE dai record Supabase
+          // ISOLAMENTO MULTI-TENANT UNIFICATO: imposta activeEscrowOrder e loadedRequestInStudio sui record reali utente (cliente o maker)
           const isParticipantActiveOrder = (r) => {
             if (!r || !r.isAccepted) return false;
             if (r.isCompleted || r.isDelivered || r.isClosed) return false;
             if (typeof r.status === 'string' && (r.status.toUpperCase().includes('COMPLETAT') || r.status.toUpperCase().includes('CONSEGNAT') || r.status.toUpperCase().includes('SVINCOLAT'))) return false;
-            if (isClient) {
-              const reqUid = (r.clientId || r.userId || '').toLowerCase().trim();
-              const reqEmail = (r.clientEmail || '').toLowerCase().trim();
-              return (isUuidString(myUidRaw) && reqUid === myUid) || (myEmail && reqEmail === myEmail && !isUuidString(reqUid));
-            }
-            if (isCreator) {
-              const assignedUid = (r.makerId || r.makerUserId || '').toLowerCase().trim();
-              const assignedEmail = (r.makerEmail || '').toLowerCase().trim();
-              const assigned = (r.maker || r.acceptedBy || '').toLowerCase().trim();
-              return (isUuidString(myUidRaw) && assignedUid === myUid) ||
-                     (myEmail && assignedEmail === myEmail && !isUuidString(assignedUid)) ||
-                     (!assignedUid && !assignedEmail && myName && assigned === myName);
-            }
-            return false;
+            const reqUid = (r.clientId || r.userId || '').toLowerCase().trim();
+            const reqEmail = (r.clientEmail || '').toLowerCase().trim();
+            const isClientMatch = (isUuidString(myUidRaw) && reqUid === myUid) || (myEmail && reqEmail === myEmail && !isUuidString(reqUid));
+            const assignedUid = (r.makerId || r.makerUserId || '').toLowerCase().trim();
+            const assignedEmail = (r.makerEmail || '').toLowerCase().trim();
+            const assigned = (r.maker || r.acceptedBy || '').toLowerCase().trim();
+            const isMakerMatch = (isUuidString(myUidRaw) && assignedUid === myUid) ||
+                   (myEmail && assignedEmail === myEmail && !isUuidString(assignedUid)) ||
+                   (!assignedUid && !assignedEmail && myName && assigned === myName);
+            return isCreator ? (isMakerMatch || isClientMatch) : (isClientMatch || isMakerMatch);
           };
           const preferredOrder = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id)
             ? AppState.broadcastRequests.find(r => r && r.id === AppState.activeEscrowOrder.id && isParticipantActiveOrder(r))
@@ -13151,12 +13240,14 @@
             }
             AppState.loadedRequestInStudio = activeOrderReq;
 
-            if (!wasInitialBootLoad && isClient) {
-              const newlyAccepted = AppState.broadcastRequests.find(r =>
-                r && r.id && r.isAccepted && !r.isCompleted &&
-                !window.__pfNotifiedAcceptedIds.has(r.id) &&
-                prevAcceptedMap.get(r.id) === false
-              );
+            if (!wasInitialBootLoad) {
+              const newlyAccepted = AppState.broadcastRequests.find(r => {
+                if (!r || !r.id || !r.isAccepted || r.isCompleted) return false;
+                const reqUid = (r.clientId || r.userId || '').toLowerCase().trim();
+                const reqEmail = (r.clientEmail || '').toLowerCase().trim();
+                const isOwnPurchase = (isUuidString(myUidRaw) && reqUid === myUid) || (myEmail && reqEmail === myEmail && !isUuidString(reqUid));
+                return isOwnPurchase && !window.__pfNotifiedAcceptedIds.has(r.id) && prevAcceptedMap.get(r.id) === false;
+              });
               if (newlyAccepted && typeof handleClientRequestAcceptedRealtime === 'function') {
                 setTimeout(() => handleClientRequestAcceptedRealtime(newlyAccepted, { makerName: newlyAccepted.maker }), 0);
               }
@@ -13182,6 +13273,7 @@
           if (typeof renderExploreShowcase === 'function') renderExploreShowcase();
           if (typeof renderCreatorPortfolioView === 'function') renderCreatorPortfolioView();
           renderCreatorRequestsFeed();
+          if (typeof renderActivityHub === 'function') renderActivityHub();
           if (typeof updateCreatorEarningsUI === 'function') updateCreatorEarningsUI();
           if (typeof renderStudioSpecs === 'function') renderStudioSpecs();
           updateEscrowRoom();
@@ -13191,7 +13283,7 @@
           if (typeof syncPipelineUI === 'function') syncPipelineUI();
           updateNavigationTabs();
 
-          if (AppState.user && String(AppState.user.role || '').toLowerCase() === 'creator' && (AppState.currentView === 'activity' || AppState.currentView === 'studio')) {
+          if (AppState.user && String(AppState.user.role || '').toLowerCase() === 'creator' && AppState.currentView === 'studio') {
             const hasActiveNow = Boolean((typeof getCreatorAcceptedActiveJobs === 'function' && getCreatorAcceptedActiveJobs().length > 0) || (typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()));
             if (!hasActiveNow) {
               navigateTo('creator-requests', { isRestoring: true });
@@ -13486,18 +13578,19 @@
           if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
           renderCreatorRequestsFeed();
           renderBroadcastTable();
+          if (typeof renderActivityHub === 'function') renderActivityHub();
           updateNavigationTabs();
 
           if (typeof syncRequestsCountBadges === 'function') syncRequestsCountBadges();
 
-          // Se l'utente loggato è il cliente titolare dell'ordine: aggiorna subito stato e apri Escrow Room con Chat 1-1 & Checkout
+          // Se l'utente loggato è il cliente titolare dell'ordine: aggiorna subito /attivita -> Acquisti & Richieste + badge + accesso Escrow
           const myEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
           const myUid = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
           const pClientId = String(payload.clientId || (rfp && (rfp.client_id || rfp.clientId || rfp.userId)) || '').toLowerCase().trim();
           const pClientEmail = String(payload.clientEmail || (rfp && (rfp.clientEmail || rfp.client_email)) || '').toLowerCase().trim();
           const isClientOwner = Boolean((myUid && pClientId && pClientId === myUid) || (myEmail && pClientEmail && pClientEmail === myEmail));
 
-          if (AppState.user && AppState.user.role !== 'creator' && isClientOwner) {
+          if (AppState.user && isClientOwner) {
             if (typeof handleClientRequestAcceptedRealtime === 'function') {
               handleClientRequestAcceptedRealtime(rfp || payload.rfpId, {
                 status: payload.status || 'accepted',
@@ -23600,7 +23693,7 @@ END-ISO-10303-21;`;
           ? 'px-3 py-1.5 rounded-xl bg-emerald-500 text-black font-cyber font-bold text-[11px] flex items-center gap-1.5 shadow cursor-pointer shrink-0'
           : 'px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 font-mono text-[11px] flex items-center gap-1.5 transition cursor-pointer shrink-0';
         return `
-          <button type="button" onclick="openActivityForRequest('${safeJobId}')" class="${btnCls}">
+          <button type="button" onclick="openStudioForRequest('${safeJobId}')" class="${btnCls}">
             <span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-black' : 'bg-emerald-400 animate-pulse'} shrink-0"></span>
             <span>#${safeJobId}</span>
             <span class="opacity-80 truncate max-w-[120px] hidden sm:inline">· ${shortTitle}</span>
@@ -26231,10 +26324,13 @@ END-ISO-10303-21;`;
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
 
-      if (!AppState.user.isLoggedIn || AppState.user.role !== 'creator') {
-        showToast(isEn ? 'Please sign in as Creator to accept this order.' : 'Accedi come Creator per prendere in carico questa richiesta.', 'warning');
+      if (!AppState.user || !AppState.user.isLoggedIn) {
+        showToast(isEn ? 'Please sign in to accept this order.' : 'Accedi per prendere in carico questa richiesta.', 'warning');
         navigateTo('login-gate');
         return;
+      }
+      if (typeof ensureUnifiedAccountContext === 'function' && AppState.user.role !== 'creator') {
+        ensureUnifiedAccountContext('creator', { skipUiRefresh: true, skipReload: true });
       }
 
       const authCtx = (typeof getSupabaseAuthContext === 'function') ? await getSupabaseAuthContext() : {};
@@ -26390,28 +26486,26 @@ END-ISO-10303-21;`;
         sendProjectAcceptedEmailToClient(req, { skipApiSend: true });
       }
 
-      // APRI IMMEDIATAMENTE LA PAGINA ATTIVITÀ / STUDIO CAD (SIA DA PC CHE DA MOBILE)
-      if (typeof renderStudioSpecs === 'function') {
-        renderStudioSpecs();
-      }
+      // RIMUOVI SUBITO DALLA BACHECA PUBBLICA E MOSTRA IMMEDIATAMENTE IN /attivita -> VENDITE & VETRINA
+      if (typeof window !== 'undefined') window._pfActiveActivityTab = 'sales';
+      try {
+        const bTableEl = document.getElementById('broadcastTableContainer');
+        if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
+        if (typeof renderCreatorRequestsFeed === 'function') renderCreatorRequestsFeed();
+        if (typeof renderBroadcastTable === 'function') renderBroadcastTable();
+        if (typeof renderStudioSpecs === 'function') renderStudioSpecs();
+        if (typeof renderActivityHub === 'function') renderActivityHub();
+      } catch(e) {}
       navigateTo('activity');
       updateNavigationTabs();
       window.scrollTo({ top: 0, behavior: 'instant' });
 
       const toastMsg = isEn 
-        ? `✓ Request #${req.id} accepted! Opened in CAD Studio.` 
-        : `✓ Richiesta #${req.id} presa in carico! Aperta subito nello Studio CAD.`;
+        ? `✓ Request #${req.id} accepted! Moved from the board to Activity → Sales & Showcase.` 
+        : isEs
+        ? `✓ ¡Solicitud #${req.id} aceptada! Movida a Actividad → Ventas y Escaparate.`
+        : `✓ Richiesta #${req.id} presa in carico! Rimossa dalla bacheca pubblica e visibile in Attività → Vendite & Vetrina.`;
       showToast(toastMsg, 'success');
-
-      // Operazioni secondarie eseguite in background per non bloccare lo scatto visivo
-      setTimeout(() => {
-        try {
-          const bTableEl = document.getElementById('broadcastTableContainer');
-          if (bTableEl && bTableEl.dataset) bTableEl.dataset.lastRenderSig = '';
-          renderCreatorRequestsFeed();
-          renderBroadcastTable();
-        } catch(e) {}
-      }, 20);
     }
     window.acceptCreatorRequest = acceptCreatorRequest;
 
@@ -33116,11 +33210,20 @@ END-ISO-10303-21;`;
 
     function normalizeViewId(rawView) {
       if (!rawView) return 'client-home';
-      const v = String(rawView).trim().replace(/^[#/]+/, '').replace(/\/+$/, '').toLowerCase();
+      const rawTrim = String(rawView).trim().replace(/^[#/]+/, '').replace(/\/+$/, '');
+      const escrowParamMatch = rawTrim.match(/^(?:escrow|escrow-room|order-room)\/([^/?#]+)$/i);
+      if (escrowParamMatch && escrowParamMatch[1]) {
+        if (typeof window !== 'undefined') {
+          try { window.__pfPendingRouteEscrowId = decodeURIComponent(escrowParamMatch[1]); } catch (_) { window.__pfPendingRouteEscrowId = escrowParamMatch[1]; }
+        }
+        return 'order-room';
+      }
+      const v = rawTrim.toLowerCase();
       if (!v || v === 'home' || v === 'client') return 'client-home';
       if (v === 'esplora' || v === 'showcase' || v === 'vetrina' || v === 'vetrina-2d') return 'explore';
       if (v === 'escrow' || v === 'escrow-room' || v === 'order-room') return 'order-room';
-      if (v === 'activity' || v === 'attivita' || v === 'workstation') return 'activity';
+      if (v === 'studio' || v === 'workstation') return 'studio';
+      if (v === 'activity' || v === 'attivita' || v === 'attività') return 'activity';
       if (v === 'chat' || v === 'deal-chat') return 'deal-chat';
       if (v === 'portfolio' || v === 'creator-portfolio') return 'creator-portfolio';
       if (v === 'my-requests' || v === 'my-orders' || v === 'i-miei-ordini') return 'my-requests';
@@ -33133,9 +33236,9 @@ END-ISO-10303-21;`;
     }
 
     function resolvePathnameToViewId(pathname) {
-      const clean = String(pathname || '').trim().replace(/^\/+|\/+$/g, '').toLowerCase();
-      if (!clean) return null;
-      return normalizeViewId(clean);
+      const rawTrim = String(pathname || '').trim().replace(/^\/+|\/+$/g, '');
+      if (!rawTrim) return null;
+      return normalizeViewId(rawTrim);
     }
 
     function getScopedLastViewKey() {
@@ -33341,14 +33444,18 @@ END-ISO-10303-21;`;
       try {
         const hashNow = window.location.hash || '';
         if (hashNow.includes('access_token') || hashNow.includes('refresh_token')) return;
+        const activeEscrowId = (typeof AppState !== 'undefined' && AppState)
+          ? ((AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || '')
+          : '';
         const pathMap = {
           'client-home': '/',
           'explore': '/esplora',
           'client-request': '/live-requests',
           'my-requests': '/my-orders',
           'creator-requests': '/richieste',
-          'order-room': '/escrow',
-          'activity': '/activity',
+          'order-room': activeEscrowId ? `/escrow/${encodeURIComponent(String(activeEscrowId))}` : '/escrow',
+          'activity': '/attivita',
+          'studio': '/studio',
           'deal-chat': '/chat',
           'creator-portfolio': '/portfolio'
         };
@@ -33416,7 +33523,9 @@ END-ISO-10303-21;`;
             const isEn = currentLang === 'en';
             const isEs = currentLang === 'es';
             showToast(
-              isEn ? 'Please sign in to access Creator projects and sales.' : isEs ? 'Inicia sesión para acceder a proyectos y ventas.' : 'Accedi per gestire vetrina, progetti e richieste.',
+              viewId === 'activity'
+                ? (isEn ? 'Please sign in to access Activity.' : isEs ? 'Inicia sesión para ver Actividad.' : 'Accedi per aprire Attività.')
+                : (isEn ? 'Please sign in to access Creator projects and sales.' : isEs ? 'Inicia sesión para acceder a proyectos y ventas.' : 'Accedi per gestire vetrina, progetti e richieste.'),
               'info'
             );
           }
@@ -33425,12 +33534,14 @@ END-ISO-10303-21;`;
           navigateTo('login-gate');
           return;
         }
-        if (typeof window !== 'undefined') window._pfEnteredCreatorSales = true;
-        if (typeof ensureUnifiedAccountContext === 'function') {
-          ensureUnifiedAccountContext('creator', { skipUiRefresh: true });
+        if (viewId !== 'activity') {
+          if (typeof window !== 'undefined') window._pfEnteredCreatorSales = true;
+          if (typeof ensureUnifiedAccountContext === 'function') {
+            ensureUnifiedAccountContext('creator', { skipUiRefresh: true });
+          }
         }
       }
-      if (viewId === 'activity' || viewId === 'studio') {
+      if (viewId === 'studio') {
         const activeCreatorJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
         const hasAcceptedJob = Boolean((typeof hasAcceptedRequest === 'function' && hasAcceptedRequest()) || activeCreatorJobs.length > 0);
         const waitingInitialCloudSync = Boolean(isRestoring && !window.__pfInitialRequestsLoaded);
@@ -33440,14 +33551,14 @@ END-ISO-10303-21;`;
             const isEs = currentLang === 'es';
             showToast(
               isEn
-                ? 'Accept a client request first to unlock the Activity tab.'
+                ? 'Accept a client request first to unlock CAD Studio.'
                 : isEs
-                ? 'Acepta primero una solicitud de cliente para desbloquear Actividad.'
-                : 'Accetta prima una richiesta dalla Bacheca Clienti per sbloccare la scheda Attività.',
+                ? 'Acepta primero una solicitud de cliente para desbloquear Studio CAD.'
+                : 'Accetta prima una richiesta dalla Bacheca Clienti per aprire lo Studio CAD.',
               'warning'
             );
           }
-          navigateTo('creator-requests', navOptions);
+          navigateTo('activity', navOptions);
           return;
         }
       }
@@ -33495,6 +33606,24 @@ END-ISO-10303-21;`;
       }
 
       if (viewId === 'order-room' && (window.__pfInitialRequestsLoaded || !isRestoring)) {
+        if (typeof window !== 'undefined' && window.__pfPendingRouteEscrowId) {
+          const requestedEscrowId = window.__pfPendingRouteEscrowId;
+          window.__pfPendingRouteEscrowId = null;
+          const matchedReq = (AppState.broadcastRequests || []).find(r => r && String(r.id) === String(requestedEscrowId));
+          if (matchedReq && typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(matchedReq)) {
+            AppState.activeDealRfpId = matchedReq.id;
+            AppState.loadedRequestInStudio = matchedReq;
+            AppState.stage2Completed = true;
+            if (Array.isArray(matchedReq.qcPhotos) && matchedReq.qcPhotos.length > 0) {
+              AppState.cadQcFiles = matchedReq.qcPhotos;
+            }
+            AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+              ? buildActiveEscrowOrderFromRequest(matchedReq)
+              : null;
+          } else {
+            AppState.activeEscrowOrder = null;
+          }
+        }
         const isEn = currentLang === 'en';
         const isEs = currentLang === 'es';
         const isCreator = AppState.user && AppState.user.role === 'creator';
@@ -33624,7 +33753,7 @@ END-ISO-10303-21;`;
           }
         }
 
-        ['login-gate', 'client-home', 'client-request', 'creator-requests', 'studio', 'order-room', 'explore', 'creator-portfolio', 'showcase-order'].forEach(v => {
+        ['login-gate', 'client-home', 'client-request', 'creator-requests', 'activity', 'studio', 'order-room', 'explore', 'creator-portfolio', 'showcase-order'].forEach(v => {
           const sec = document.getElementById(`view-${v}`);
           if (sec) {
             sec.classList.add('hidden');
@@ -33632,9 +33761,7 @@ END-ISO-10303-21;`;
           }
         });
 
-        const targetId = (viewId === 'activity')
-          ? 'view-studio'
-          : (viewId === 'my-requests')
+        const targetId = (viewId === 'my-requests')
           ? 'view-client-request'
           : `view-${viewId}`;
         const activeSec = document.getElementById(targetId);
@@ -33724,9 +33851,14 @@ END-ISO-10303-21;`;
         }
       }
 
-      if (viewId === 'studio' || viewId === 'activity') {
+      if (viewId === 'activity') {
+        if (typeof renderActivityHub === 'function') renderActivityHub();
+        if (!isRestoring && typeof loadRequestsFromSupabase === 'function') {
+          loadRequestsFromSupabase();
+        }
+      } else if (viewId === 'studio') {
         setTimeout(() => {
-          renderStudioSpecs();
+          if (typeof renderStudioSpecs === 'function') renderStudioSpecs();
         }, 60);
       } else if (viewId === 'client-home') {
         setTimeout(() => {
@@ -35012,39 +35144,38 @@ END-ISO-10303-21;`;
     }
     window.openEscrowForRequest = openEscrowForRequest;
 
+    function openStudioForRequest(rfpId) {
+      const req = (AppState.broadcastRequests || []).find(r => r && r.id === rfpId);
+      if (req) {
+        AppState.activeDealRfpId = req.id;
+        AppState.loadedRequestInStudio = req;
+        const isQcOk = typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(req);
+        AppState.stage2Completed = isQcOk;
+        AppState.activeEscrowOrder = (isQcOk && typeof buildActiveEscrowOrderFromRequest === 'function')
+          ? buildActiveEscrowOrderFromRequest(req)
+          : null;
+      }
+      if (typeof ensureUnifiedAccountContext === 'function' && AppState.user && AppState.user.role !== 'creator') {
+        ensureUnifiedAccountContext('creator', { skipUiRefresh: true, skipReload: true });
+      }
+      if (typeof renderStudioSpecs === 'function') renderStudioSpecs();
+      navigateTo('studio');
+    }
+    window.openStudioForRequest = openStudioForRequest;
+
     function openActivityForRequest(rfpId) {
       const req = (AppState.broadcastRequests || []).find(r => r && r.id === rfpId);
       if (req) {
         AppState.activeDealRfpId = req.id;
         AppState.loadedRequestInStudio = req;
-        AppState.activeEscrowOrder = {
-          id: req.id,
-          title: req.title,
-          budget: req.budget,
-          itemBudget: req.budget,
-          shippingPrice: req.shippingPrice || 6.05,
-          shippingCost: 'Spedizione Packlink PRO inclusa',
-          maker: req.maker || (AppState.user && AppState.user.name) || 'Maker Certificato Printed',
-          makerEmail: req.makerEmail || '',
-          makerUserId: req.makerUserId || '',
-          clientName: req.clientName,
-          clientEmail: req.clientEmail,
-          packlinkReference: req.packlinkReference || null,
-          shippingLabelUrl: req.shippingLabelUrl || null,
-          trackingNumber: cleanRealTrackingCodeClient(req.trackingNumber),
-          trackingUrl: req.trackingUrl || null,
-          carrier: resolveRealShipmentCarrierClient(req),
-          timestamp: req.escrowPaid ? 'Pagata in Stripe Escrow' : 'Presa in carico · Attesa Checkout',
-          shippingStreet: req.shippingStreet || '',
-          shippingCity: req.shippingCity || 'Milano',
-          shippingCap: req.shippingCap || '20121',
-          shippingProv: req.shippingProv || 'MI',
-          shippingFull: req.shippingFull || 'Via Roma 10, 20121 Milano (MI)',
-          isAccepted: Boolean(req.isAccepted),
-          escrowPaid: Boolean(req.escrowPaid),
-          paymentStatus: req.paymentStatus || (req.escrowPaid ? 'paid_in_escrow' : 'awaiting_checkout')
-        };
+        const isQcOk = typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(req);
+        AppState.stage2Completed = isQcOk;
+        AppState.activeEscrowOrder = (isQcOk && typeof buildActiveEscrowOrderFromRequest === 'function')
+          ? buildActiveEscrowOrderFromRequest(req)
+          : null;
       }
+      if (typeof window !== 'undefined') window._pfActiveActivityTab = 'sales';
+      if (typeof renderActivityHub === 'function') renderActivityHub();
       navigateTo('activity');
     }
     window.openActivityForRequest = openActivityForRequest;
@@ -36727,50 +36858,8 @@ END-ISO-10303-21;`;
           </div>
         `;
       }
-      let activeJobBannerHtml = activeCreatorJobs.map(activeCreatorJob => {
-        const isJobDisputed = Boolean(activeCreatorJob.isDisputed === true || activeCreatorJob.shippingStatus === 'disputed' || String(activeCreatorJob.status || '').toLowerCase() === 'disputed');
-        const isJobInTransit = !isJobDisputed && (activeCreatorJob.shippingStatus === 'in_transit' || activeCreatorJob.shippingStatus === 'out_for_delivery' || activeCreatorJob.isShipped === true);
-        const isJobEscrowPaid = Boolean(activeCreatorJob.escrowPaid === true || activeCreatorJob.paymentStatus === 'paid_in_escrow' || activeCreatorJob.paymentStatus === 'disputed');
-        const jobSafeId = escapeHtml(activeCreatorJob.id);
-        const jobMat = typeof getLocalizedMaterial === 'function' ? getLocalizedMaterial(activeCreatorJob.material || 'PETG') : (activeCreatorJob.material || 'PETG');
-        const jobCol = typeof getLocalizedColor === 'function' ? getLocalizedColor(activeCreatorJob.color || 'Nero') : (activeCreatorJob.color || 'Nero');
-        let jobQty = activeCreatorJob.quantity || '1 pezzo';
-        if (isEn) jobQty = String(jobQty).replace(/\bpezzo\b/gi, 'pc').replace(/\bpezzi\b/gi, 'pcs');
-        return `
-          <div class="col-span-full p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#12131F] to-[#0B0C10] border border-emerald-500/40 shadow-xl space-y-3 mb-3">
-            <div class="flex items-center justify-between border-b border-white/[0.08] pb-2.5 flex-wrap gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-mono font-bold text-emerald-400 uppercase">${isEn ? 'Accepted Job' : 'Commessa presa in carico'} · #${jobSafeId}</span>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${isJobDisputed ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40' : isJobInTransit ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40' : isJobEscrowPaid ? 'cyber-lime-badge' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">${isJobDisputed ? (isEn ? '● DISPUTED · RELEASE LOCKED' : '● CONTESTAZIONE · BLOCCATO') : isJobInTransit ? (isEn ? '● IN TRANSIT · HELD UNTIL DELIVERY' : '● IN TRANSITO · CUSTODIA ATTIVA') : isJobEscrowPaid ? (isEn ? '● PAID IN STRIPE ESCROW' : '● PAGATA IN STRIPE ESCROW') : (isEn ? '● AWAITING CLIENT CHECKOUT' : '● ATTESA CHECKOUT CLIENTE')}</span>
-            </div>
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-              <div class="min-w-0 flex-1 space-y-1 text-center sm:text-left">
-                <h4 class="font-cyber font-bold text-white text-sm sm:text-base truncate">${escapeHtml(activeCreatorJob.title)}</h4>
-                <p class="text-xs font-mono text-zinc-300">${isEn ? 'Client:' : 'Cliente:'} <strong class="text-white">${escapeHtml(activeCreatorJob.clientName || (isEn ? 'Client' : 'Cliente'))}</strong></p>
-                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 text-[10.5px] font-mono text-zinc-400 pt-1">
-                  <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(jobMat)}</span>
-                  <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(jobCol)}</span>
-                  <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHtml(jobQty)}</span>
-                  <span class="text-emerald-400 font-bold">${escapeHtml(activeCreatorJob.budget || '€ 0,00')}</span>
-                  <span class="px-2 py-0.5 rounded-full text-[8.5px] font-mono font-bold flex items-center gap-1 shrink-0 ${isJobEscrowPaid ? 'cyber-lime-badge' : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'}">${isJobEscrowPaid ? (isEn ? 'FUNDS PROTECTED IN ESCROW' : 'FONDI PROTETTI IN ESCROW') : (isEn ? 'AGREE IN CHAT BEFORE CHECKOUT' : 'ACCORDATEVI IN CHAT PRIMA DEL CHECKOUT')}</span>
-                </div>
-              </div>
-              <div class="flex sm:flex-col items-center justify-center gap-2 pt-2 sm:pt-0 sm:border-l sm:border-white/10 sm:pl-4 shrink-0">
-                <button type="button" onclick="openDealChat('${jobSafeId}')" class="btn-kowalski-secondary relative w-full px-3 py-1.5 rounded-xl text-xs font-mono flex items-center justify-center gap-1.5">
-                  <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
-                  <span>${isEn ? '1-on-1 Chat' : 'Chat 1-1'}</span>
-                  ${(AppState.unreadDealMessages && AppState.unreadDealMessages[activeCreatorJob.id]) ? `<span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white font-mono font-bold text-[10px] flex items-center justify-center border-2 border-[#0E0F14] shadow animate-pulse">${AppState.unreadDealMessages[activeCreatorJob.id]}</span>` : ''}
-                </button>
-                <button type="button" onclick="openActivityForRequest('${jobSafeId}')" class="btn-kowalski-primary w-full px-3.5 py-2 rounded-xl text-xs font-cyber font-bold flex items-center justify-center gap-1.5 shadow-md">
-                  <i data-lucide="cpu" class="w-3.5 h-3.5 text-black"></i>
-                  <span>${isEn ? 'ACTIVITY & QC' : 'ATTIVITÀ & COLLAUDO'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+      // Le commesse prese in carico vengono rimosse dalla bacheca pubblica e mostrate subito in /attivita -> "Vendite & Vetrina"
+      const activeJobBannerHtml = '';
 
       if (visibleRequests.length === 0) {
         const emptyHead = isEn 
@@ -36914,7 +37003,7 @@ END-ISO-10303-21;`;
         `;
       }).join('');
 
-      container.innerHTML = activeJobBannerHtml + cardsHtml;
+      container.innerHTML = flashBannerHtml + cardsHtml;
       if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
     }
 
@@ -41016,6 +41105,276 @@ function renderDealChat(rfpId) {
     }
     window.handleHomeCreatorCtaClick = handleHomeCreatorCtaClick;
 
+    function getUnifiedUserPurchasesAndRequests() {
+      if (!AppState.user || !AppState.user.isLoggedIn) return [];
+      const userEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
+      const userId = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
+      const isUuid = typeof isUuidString === 'function' && isUuidString(userId);
+      const deletedSet = typeof getDeletedRequestIds === 'function' ? getDeletedRequestIds() : new Set();
+
+      return (AppState.broadcastRequests || []).filter(r => {
+        if (!r || !r.id || r.isDeleted || r.deletedByClient || r.hiddenForClient || r.isRejected) return false;
+        if (typeof isSystemProfileOrNonOrderRow === 'function' && isSystemProfileOrNonOrderRow(r)) return false;
+        if (deletedSet.has(r.id)) return false;
+        if (['RFP-3891', 'RFP-9821', 'RFP-4120', 'RFP-1044', 'RFP-6482', 'TEST-PING-1'].includes(r.id)) return false;
+        const reqClientId = String(r.client_id || r.userId || '').toLowerCase().trim();
+        const reqEmail = String(r.clientEmail || r.client_email || '').toLowerCase().trim();
+        if (isUuid && typeof isUuidString === 'function' && isUuidString(reqClientId)) {
+          return reqClientId === userId;
+        }
+        return Boolean((userId && reqClientId && reqClientId === userId) || (userEmail && reqEmail && reqEmail === userEmail));
+      });
+    }
+    window.getUnifiedUserPurchasesAndRequests = getUnifiedUserPurchasesAndRequests;
+
+    function getUnifiedCreatorSalesJobs() {
+      if (!AppState.user || !AppState.user.isLoggedIn) return [];
+      const myEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
+      const myUid = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
+      const myName = ((AppState.user && AppState.user.name) || '').toLowerCase().trim();
+      const isMakerUuid = typeof isUuidString === 'function' && isUuidString(myUid);
+
+      return (AppState.broadcastRequests || []).filter(r => {
+        if (!r || !r.id || r.isRejected || r.isDeleted) return false;
+        if (typeof isSystemProfileOrNonOrderRow === 'function' && isSystemProfileOrNonOrderRow(r)) return false;
+        if (['RFP-4120', 'RFP-1044', 'RFP-3891', 'RFP-6482', 'RFP-9821', 'TEST-PING-1'].includes(String(r.id))) return false;
+        const st = String(r.status || '').toUpperCase();
+        const isAcc = r.isAccepted === true || st === 'ACCEPTED' || st === 'IN_PROGRESS' || st === 'ESCROW_PAID' || st.includes('ACCETTAT') || st.includes('LAVORAZION') || st.includes('PAGATA IN ESCROW');
+        if (!isAcc) return false;
+
+        const assignedUid = (r.maker_id || r.makerUserId || r.assigned_creator_id || '').toLowerCase().trim();
+        const assignedEmail = (r.makerEmail || r.creatorEmail || '').toLowerCase().trim();
+        const assignedName = (r.maker || r.maker_name || r.acceptedBy || '').toLowerCase().trim();
+        if (isMakerUuid && typeof isUuidString === 'function' && isUuidString(assignedUid)) {
+          return assignedUid === myUid;
+        }
+        return Boolean(
+          (myUid && assignedUid && assignedUid === myUid) ||
+          (myEmail && assignedEmail && assignedEmail === myEmail) ||
+          (!assignedUid && !assignedEmail && myName && assignedName && (assignedName === myName || assignedName.includes(myName) || myName.includes(assignedName)))
+        );
+      });
+    }
+    window.getUnifiedCreatorSalesJobs = getUnifiedCreatorSalesJobs;
+
+    function switchActivityHubTab(tabKey) {
+      const next = tabKey === 'sales' ? 'sales' : 'purchases';
+      if (typeof window !== 'undefined') window._pfActiveActivityTab = next;
+
+      const purBtn = document.getElementById('activityTabPurchasesBtn');
+      const salBtn = document.getElementById('activityTabSalesBtn');
+      const purPanel = document.getElementById('activityPurchasesPanel');
+      const salPanel = document.getElementById('activitySalesPanel');
+      const purBadge = document.getElementById('activityPurchasesCountBadge');
+      const salBadge = document.getElementById('activitySalesCountBadge');
+
+      const activeTabCls = 'py-2.5 px-3 sm:px-4 rounded-xl bg-white text-black font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer min-w-0';
+      const inactiveTabCls = 'py-2.5 px-3 sm:px-4 rounded-xl bg-transparent text-zinc-300 hover:text-white hover:bg-[#111216] font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer min-w-0';
+
+      if (purBtn) {
+        purBtn.className = next === 'purchases' ? activeTabCls : inactiveTabCls;
+        if (typeof purBtn.setAttribute === 'function') purBtn.setAttribute('aria-selected', next === 'purchases' ? 'true' : 'false');
+      }
+      if (salBtn) {
+        salBtn.className = next === 'sales' ? activeTabCls : inactiveTabCls;
+        if (typeof salBtn.setAttribute === 'function') salBtn.setAttribute('aria-selected', next === 'sales' ? 'true' : 'false');
+      }
+      if (purBadge) {
+        purBadge.className = next === 'purchases'
+          ? 'px-2 py-0.5 rounded-full bg-black/15 text-black font-mono text-[10px] font-bold shrink-0'
+          : 'px-2 py-0.5 rounded-full bg-white/10 text-zinc-200 font-mono text-[10px] font-bold shrink-0';
+      }
+      if (salBadge) {
+        salBadge.className = next === 'sales'
+          ? 'px-2 py-0.5 rounded-full bg-black/15 text-black font-mono text-[10px] font-bold shrink-0'
+          : 'px-2 py-0.5 rounded-full bg-white/10 text-zinc-200 font-mono text-[10px] font-bold shrink-0';
+      }
+      if (purPanel) purPanel.classList.toggle('hidden', next !== 'purchases');
+      if (salPanel) salPanel.classList.toggle('hidden', next !== 'sales');
+    }
+    window.switchActivityHubTab = switchActivityHubTab;
+
+    function renderActivityHub() {
+      const purList = document.getElementById('activityPurchasesList');
+      const salList = document.getElementById('activitySalesJobsList');
+      const showcaseList = document.getElementById('activitySalesShowcaseList');
+      const purBadge = document.getElementById('activityPurchasesCountBadge');
+      const salBadge = document.getElementById('activitySalesCountBadge');
+      if (!purList && !salList) return;
+
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      const isEs = typeof currentLang !== 'undefined' && currentLang === 'es';
+      const purchases = typeof getUnifiedUserPurchasesAndRequests === 'function' ? getUnifiedUserPurchasesAndRequests() : [];
+      const sales = typeof getUnifiedCreatorSalesJobs === 'function' ? getUnifiedCreatorSalesJobs() : [];
+
+      if (purBadge) purBadge.innerText = String(purchases.length);
+      if (salBadge) salBadge.innerText = String(sales.length);
+
+      const curTab = (typeof window !== 'undefined' && window._pfActiveActivityTab)
+        ? window._pfActiveActivityTab
+        : (sales.length > 0 && purchases.length === 0 ? 'sales' : 'purchases');
+      switchActivityHubTab(curTab);
+
+      const paidSetRef = (typeof getPaidEscrowIds === 'function') ? getPaidEscrowIds() : new Set();
+
+      if (purList) {
+        if (purchases.length === 0) {
+          purList.innerHTML = `
+            <div class="p-6 sm:p-8 rounded-2xl bg-[#0B0C0F] border border-white/[0.08] text-center space-y-2.5">
+              <p class="text-sm font-display font-bold text-white">${isEn ? 'No purchases or requests yet' : isEs ? 'Aún no tienes compras ni solicitudes' : 'Nessun acquisto o richiesta attiva'}</p>
+              <p class="text-xs text-zinc-400 font-sans max-w-md mx-auto">${isEn ? 'Create a custom 3D print request or order a piece from Explore: as soon as a Creator accepts it, you will track 3 QC photos and /escrow/[id] here.' : 'Crea una richiesta 3D o ordina dalla Vetrina: appena un Creator la prende in carico la vedrai qui con chat 1-a-1 e accesso Escrow.'}</p>
+            </div>
+          `;
+        } else {
+          purList.innerHTML = purchases.map(r => {
+            const safeId = escapeHtml(r.id);
+            const encodedId = encodeURIComponent(String(r.id));
+            const isCompleted = Boolean(r.escrowReleased || r.isCompleted || r.isDelivered || r.isClosed);
+            const isQcValidated = typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(r);
+            const isEscrowPaid = Boolean(r.escrowPaid === true || r.paymentStatus === 'paid_in_escrow' || paidSetRef.has(r.id));
+            const isAcc = Boolean(r.isAccepted === true || isEscrowPaid);
+            const unread = (AppState.unreadDealMessages && AppState.unreadDealMessages[r.id]) || 0;
+            const resolvedCost = typeof resolveOrderTrueCost === 'function' ? resolveOrderTrueCost(r) : (r.budget || '€ 0,00');
+
+            const badgeTxt = isCompleted
+              ? (isEn ? 'COMPLETED · RELEASED' : isEs ? 'COMPLETADO' : 'COMPLETATO · SVINCOLATO')
+              : isQcValidated
+              ? (isEn ? '3 QC PHOTOS VALIDATED' : isEs ? '3 FOTOS QC VALIDADAS' : '✓ 3 FOTO QC VALIDATE')
+              : isEscrowPaid
+              ? (isEn ? 'PAID IN ESCROW · AWAITING 3 QC' : 'PAGATA IN ESCROW · ATTESA 3 FOTO QC')
+              : isAcc
+              ? (isEn ? '✓ ACCEPTED BY CREATOR' : isEs ? '✓ ACEPTADA POR CREADOR' : '✓ PRESA IN CARICO DAL CREATOR')
+              : (isEn ? 'OPEN ON BOARD' : isEs ? 'ABIERTA EN TABLÓN' : 'IN BACHECA · ATTESA CREATOR');
+
+            const makerTxt = isAcc ? escapeHtml(r.maker || r.acceptedBy || 'Creator Printed') : (isEn ? 'Waiting on board' : 'In attesa di creator');
+
+            return `
+              <div data-activity-purchase-id="${safeId}" class="p-4 sm:p-5 rounded-2xl bg-[#111216] border border-white/[0.08] space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-2 py-0.5 rounded bg-[#0B0C0F] border border-white/[0.08] font-mono text-[10px] text-zinc-300 shrink-0">#${safeId}</span>
+                    <h4 class="text-sm font-display font-bold text-white truncate">${escapeHtml(r.title || 'Richiesta 3D')}</h4>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                    <span class="font-mono font-bold text-xs text-white">${escapeHtml(resolvedCost)}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold ${isQcValidated ? 'bg-white text-black' : 'bg-[#0B0C0F] text-zinc-200 border border-white/15'}">${badgeTxt}</span>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-sans text-zinc-400">
+                  <span>Maker: <strong class="text-white">${makerTxt}</strong></span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${isAcc ? `
+                      <a href="/escrow/${encodedId}" onclick="event.preventDefault(); openEscrowForRequest('${safeId}');" class="${isQcValidated ? 'bg-white text-black hover:bg-zinc-200' : 'bg-[#0B0C0F] text-zinc-300 hover:text-white border border-white/15'} px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                        <i data-lucide="${isQcValidated ? 'shield-check' : 'lock'}" class="w-3.5 h-3.5"></i>
+                        <span>${isQcValidated ? (isEn ? 'Escrow & 3 QC Photos' : 'Escrow /escrow/' + safeId + ' · 3 Foto QC') : (isEn ? '/escrow/' + safeId + ' · Awaiting 3 QC' : '/escrow/' + safeId + ' · Attesa 3 Foto QC')}</span>
+                      </a>
+                      ${!isCompleted ? `
+                        <button type="button" onclick="openDealChat('${safeId}')" class="relative px-3 py-1.5 rounded-xl bg-[#0B0C0F] hover:bg-white/10 border border-white/15 text-white font-mono text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer">
+                          <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                          <span>Chat 1-1</span>
+                          ${unread > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-white text-black font-bold text-[9px]">${unread}</span>` : ''}
+                        </button>
+                      ` : ''}
+                      ${!isEscrowPaid && !isCompleted ? `
+                        <button type="button" onclick="openCheckoutForRequest('${safeId}')" class="px-3.5 py-1.5 rounded-xl bg-white text-black hover:bg-zinc-200 font-sans font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer">
+                          <span>Checkout Stripe</span>
+                        </button>
+                      ` : ''}
+                    ` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      if (salList) {
+        if (sales.length === 0) {
+          salList.innerHTML = `
+            <div class="p-6 sm:p-8 rounded-2xl bg-[#0B0C0F] border border-white/[0.08] text-center space-y-2.5">
+              <p class="text-sm font-display font-bold text-white">${isEn ? 'No active maker sales yet' : isEs ? 'Aún no tienes ventas activas' : 'Nessuna commessa presa in carico'}</p>
+              <p class="text-xs text-zinc-400 font-sans max-w-md mx-auto">${isEn ? 'Accept an open broadcast request from the Requests Board to manage production, chat in drawer, 3 QC photos and payouts here.' : 'Prendi in carico una richiesta dalla Bacheca Richieste: comparirà subito qui con accesso a Studio CAD, Chat 1-a-1 ed Escrow.'}</p>
+            </div>
+          `;
+        } else {
+          salList.innerHTML = sales.map(r => {
+            const safeId = escapeHtml(r.id);
+            const encodedId = encodeURIComponent(String(r.id));
+            const isCompleted = Boolean(r.escrowReleased || r.isCompleted || r.isDelivered || r.isClosed);
+            const isQcValidated = typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(r);
+            const isEscrowPaid = Boolean(r.escrowPaid === true || r.paymentStatus === 'paid_in_escrow');
+            const unread = (AppState.unreadDealMessages && AppState.unreadDealMessages[r.id]) || 0;
+            const badgeTxt = isCompleted
+              ? (isEn ? 'COMPLETED · RELEASED' : 'COMPLETATA · SVINCOLATO')
+              : isQcValidated
+              ? (isEn ? '3 QC PHOTOS VALIDATED · ESCROW READY' : '✓ 3 FOTO QC VALIDATE · ESCROW PRONTA')
+              : isEscrowPaid
+              ? (isEn ? 'PAID IN ESCROW · VALIDATE 3 QC' : 'PAGATA IN ESCROW · CARICA 3 FOTO QC')
+              : (isEn ? 'ACCEPTED · AWAITING CHECKOUT' : 'PRESA IN CARICO · ATTESA CHECKOUT');
+
+            return `
+              <div data-activity-sale-id="${safeId}" class="p-4 sm:p-5 rounded-2xl bg-[#111216] border border-white/[0.08] space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-2 py-0.5 rounded bg-[#0B0C0F] border border-white/[0.08] font-mono text-[10px] text-zinc-300 shrink-0">#${safeId}</span>
+                    <h4 class="text-sm font-display font-bold text-white truncate">${escapeHtml(r.title || 'Commessa 3D')}</h4>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                    <span class="font-mono font-bold text-xs text-white">${escapeHtml(r.budget || '€ 0,00')}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold ${isQcValidated ? 'bg-white text-black' : 'bg-[#0B0C0F] text-zinc-200 border border-white/15'}">${badgeTxt}</span>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-sans text-zinc-400">
+                  <span>${isEn ? 'Client:' : 'Cliente:'} <strong class="text-white">${escapeHtml(r.clientName || 'Cliente Printed')}</strong></span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openStudioForRequest('${safeId}')" class="px-3.5 py-1.5 rounded-xl bg-white text-black hover:bg-zinc-200 font-sans font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer">
+                      <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                      <span>${isEn ? 'Studio & 3 QC Photos' : 'Studio & 3 Foto QC'}</span>
+                    </button>
+                    <button type="button" onclick="openDealChat('${safeId}')" class="relative px-3 py-1.5 rounded-xl bg-[#0B0C0F] hover:bg-white/10 border border-white/15 text-white font-mono text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer">
+                      <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                      <span>Chat 1-1</span>
+                      ${unread > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-white text-black font-bold text-[9px]">${unread}</span>` : ''}
+                    </button>
+                    <a href="/escrow/${encodedId}" onclick="event.preventDefault(); openEscrowForRequest('${safeId}');" class="${isQcValidated ? 'bg-white/15 text-white border-white/30' : 'bg-[#0B0C0F] text-zinc-400 border-white/10'} border px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                      <i data-lucide="${isQcValidated ? 'shield-check' : 'lock'}" class="w-3.5 h-3.5"></i>
+                      <span>/escrow/${safeId}</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      if (showcaseList) {
+        const myEmail = ((AppState.user && AppState.user.email) || '').toLowerCase().trim();
+        const myUid = ((AppState.user && (AppState.user.userId || AppState.user.id)) || '').toLowerCase().trim();
+        const myName = ((AppState.user && AppState.user.name) || '').toLowerCase().trim();
+        const myWorks = (AppState.portfolioWorks || []).filter(w => {
+          if (!w || !w.id) return false;
+          const wUid = String(w.creatorId || w.userId || '').toLowerCase().trim();
+          const wMail = String(w.creatorEmail || '').toLowerCase().trim();
+          const wName = String(w.creatorName || '').toLowerCase().trim();
+          return Boolean((myUid && wUid === myUid) || (myEmail && wMail === myEmail) || (myName && !wUid && !wMail && wName === myName));
+        });
+        if (myWorks.length === 0) {
+          showcaseList.innerHTML = `<div class="col-span-full p-4 rounded-xl bg-[#0B0C0F] border border-white/[0.08] text-xs text-zinc-400 font-sans">${isEn ? 'No pieces published in your 2D Showcase yet.' : 'Nessuna opera pubblicata nella tua Vetrina 2D.'}</div>`;
+        } else {
+          showcaseList.innerHTML = myWorks.map(w => `
+            <div class="p-3.5 rounded-xl bg-[#111216] border border-white/[0.08] space-y-1">
+              <div class="text-xs font-display font-bold text-white truncate">${escapeHtml(w.title || 'Opera 3D')}</div>
+              <div class="text-[11px] font-mono text-zinc-400">${escapeHtml(w.material || 'PETG')} · ${escapeHtml(w.price || '€ 0,00')}</div>
+            </div>
+          `).join('');
+        }
+      }
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+    window.renderActivityHub = renderActivityHub;
+
     function handleTopNavActivityClick() {
       if (typeof closeMobileProfileSheet === 'function') closeMobileProfileSheet();
       const isLogged = Boolean(typeof AppState !== 'undefined' && AppState.user && AppState.user.isLoggedIn);
@@ -41026,22 +41385,13 @@ function renderDealChat(rfpId) {
         navigateTo('login-gate');
         return;
       }
-      const isCreator = Boolean(String(AppState.user.role || '').toLowerCase() === 'creator');
-      const activeJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
-      const hasAccepted = typeof hasAcceptedRequest === 'function' ? hasAcceptedRequest() : false;
-      if (activeJobs.length > 0 || (isCreator && hasAccepted)) {
-        navigateTo('activity');
-        return;
+      const salesJobs = typeof getUnifiedCreatorSalesJobs === 'function' ? getUnifiedCreatorSalesJobs() : (typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : []);
+      const clientOrders = typeof getUnifiedUserPurchasesAndRequests === 'function' ? getUnifiedUserPurchasesAndRequests() : [];
+      if (typeof window !== 'undefined' && !window._pfActiveActivityTab) {
+        window._pfActiveActivityTab = (salesJobs.length > 0 && clientOrders.length === 0) ? 'sales' : 'purchases';
       }
-      if (typeof hasActiveEscrowOrder === 'function' && hasActiveEscrowOrder()) {
-        navigateTo('order-room');
-        return;
-      }
-      if (isCreator) {
-        navigateTo('creator-requests');
-        return;
-      }
-      navigateTo('my-requests');
+      if (typeof renderActivityHub === 'function') renderActivityHub();
+      navigateTo('activity');
     }
     window.handleTopNavActivityClick = handleTopNavActivityClick;
 
@@ -41743,6 +42093,15 @@ function renderDealChat(rfpId) {
       if (typeof renderHomeCommunityCreators === 'function') {
         renderHomeCommunityCreators();
       }
+      const actTitle = document.getElementById('i18n-activityHubTitle');
+      const actSub = document.getElementById('i18n-activityHubSubtitle');
+      const actPur = document.getElementById('i18n-activityTabPurchases');
+      const actSal = document.getElementById('i18n-activityTabSales');
+      if (actTitle) actTitle.innerText = isEn ? 'Activity' : isEs ? 'Actividad' : 'Attività';
+      if (actSub) actSub.innerText = isEn ? 'Purchases, accepted broadcast requests, active sales, 1-on-1 Chat drawer, and Escrow Room.' : isEs ? 'Compras, pedidos aceptados, ventas activas, chat en drawer y Sala Escrow.' : 'Acquisti, richieste broadcast prese in carico, vendite in corso, chat 1-a-1 nel drawer ed Escrow Room.';
+      if (actPur) actPur.innerText = isEn ? 'Purchases & Requests' : isEs ? 'Compras y Solicitudes' : 'Acquisti & Richieste';
+      if (actSal) actSal.innerText = isEn ? 'Sales & Showcase' : isEs ? 'Ventas y Escaparate' : 'Vendite & Vetrina';
+      if (typeof renderActivityHub === 'function') renderActivityHub();
     }
     window.syncPrintedVintedUiTranslations = syncPrintedVintedUiTranslations;
 
@@ -44639,7 +44998,13 @@ function renderDealChat(rfpId) {
               if (targetView === 'deal-chat' && savedViewState && savedViewState.activeDealRfpId) {
                 AppState.activeDealRfpId = savedViewState.activeDealRfpId;
               }
-              navigateTo(targetView, { isRestoring: true, restoreScrollY });
+              if (targetView === 'order-room' && typeof window !== 'undefined' && window.__pfPendingRouteEscrowId && typeof openEscrowForRequest === 'function') {
+                const pendingEscrowId = window.__pfPendingRouteEscrowId;
+                window.__pfPendingRouteEscrowId = null;
+                openEscrowForRequest(pendingEscrowId);
+              } else {
+                navigateTo(targetView, { isRestoring: true, restoreScrollY });
+              }
             }
           }).catch(() => {
             window.__pfInitialRequestsLoaded = true;
