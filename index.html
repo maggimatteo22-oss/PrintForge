@@ -241,7 +241,7 @@
     /* Prevent any horizontal scrolling on all viewports */
     html, body {
       max-width: 100vw;
-      overflow-x: hidden !important;
+      overflow-x: clip !important;
     }
     #mainAppHeader {
       max-width: 100vw;
@@ -3227,12 +3227,13 @@
         -webkit-text-size-adjust: 100%;
       }
       
-      /* Main content wrapper padding: natural spacing on phones (fixed bottom bar removed) */
+      /* Main content wrapper padding: natural spacing + safe-area on phones */
       main.max-w-7xl {
         padding-left: 12px !important;
         padding-right: 12px !important;
         padding-top: 14px !important;
-        padding-bottom: 24px !important;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+        overflow-x: clip !important;
       }
 
       /* Mobile Top Navigation Bar: compact horizontally scrollable pill strip without clipping or wrapping */
@@ -4250,6 +4251,33 @@
         width: 19px !important;
         height: 19px !important;
       }
+      #mainAppFooter {
+        overflow-x: clip !important;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      #mainAppFooter button,
+      #mainAppFooter button span {
+        font-size: 12px !important;
+        line-height: 1.4 !important;
+      }
+      #mainAppFooter #footerSupportRow {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 0.45rem !important;
+      }
+      #mainAppFooter #footerSupportActions {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 0.4rem 0.85rem !important;
+        width: 100% !important;
+      }
+      #mainAppFooter #footerDirectSupportBtn,
+      #mainAppFooter #footerDirectGdprBtn {
+        font-size: 11.5px !important;
+        line-height: 1.35 !important;
+      }
     }
     /* Tile stile marketplace pulito per #homeCategoryFilterBar */
     #homeCategoryFilterBar > button.pf-cat-filter-btn {
@@ -4358,7 +4386,7 @@
 
   </style>
 </head>
-<body class="min-h-screen relative overflow-x-hidden selection:bg-[#FFFFFF]/25 selection:text-[#FFFFFF] font-sans antialiased text-zinc-100">
+<body class="min-h-screen relative overflow-x-clip selection:bg-[#FFFFFF]/25 selection:text-[#FFFFFF] font-sans antialiased text-zinc-100">
 
   <!-- Interactive Cybernetic Ambient Background Canvas (Mouse Gravity & Wave Particle Matrix) -->
   <canvas id="interactiveBgCanvas"></canvas>
@@ -6044,7 +6072,7 @@
 
       
       <!-- Burocrazia Ufficiale (Top Trust Badges, Legal & Regulatory Grid) - Visibile SOLO nella Pagina Home -->
-<footer id="mainAppFooter" class="mt-20 border-t border-white/[0.08] bg-[#060608]/90 backdrop-blur-xl relative z-10 text-xs font-sans">
+<footer id="mainAppFooter" class="mt-14 sm:mt-20 border-t border-white/[0.08] bg-[#060608]/90 backdrop-blur-xl relative z-10 text-xs font-sans overflow-x-clip">
     
     <!-- Main Multi-Column Legal, Bureaucracy & Resource Grid -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -6089,12 +6117,12 @@
               <span id="footerLogisticsLabel" class="text-zinc-500 uppercase">Logistica B2B:</span>
               <span id="footerLogisticsVal" class="text-zinc-200">Packlink PRO (Pay-per-shipment integrata)</span>
             </div>
-            <div class="flex items-center justify-between gap-2">
-              <span id="footerSupportLabel" class="text-zinc-500 uppercase">Supporto &amp; Privacy:</span>
-              <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="openSupportModal()" id="footerDirectSupportBtn" class="text-emerald-400 hover:text-emerald-300 underline font-semibold transition cursor-pointer">Supporto In-App</button>
-                <span class="text-zinc-600">·</span>
-                <button type="button" onclick="openLegalModal('gdpr-rights')" id="footerDirectGdprBtn" class="text-cyan-400 hover:text-cyan-300 underline font-semibold transition cursor-pointer">Diritti GDPR</button>
+            <div id="footerSupportRow" class="flex flex-col gap-2 pt-2 border-t border-white/[0.06] lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:pt-1.5 min-w-0">
+              <span id="footerSupportLabel" class="text-zinc-500 uppercase block leading-snug shrink-0">Supporto &amp; Privacy:</span>
+              <div id="footerSupportActions" class="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0 w-full lg:w-auto">
+                <button type="button" onclick="openSupportModal()" id="footerDirectSupportBtn" class="inline-flex items-center text-emerald-400 hover:text-emerald-300 underline font-semibold transition cursor-pointer text-left leading-snug whitespace-normal break-words py-0.5">Supporto In-App</button>
+                <span class="hidden lg:inline text-zinc-600 select-none" aria-hidden="true">·</span>
+                <button type="button" onclick="openLegalModal('gdpr-rights')" id="footerDirectGdprBtn" class="inline-flex items-center text-cyan-400 hover:text-cyan-300 underline font-semibold transition cursor-pointer text-left leading-snug whitespace-normal break-words py-0.5">Diritti GDPR</button>
               </div>
             </div>
           </div>
@@ -6203,7 +6231,7 @@
     </div>
 
     <!-- Bottom Regulatory Bar & Copyright -->
-    <div class="border-t border-white/[0.06] py-6 px-4 sm:px-6 lg:px-8">
+    <div class="border-t border-white/[0.06] pt-6 pb-[calc(24px+env(safe-area-inset-bottom))] px-4 sm:px-6 lg:px-8">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
         <div class="space-y-1">
           <p id="footerCopyright" class="text-[11px] text-zinc-400 font-mono">
