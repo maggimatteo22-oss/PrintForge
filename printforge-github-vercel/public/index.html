@@ -7764,7 +7764,7 @@
           <span class="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400 block" id="i18n-activityHubOverline">HUB ATTIVITÀ PRINTED</span>
           <h2 class="text-xl sm:text-2xl font-display font-bold text-white tracking-tight truncate" id="i18n-activityHubTitle">Attività</h2>
           <p class="text-xs sm:text-sm text-zinc-400 font-sans" id="i18n-activityHubSubtitle">
-            Richieste e ordini attivi e opere in vetrina del tuo account: apri la Chat 1-1 ed Escrow Room dedicate per ogni singolo ID.
+            Richieste e ordini attivi e opere in vetrina del tuo account: apri Chat 1-1 ed Escrow Room dalla singola scheda.
           </p>
         </div>
 
@@ -7776,17 +7776,17 @@
         </div>
       </div>
 
-      <!-- Segmented Tabs: Acquisti & Richieste | Vendite & Vetrina -->
+      <!-- Segmented Tabs: Acquisti | Vendite (etichette compatte senza troncamento su mobile) -->
       <div class="p-1.5 rounded-2xl bg-[#0B0C0F] border border-white/[0.08] grid grid-cols-2 gap-1.5">
-        <button type="button" id="activityTabPurchasesBtn" onclick="switchActivityHubTab('purchases')" aria-selected="true" class="py-2.5 px-3 sm:px-4 rounded-xl bg-white text-black font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer min-w-0">
-          <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
-          <span class="truncate" id="i18n-activityTabPurchases">Acquisti &amp; Richieste</span>
-          <span id="activityPurchasesCountBadge" class="px-2 py-0.5 rounded-full bg-black/15 text-black font-mono text-[10px] font-bold shrink-0">0</span>
+        <button type="button" id="activityTabPurchasesBtn" onclick="switchActivityHubTab('purchases')" aria-selected="true" class="py-2.5 px-2.5 sm:px-4 rounded-xl bg-white text-black font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition cursor-pointer min-w-0">
+          <i data-lucide="shopping-bag" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span class="whitespace-nowrap" id="i18n-activityTabPurchases">Acquisti</span>
+          <span id="activityPurchasesCountBadge" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-black/15 text-black font-mono text-[10px] font-bold shrink-0">0</span>
         </button>
-        <button type="button" id="activityTabSalesBtn" onclick="switchActivityHubTab('sales')" aria-selected="false" class="py-2.5 px-3 sm:px-4 rounded-xl bg-transparent text-zinc-300 hover:text-white hover:bg-[#111216] font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer min-w-0">
-          <i data-lucide="briefcase" class="w-4 h-4 shrink-0"></i>
-          <span class="truncate" id="i18n-activityTabSales">Vendite &amp; Vetrina</span>
-          <span id="activitySalesCountBadge" class="px-2 py-0.5 rounded-full bg-white/10 text-zinc-200 font-mono text-[10px] font-bold shrink-0">0</span>
+        <button type="button" id="activityTabSalesBtn" onclick="switchActivityHubTab('sales')" aria-selected="false" class="py-2.5 px-2.5 sm:px-4 rounded-xl bg-transparent text-zinc-300 hover:text-white hover:bg-[#111216] font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition cursor-pointer min-w-0">
+          <i data-lucide="briefcase" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span class="whitespace-nowrap" id="i18n-activityTabSales">Vendite</span>
+          <span id="activitySalesCountBadge" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-white/10 text-zinc-200 font-mono text-[10px] font-bold shrink-0">0</span>
         </button>
       </div>
 
@@ -11873,7 +11873,7 @@
         } catch(e) {}
       }
 
-      // 2. Badge Studio CAD / Attività Nuvoletta & Header Chat Drawer
+      // 2. Badge Studio CAD / Attività
       const activeStudioReq = AppState.loadedRequestInStudio || AppState.activeEscrowOrder || (AppState.broadcastRequests || []).find(r => r.id === AppState.activeDealRfpId) || (AppState.broadcastRequests || []).find(r => r.isAccepted);
       const studioCount = (activeStudioReq && unreadMap[activeStudioReq.id]) || 0;
       const showStudioBadge = Boolean(studioCount > 0 && isUserChatParticipant(activeStudioReq));
@@ -11887,16 +11887,6 @@
           b.classList.add('hidden');
         }
       });
-
-      const hubBadge = document.getElementById('chatBadgeActivityHub');
-      if (hubBadge) {
-        if (totalUnread > 0) {
-          hubBadge.innerText = totalUnread > 99 ? '99+' : String(totalUnread);
-          hubBadge.classList.remove('hidden');
-        } else {
-          hubBadge.classList.add('hidden');
-        }
-      }
 
       // 3. Badge Escrow Room Nuvoletta Chat
       const escrowBadge = document.getElementById('chatBadgeEscrow');
@@ -24374,7 +24364,8 @@ END-ISO-10303-21;`;
         <button type="button" onclick="handleBottomBarCreateClick()" id="navCreateBtn" class="${isCreate ? activeClass : inactiveClass}">
           <span>${createLabel}</span>
         </button>
-        <button type="button" onclick="handleTopNavActivityClick()" id="navActiveRequestBtn" class="relative ${isAct ? activeClass : inactiveClass}" title="${isEn ? 'Orders, Requests & 1-on-1 Chat' : isEs ? 'Pedidos, Actividad y Chat' : 'Ordini, Lavorazione & Chat'}">
+        <button type="button" onclick="handleTopNavActivityClick()" id="navActiveRequestBtn" class="relative ${isAct ? activeClass : inactiveClass}" title="${isEn ? 'Orders, Requests & Activity' : isEs ? 'Pedidos, Solicitudes y Actividad' : 'Ordini, Richieste & Attività'}">
+          <i data-lucide="package" class="w-3.5 h-3.5 shrink-0"></i>
           <span>${activityLabel}</span>
           ${hasActiveActivity ? '<span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>' : ''}
           <span id="navActivityUnreadBadge" class="${unreadTotal > 0 ? '' : 'hidden '}min-w-[15px] h-3.5 px-1 rounded-full bg-white text-black font-mono font-bold text-[9px] inline-flex items-center justify-center leading-none">${unreadTotal > 9 ? '9+' : unreadTotal}</span>
@@ -24405,7 +24396,7 @@ END-ISO-10303-21;`;
           `<button type="button" onclick="navigateTo('client-home')" id="mobNavHomeBtn" class="${isHome ? mActive : mInactive}"><i data-lucide="home" class="w-3.5 h-3.5 shrink-0"></i><span>${homeLabel}</span></button>`,
           `<button type="button" onclick="navigateTo('explore')" id="mobNavExploreBtn" class="${isExp ? mActive : mInactive}"><i data-lucide="compass" class="w-3.5 h-3.5 shrink-0"></i><span>${showcaseLabel}</span></button>`,
           `<button type="button" onclick="handleBottomBarCreateClick()" id="mobNavCreateBtn" class="${isCreate ? mActive : mInactive}"><i data-lucide="box" class="w-3.5 h-3.5 shrink-0"></i><span>${createLabel}</span></button>`,
-          `<button type="button" onclick="handleTopNavActivityClick()" id="mobNavActivityBtn" class="relative ${isAct ? mActive : mInactive}"><i data-lucide="cpu" class="w-3.5 h-3.5 shrink-0"></i><span>${activityLabel}</span>${hasActiveActivity ? '<span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>' : ''}<span id="mobileActivityUnreadBadge" class="${unreadTotal > 0 ? '' : 'hidden '}min-w-[15px] h-3.5 px-1 rounded-full bg-white text-black font-mono font-bold text-[9px] inline-flex items-center justify-center leading-none">${unreadTotal > 9 ? '9+' : unreadTotal}</span></button>`,
+          `<button type="button" onclick="handleTopNavActivityClick()" id="mobNavActivityBtn" class="relative ${isAct ? mActive : mInactive}"><i data-lucide="package" class="w-3.5 h-3.5 shrink-0"></i><span>${activityLabel}</span>${hasActiveActivity ? '<span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>' : ''}<span id="mobileActivityUnreadBadge" class="${unreadTotal > 0 ? '' : 'hidden '}min-w-[15px] h-3.5 px-1 rounded-full bg-white text-black font-mono font-bold text-[9px] inline-flex items-center justify-center leading-none">${unreadTotal > 9 ? '9+' : unreadTotal}</span></button>`,
           `<button type="button" onclick="handleTopNavProfileClick()" id="mobNavProfileBtn" class="${isProf ? mActive : mInactive}"><i data-lucide="user" class="w-3.5 h-3.5 shrink-0"></i><span>${profileLabel}</span></button>`
         ];
         if (isEscrowActiveNow) {
@@ -41258,8 +41249,8 @@ END-ISO-10303-21;`;
       const purBadge = document.getElementById('activityPurchasesCountBadge');
       const salBadge = document.getElementById('activitySalesCountBadge');
 
-      const activeTabCls = 'py-2.5 px-3 sm:px-4 rounded-xl bg-white text-black font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer min-w-0';
-      const inactiveTabCls = 'py-2.5 px-3 sm:px-4 rounded-xl bg-transparent text-zinc-300 hover:text-white hover:bg-[#111216] font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer min-w-0';
+      const activeTabCls = 'py-2.5 px-2.5 sm:px-4 rounded-xl bg-white text-black font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition cursor-pointer min-w-0';
+      const inactiveTabCls = 'py-2.5 px-2.5 sm:px-4 rounded-xl bg-transparent text-zinc-300 hover:text-white hover:bg-[#111216] font-sans font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition cursor-pointer min-w-0';
 
       if (purBtn) {
         purBtn.className = next === 'purchases' ? activeTabCls : inactiveTabCls;
@@ -41889,7 +41880,7 @@ END-ISO-10303-21;`;
           ${hasActiveWork ? `
             <button type="button" onclick="navigateCreatorActiveWork(); closeMobileProfileSheet();" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/10 text-white border border-white/10 cursor-pointer text-left">
               <span class="flex items-center gap-2.5 min-w-0">
-                <i data-lucide="cpu" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+                <i data-lucide="package" class="w-4 h-4 text-zinc-300 shrink-0"></i>
                 <span class="font-semibold truncate">${activityLabelSheet}</span>
               </span>
               <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
@@ -42197,9 +42188,9 @@ END-ISO-10303-21;`;
       const actPur = document.getElementById('i18n-activityTabPurchases');
       const actSal = document.getElementById('i18n-activityTabSales');
       if (actTitle) actTitle.innerText = isEn ? 'Activity' : isEs ? 'Actividad' : 'Attività';
-      if (actSub) actSub.innerText = isEn ? 'Active requests, orders and showcase items for your account, each with its dedicated 1-on-1 Chat and Escrow Room.' : isEs ? 'Pedidos activos y obras en tu escaparate, cada uno con Chat 1-a-1 y Sala Escrow dedicados por ID.' : 'Richieste e ordini attivi e opere in vetrina del tuo account: apri la Chat 1-1 ed Escrow Room dedicate per ogni singolo ID.';
-      if (actPur) actPur.innerText = isEn ? 'Purchases & Requests' : isEs ? 'Compras y Solicitudes' : 'Acquisti & Richieste';
-      if (actSal) actSal.innerText = isEn ? 'Sales & Showcase' : isEs ? 'Ventas y Escaparate' : 'Vendite & Vetrina';
+      if (actSub) actSub.innerText = isEn ? 'Active requests, orders and showcase items for your account: open 1-on-1 Chat and Escrow Room directly from each item.' : isEs ? 'Pedidos activos y obras en tu escaparate: abre el Chat 1-a-1 y Sala Escrow desde cada tarjeta.' : 'Richieste e ordini attivi e opere in vetrina del tuo account: apri Chat 1-1 ed Escrow Room dalla singola scheda.';
+      if (actPur) actPur.innerText = isEn ? 'Purchases' : isEs ? 'Compras' : 'Acquisti';
+      if (actSal) actSal.innerText = isEn ? 'Sales' : isEs ? 'Ventas' : 'Vendite';
       if (typeof renderActivityHub === 'function') renderActivityHub();
     }
     window.syncPrintedVintedUiTranslations = syncPrintedVintedUiTranslations;
