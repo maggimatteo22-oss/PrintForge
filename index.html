@@ -2612,10 +2612,10 @@
 
     @media (min-width: 768px) {
       .pf-illus-shell {
-        padding: 14px 0 10px 0;
+        padding: 4px 0 4px 0;
       }
       .pf-illus-head {
-        margin-bottom: 28px;
+        margin-bottom: 22px;
       }
       .pf-illus-steps {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4218,39 +4218,6 @@
         font-size: 14px !important;
         line-height: 1.25 !important;
       }
-      #homeCategoryFilterBar {
-        display: grid !important;
-        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-        gap: 0.375rem !important;
-        width: 100% !important;
-        max-width: 100% !important;
-      }
-      #homeCategoryFilterBar > button {
-        width: 100% !important;
-        min-width: 0 !important;
-        padding: 0.3rem 0.15rem !important;
-        flex-direction: column !important;
-        justify-content: flex-start !important;
-        align-items: center !important;
-        gap: 0.35rem !important;
-        font-size: 10.5px !important;
-        line-height: 1.15 !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-      }
-      #homeCategoryFilterBar > button span.pf-cat-tile-label {
-        font-size: 10.5px !important;
-        line-height: 1.15 !important;
-        max-width: 100% !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        white-space: nowrap !important;
-      }
-      #homeCategoryFilterBar > button svg {
-        width: 19px !important;
-        height: 19px !important;
-      }
       #mainAppFooter {
         overflow-x: clip !important;
         padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
@@ -4278,41 +4245,6 @@
         font-size: 11.5px !important;
         line-height: 1.35 !important;
       }
-    }
-    /* Tile stile marketplace pulito per #homeCategoryFilterBar */
-    #homeCategoryFilterBar > button.pf-cat-filter-btn {
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
-      color: #A1A1AA !important;
-    }
-    #homeCategoryFilterBar > button.pf-cat-filter-btn .pf-cat-tile-icon {
-      background-color: #131419;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #E4E4E7;
-    }
-    #homeCategoryFilterBar > button.pf-cat-filter-btn:hover .pf-cat-tile-icon {
-      border-color: rgba(255, 255, 255, 0.38);
-      background-color: #1B1C22;
-      color: #FFFFFF;
-    }
-    #homeCategoryFilterBar > button.pf-cat-filter-btn.is-active {
-      background: transparent !important;
-      color: #FFFFFF !important;
-    }
-    #homeCategoryFilterBar > button.pf-cat-filter-btn.is-active .pf-cat-tile-icon {
-      background-color: #FFFFFF !important;
-      border-color: #FFFFFF !important;
-      color: #000000 !important;
-      box-shadow: 0 4px 14px rgba(255, 255, 255, 0.18);
-    }
-    #homeCategoryFilterBar > button.pf-cat-filter-btn.is-active .pf-cat-tile-icon svg {
-      color: #000000 !important;
-      stroke: #000000 !important;
-    }
-    #homeCategoryFilterBar > button.pf-cat-filter-btn.is-active span.pf-cat-tile-label {
-      color: #FFFFFF !important;
-      font-weight: 700 !important;
     }
 
     /* EDITORIAL DARK HERO CARD: WIDE MONOCHROME STUDIO COMPOSITION */
@@ -5485,7 +5417,7 @@
     <!-- ===================================================================== -->
     <!-- VISTA 1: HOME PAGE - SIMPLSALES.AI PROTOTYPE & SCENIC VIDEO SHOWCASE  -->
     <!-- ===================================================================== -->
-    <section id="view-client-home" class="space-y-8 sm:space-y-11 py-2 sm:py-4">
+    <section id="view-client-home" class="space-y-6 sm:space-y-8 py-2 sm:py-4">
 
       <!-- ================================================================= -->
       <!-- HERO MARKETPLACE REALE (STILE APP, PALETTE MONOCROMATICA)        -->
@@ -5608,7 +5540,7 @@
       <!-- ================================================================= -->
       <!-- 02 · COME FUNZIONA (STEP 01-04)                                   -->
       <!-- ================================================================= -->
-      <div id="homeHowItWorksSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+      <div id="homeHowItWorksSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-6 sm:pt-8">
         <div class="p-4 sm:p-7 rounded-2xl sm:rounded-3xl bg-[#0B0C0F] border border-white/[0.08] shadow-xl">
           <section id="heroProcessIllustrations" class="pf-illus-shell pf-root" data-paused="false" aria-labelledby="i18n-processTitle">
         <div class="pf-illus-wrap">
@@ -5714,85 +5646,9 @@
       </div>
 
       <!-- ================================================================= -->
-      <!-- 03 · ESPLORA LE CREAZIONI (CON "TUTTI" INTEGRATO, NO "VEDI TUTTE")-->
+      <!-- 03 · SEZIONE DEDICATA: PER CHI VUOLE FARE UNA RICHIESTA           -->
       <!-- ================================================================= -->
-      <section id="homeVintedFeedSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
-        <div class="p-5 sm:p-7 rounded-2xl sm:rounded-3xl bg-[#0B0C0F] border border-white/[0.08] space-y-5 shadow-xl">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
-            <div class="min-w-0 space-y-1">
-              <span id="i18n-homeFeedOverline" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-500 block">CATALOGO &amp; CATEGORIE</span>
-              <div class="flex items-center gap-2.5 min-w-0">
-                <h2 id="i18n-homeFeedHeading" class="font-display font-bold text-white text-lg sm:text-2xl tracking-tight truncate">
-                  Esplora le creazioni
-                </h2>
-                <span id="homeVintedFeedCountPill" class="px-2.5 py-0.5 rounded-full bg-[#111216] border border-white/[0.08] font-mono text-[10px] font-bold text-zinc-200 shrink-0">0</span>
-              </div>
-            </div>
-          </div>
-
-        <div id="homeCategoryFilterBar" role="group" aria-label="Categorie rapide Printed" class="grid grid-cols-5 gap-2 sm:gap-3 w-full max-w-full">
-          <button type="button" onclick="filterExploreCategory('all')" id="homeFilterBtnAll" title="TUTTI" aria-label="TUTTI" aria-pressed="true" class="pf-cat-filter-btn is-active flex flex-col items-center justify-start gap-1.5 transition cursor-pointer min-w-0 group">
-            <span class="pf-cat-tile-icon w-11 h-11 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center transition shrink-0">
-              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/>
-                <rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/>
-                <rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/>
-                <rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>
-              </svg>
-            </span>
-            <span id="i18n-homeFilterAllLabel" class="pf-cat-tile-label text-[11px] sm:text-xs font-sans truncate max-w-full">TUTTI</span>
-          </button>
-          <button type="button" onclick="filterExploreCategory('mechanics')" id="homeFilterBtnMechanics" title="Meccanica &amp; Ricambi" aria-label="Meccanica &amp; Ricambi" aria-pressed="false" class="pf-cat-filter-btn flex flex-col items-center justify-start gap-1.5 transition cursor-pointer min-w-0 group">
-            <span class="pf-cat-tile-icon w-11 h-11 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center transition shrink-0">
-              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="3"/>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-              </svg>
-            </span>
-            <span id="i18n-homeFilterMechanicsLabel" class="pf-cat-tile-label text-[11px] sm:text-xs font-sans truncate max-w-full">Meccanica</span>
-          </button>
-          <button type="button" onclick="filterExploreCategory('prototypes')" id="homeFilterBtnPrototypes" title="Prototipi &amp; Case" aria-label="Prototipi &amp; Case" aria-pressed="false" class="pf-cat-filter-btn flex flex-col items-center justify-start gap-1.5 transition cursor-pointer min-w-0 group">
-            <span class="pf-cat-tile-icon w-11 h-11 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center transition shrink-0">
-              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
-                <path d="M12 12l8-4.5"/>
-                <path d="M12 12v9"/>
-                <path d="M12 12L4 7.5"/>
-              </svg>
-            </span>
-            <span id="i18n-homeFilterPrototypesLabel" class="pf-cat-tile-label text-[11px] sm:text-xs font-sans truncate max-w-full">Prototipi</span>
-          </button>
-          <button type="button" onclick="filterExploreCategory('design')" id="homeFilterBtnDesign" title="Design &amp; Arredo" aria-label="Design &amp; Arredo" aria-pressed="false" class="pf-cat-filter-btn flex flex-col items-center justify-start gap-1.5 transition cursor-pointer min-w-0 group">
-            <span class="pf-cat-tile-icon w-11 h-11 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center transition shrink-0">
-              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M9 3.5h6l-1.3 5.2c1.8 1.7 2.8 3.6 2.8 6A4.5 4.5 0 0 1 12 19.2a4.5 4.5 0 0 1-4.5-4.5c0-2.4 1-4.3 2.8-6L9 3.5z"/>
-                <path d="M7.5 21h9"/>
-              </svg>
-            </span>
-            <span id="i18n-homeFilterDesignLabel" class="pf-cat-tile-label text-[11px] sm:text-xs font-sans truncate max-w-full">Design</span>
-          </button>
-          <button type="button" onclick="filterExploreCategory('cosplay')" id="homeFilterBtnCosplay" title="Cosplay" aria-label="Cosplay" aria-pressed="false" class="pf-cat-filter-btn flex flex-col items-center justify-start gap-1.5 transition cursor-pointer min-w-0 group">
-            <span class="pf-cat-tile-icon w-11 h-11 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center transition shrink-0">
-              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3l7 3v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6l7-3z"/>
-                <path d="M8.5 11.2L12 12.8l3.5-1.6"/>
-                <path d="M9.5 15.8h5"/>
-              </svg>
-            </span>
-            <span id="i18n-homeFilterCosplayLabel" class="pf-cat-tile-label text-[11px] sm:text-xs font-sans truncate max-w-full">Cosplay</span>
-          </button>
-        </div>
-
-        <div id="homeVintedShowcaseGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 pt-1">
-          <!-- Populated dynamically by renderExploreShowcase() -->
-        </div>
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- 04 · SEZIONE DEDICATA: PER CHI VUOLE FARE UNA RICHIESTA           -->
-      <!-- ================================================================= -->
-      <section id="homeBuyerRequestSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+      <section id="homeBuyerRequestSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-6 sm:pt-8">
         <div id="homeIdeaCtaCard" class="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-[#0B0C0F] border border-white/[0.08] shadow-xl space-y-6">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
             <div class="flex items-start gap-3.5 min-w-0 flex-1">
@@ -5859,9 +5715,9 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- 05 · SEZIONE DEDICATA: PER CHI VUOLE VENDERE                      -->
+      <!-- 04 · SEZIONE DEDICATA: PER CHI VUOLE VENDERE                      -->
       <!-- ================================================================= -->
-      <section id="homeCreatorSpotlightSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+      <section id="homeCreatorSpotlightSection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-6 sm:pt-8">
         <div class="p-5 sm:p-8 bg-[#0B0C0F] border border-white/[0.08] rounded-2xl sm:rounded-3xl shadow-xl space-y-6">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
             <div class="flex items-start gap-3.5 min-w-0 flex-1">
@@ -5927,9 +5783,9 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- 06 · COMMUNITY PRINTED (SOLO CREATOR REALI)                       -->
+      <!-- 05 · COMMUNITY PRINTED (SOLO CREATOR REALI)                       -->
       <!-- ================================================================= -->
-      <section id="homeCommunitySection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+      <section id="homeCommunitySection" class="max-w-5xl mx-auto border-t border-white/[0.08] pt-6 sm:pt-8">
         <div class="p-5 sm:p-7 rounded-2xl sm:rounded-3xl bg-[#0B0C0F] border border-white/[0.08] space-y-5 shadow-xl">
           <div class="pb-4 border-b border-white/[0.08] space-y-1">
             <span id="i18n-homeCommunityOverline" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-500 block">PERSONE CHE CREANO · SOLO CREATOR REALI</span>
@@ -5943,9 +5799,9 @@
       </section>
 
       <!-- ===================================================================== -->
-      <!-- 07 · TECNOLOGIE & MATERIALI SELEZIONABILI IN PIATTAFORMA              -->
+      <!-- 06 · TECNOLOGIE & MATERIALI SELEZIONABILI IN PIATTAFORMA              -->
       <!-- ===================================================================== -->
-      <div class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+      <div class="max-w-5xl mx-auto border-t border-white/[0.08] pt-6 sm:pt-8">
         <div id="homeMaterialsTechSection" class="p-5 sm:p-7 bg-[#0B0C0F] border border-white/[0.08] rounded-2xl sm:rounded-3xl shadow-xl space-y-5">
         <div class="border-b border-white/[0.08] pb-3.5">
           <h3 class="font-cyber font-bold text-white text-xs sm:text-sm uppercase tracking-wider" id="i18n-materialsHeaderTitle">
@@ -6010,9 +5866,9 @@
       </div>
 
       <!-- ===================================================================== -->
-      <!-- 08 · DOMANDE FREQUENTI A FISARMONICA & GARANZIE OPERATIVE             -->
+      <!-- 07 · DOMANDE FREQUENTI A FISARMONICA & GARANZIE OPERATIVE             -->
       <!-- ===================================================================== -->
-      <div class="max-w-5xl mx-auto border-t border-white/[0.08] pt-8 sm:pt-11">
+      <div class="max-w-5xl mx-auto border-t border-white/[0.08] pt-6 sm:pt-8">
         <div id="homeFaqSection" class="p-5 sm:p-7 md:p-8 bg-[#0B0C0F] border border-white/[0.08] rounded-2xl sm:rounded-3xl shadow-xl space-y-5 text-left">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
           <div>
@@ -40389,14 +40245,7 @@ function renderDealChat(rfpId) {
         { id: 'filterBtnDesign', val: 'design' },
         { id: 'filterBtnCosplay', val: 'cosplay' }
       ];
-      const homeDefs = [
-        { id: 'homeFilterBtnAll', val: 'all' },
-        { id: 'homeFilterBtnMechanics', val: 'mechanics' },
-        { id: 'homeFilterBtnPrototypes', val: 'prototypes' },
-        { id: 'homeFilterBtnDesign', val: 'design' },
-        { id: 'homeFilterBtnCosplay', val: 'cosplay' }
-      ];
-      [...exploreDefs, ...homeDefs].forEach(item => {
+      exploreDefs.forEach(item => {
         const btn = document.getElementById(item.id);
         if (btn) {
           const match = (item.val === currentExploreFilter) || 
@@ -40785,9 +40634,10 @@ function renderDealChat(rfpId) {
 
     function renderExploreShowcase() {
       const container = document.getElementById('exploreCardsContainer');
-      const homeGrid = document.getElementById('homeVintedShowcaseGrid');
-      const homeCountPill = document.getElementById('homeVintedFeedCountPill');
-      if (!container && !homeGrid) return;
+      if (!container) {
+        if (typeof renderHomeCommunityCreators === 'function') renderHomeCommunityCreators();
+        return;
+      }
 
       const works = AppState.portfolioWorks || [];
       const mobileWorksBadge = document.getElementById('creatorMobileWorksCount');
@@ -40883,10 +40733,6 @@ function renderDealChat(rfpId) {
         return workCat === filter;
       });
 
-      if (homeCountPill) {
-        homeCountPill.innerText = String(filtered.length);
-      }
-
       // GESTIONE STATO VUOTO (EMPTY STATE SENZA UNDEFINED)
       if (filtered.length === 0) {
         const langObj = (typeof i18n !== 'undefined' && (i18n[currentLang] || i18n.it)) || {};
@@ -40905,7 +40751,9 @@ function renderDealChat(rfpId) {
           </div>
         `;
         if (container) container.innerHTML = emptyMarkup;
-        if (homeGrid) homeGrid.innerHTML = emptyMarkup;
+        if (typeof renderHomeCommunityCreators === 'function') {
+          renderHomeCommunityCreators();
+        }
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
         return;
       }
@@ -40972,7 +40820,6 @@ function renderDealChat(rfpId) {
       }).join('');
 
       if (container) container.innerHTML = cardsHtml;
-      if (homeGrid) homeGrid.innerHTML = cardsHtml;
 
       if (typeof renderHomeCommunityCreators === 'function') {
         renderHomeCommunityCreators();
@@ -42036,10 +41883,6 @@ function renderDealChat(rfpId) {
           ? '01 — IDEAS QUE TOMAN FORMA'
           : '01 — IDEE CHE PRENDONO FORMA';
       }
-      const feedOver = document.getElementById('i18n-homeFeedOverline');
-      if (feedOver) feedOver.innerText = isEn ? 'CATALOG & CATEGORIES' : isEs ? 'CATÁLOGO Y CATEGORÍAS' : 'CATALOGO & CATEGORIE';
-      const feedHead = document.getElementById('i18n-homeFeedHeading');
-      if (feedHead) feedHead.innerText = isEn ? 'Explore creations' : isEs ? 'Explora las creaciones' : 'Esplora le creazioni';
 
       const commOver = document.getElementById('i18n-homeCommunityOverline');
       const commHead = document.getElementById('i18n-homeCommunityHeading');
@@ -42073,23 +41916,6 @@ function renderDealChat(rfpId) {
       if (sShowTitle) sShowTitle.innerText = isEn ? '2D Showcase & Board' : isEs ? 'Escaparate 2D y Tablón' : 'Vetrina 2D & Bacheca';
       if (sShowDesc) sShowDesc.innerText = isEn ? 'Display ready-to-print works in the Showcase and accept custom jobs from the Creator Board.' : isEs ? 'Expón tus piezas listas en el Escaparate y acepta pedidos personalizados en el Tablón.' : 'Esponi le tue stampe pronte nella Vetrina e rispondi alle richieste su misura dalla Bacheca Creator.';
 
-      const t = (typeof i18n !== 'undefined' && (i18n[currentLang] || i18n.it)) || {};
-      const homeLabelPairs = [
-        ['homeFilterBtnAll', 'i18n-homeFilterAllLabel', t.filterAll || 'TUTTI', isEn ? 'ALL' : isEs ? 'TODOS' : 'TUTTI'],
-        ['homeFilterBtnMechanics', 'i18n-homeFilterMechanicsLabel', t.filterMechanics || 'Meccanica & Ricambi', isEn ? 'Mechanics' : isEs ? 'Mecánica' : 'Meccanica'],
-        ['homeFilterBtnPrototypes', 'i18n-homeFilterPrototypesLabel', t.filterPrototypes || 'Prototipi & Case', isEn ? 'Prototypes' : isEs ? 'Prototipos' : 'Prototipi'],
-        ['homeFilterBtnDesign', 'i18n-homeFilterDesignLabel', t.filterDesign || 'Design & Arredo', 'Design'],
-        ['homeFilterBtnCosplay', 'i18n-homeFilterCosplayLabel', t.filterCosplay || 'Cosplay', 'Cosplay']
-      ];
-      homeLabelPairs.forEach(([btnId, spanId, fullTxt, shortTxt]) => {
-        const b = document.getElementById(btnId);
-        if (b && fullTxt) {
-          b.setAttribute('title', fullTxt);
-          b.setAttribute('aria-label', fullTxt);
-        }
-        const sp = document.getElementById(spanId);
-        if (sp && shortTxt) sp.innerText = shortTxt;
-      });
       if (typeof renderHomeCommunityCreators === 'function') {
         renderHomeCommunityCreators();
       }
