@@ -783,21 +783,22 @@ export async function sendOrderLifecycleEmails(params: {
 
     case 'qc_photos_ready': {
       if (p.clientEmail) {
-        const subject = `3 Foto di Collaudo Pronte! #${params.orderId} — Printed`;
+        const escrowDirectUrl = `${origin}/escrow/${encodeURIComponent(params.orderId)}`;
+        const subject = `Sono arrivate le tue 3 foto di collaudo — printed. (#${params.orderId})`;
         const html = buildHtmlEmailShell({
-          badge: 'COLLAUDO 3 FOTO CARICATO',
+          badge: '3 FOTO DI COLLAUDO PRONTE',
           title,
           greeting: `Gentile ${p.clientName},`,
-          intro: `${p.makerName} ha completato il pezzo "${title}" e ha caricato le 3 foto di collaudo con calibro nella Escrow Room.`,
+          intro: `${p.makerName} ha completato il pezzo "${title}" e ha caricato tutte e 3 le foto di collaudo nella tua Escrow Room. Puoi ora verificarle e procedere con l'approvazione.`,
           rows: commonRows,
-          ctaLabel: 'Ispeziona le 3 Foto in Escrow',
-          ctaUrl: `${origin}/escrow`,
+          ctaLabel: 'Apri Escrow Room e Verifica le 3 Foto',
+          ctaUrl: escrowDirectUrl,
         });
         clientOutcome = await sendViaNodemailer({
           to: p.clientEmail,
           subject,
           html,
-          text: `${subject}\n\nEscrow Room: ${origin}/escrow`,
+          text: `${subject}\n\n${p.makerName} ha caricato le 3 foto di collaudo per "${title}".\nApri la tua Escrow Room: ${escrowDirectUrl}`,
           eventType: params.eventType,
           requestId: params.orderId,
         });
