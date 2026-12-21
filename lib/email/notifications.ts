@@ -810,25 +810,26 @@ export async function sendOrderLifecycleEmails(params: {
     case 'qc_rejected': {
       const approved = params.eventType === 'qc_approved';
       if (p.makerEmail) {
+        const escrowDirectUrl = `${origin}/escrow/${encodeURIComponent(params.orderId)}`;
         const subject = approved
-          ? `Collaudo Approvato! Etichetta Spedizione Sbloccata #${params.orderId}`
-          : `Revisione Richiesta sul Collaudo #${params.orderId} — Printed`;
+          ? `Esito collaudo: il cliente ha accettato (#${params.orderId}) — printed.`
+          : `Esito collaudo: il cliente ha rifiutato (#${params.orderId}) — printed.`;
         const html = buildHtmlEmailShell({
-          badge: approved ? 'COLLAUDO APPROVATO' : 'REVISIONE COLLAUDO',
+          badge: approved ? 'ESITO COLLAUDO: ACCETTATO' : 'ESITO COLLAUDO: RIFIUTATO',
           title,
           greeting: `Ciao ${p.makerName},`,
           intro: approved
-            ? `Il cliente ${p.clientName} ha approvato le 3 foto di collaudo per #${params.orderId}. Puoi scaricare l'etichetta PDF e spedire il pacco.`
-            : `Il cliente ${p.clientName} ha richiesto una revisione sulle foto di collaudo per #${params.orderId}: "${params.qcReason || 'Verifica dettagli in chat'}".`,
+            ? `Il cliente ${p.clientName} ha accettato le 3 foto di collaudo per #${params.orderId}. La spedizione Packlink PRO e il tracking sono ora sbloccati: puoi generare l'etichetta PDF e spedire il pacco.`
+            : `Il cliente ${p.clientName} ha rifiutato le 3 foto di collaudo per #${params.orderId}: "${params.qcReason || 'Verifica i dettagli nella Chat 1-1 e carica 3 nuove foto QC.'}". La spedizione resta bloccata fino a nuova approvazione.`,
           rows: commonRows,
-          ctaLabel: approved ? 'Apri Escrow & Etichetta Spedizione' : 'Apri Chat 1-1',
-          ctaUrl: approved ? `${origin}/escrow` : `${origin}/chat`,
+          ctaLabel: approved ? 'Apri Escrow & Spedisci Pacco' : 'Apri Escrow / Carica Nuove Foto',
+          ctaUrl: escrowDirectUrl,
         });
         makerOutcome = await sendViaNodemailer({
           to: p.makerEmail,
           subject,
           html,
-          text: `${subject}\n\n${origin}/${approved ? 'escrow' : 'chat'}`,
+          text: `${subject}\n\n${escrowDirectUrl}`,
           eventType: params.eventType,
           requestId: params.orderId,
         });

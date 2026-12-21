@@ -8360,6 +8360,48 @@
         <!-- Mini Riquadro Dedicato Risoluzione / Svincolo Fondi Escrow (Visibile a Creator e Cliente a Fase 4) -->
         <div id="escrowResolutionBanner" class="hidden p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#12131C] via-[#0E0F16] to-[#08090C] border border-white/20 shadow-[0_0_25px_rgba(255,255,255,0.06)] space-y-2 sm:space-y-2.5 relative overflow-hidden backdrop-blur-md text-left"></div>
 
+        <!-- Pannello Creator in Escrow Room: Caricamento & Invio 3 Foto QC (mai mostrato al Cliente) -->
+        <div id="escrowCreatorQcUploadPanel" class="hidden p-4 sm:p-5 rounded-2xl bg-[#111216] border border-white/[0.08] space-y-3.5 text-left">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="camera" class="w-4 h-4 text-zinc-200 shrink-0"></i>
+              <h4 class="font-display font-bold text-sm text-white tracking-tight" id="i18n-escrowCreatorQcTitle">Collaudo 3 Foto QC (Richiesto al Creator)</h4>
+            </div>
+            <span id="escrowCreatorQcCountBadge" class="px-2.5 py-0.5 rounded-full bg-[#0B0C0F] border border-white/[0.12] font-mono text-[10px] font-bold text-zinc-200">0/3 ALLEGATE</span>
+          </div>
+          <p id="escrowCreatorQcDesc" class="text-xs text-zinc-400 font-sans leading-relaxed">
+            Carica 3 foto reali dell'opera (2 foto dell'oggetto + 1 foto del pacco). Appena convalidate, il cliente riceverà notifica e la sua Escrow Room si sbloccherà per "Conferma" o "Rifiuta".
+          </p>
+          <div id="escrowCreatorQcThumbnails" class="hidden grid grid-cols-3 gap-2">
+            <div class="h-16 rounded-xl bg-[#0B0C0F] border border-white/[0.08] overflow-hidden relative cursor-pointer" onclick="openEscrowPhoto(1)">
+              <img id="escrowCreatorThumbImg1" src="" class="w-full h-full object-cover" alt="QC 1" />
+              <span class="absolute bottom-1 left-1 text-[9px] bg-black/80 px-1.5 py-0.5 rounded text-zinc-200 font-mono">1. Opera</span>
+            </div>
+            <div class="h-16 rounded-xl bg-[#0B0C0F] border border-white/[0.08] overflow-hidden relative cursor-pointer" onclick="openEscrowPhoto(2)">
+              <img id="escrowCreatorThumbImg2" src="" class="w-full h-full object-cover" alt="QC 2" />
+              <span class="absolute bottom-1 left-1 text-[9px] bg-black/80 px-1.5 py-0.5 rounded text-zinc-200 font-mono">2. Dettaglio</span>
+            </div>
+            <div class="h-16 rounded-xl bg-[#0B0C0F] border border-white/[0.08] overflow-hidden relative cursor-pointer" onclick="openEscrowPhoto(3)">
+              <img id="escrowCreatorThumbImg3" src="" class="w-full h-full object-cover" alt="QC 3" />
+              <span class="absolute bottom-1 left-1 text-[9px] bg-black/80 px-1.5 py-0.5 rounded text-zinc-200 font-mono">3. Pacco</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <button type="button" id="btnEscrowCreatorAttachQc" onclick="triggerCadQcFileUpload()" class="px-4 py-2.5 rounded-xl bg-[#0B0C0F] hover:bg-white/10 border border-white/[0.15] text-white font-mono text-xs font-bold inline-flex items-center gap-2 transition cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span id="escrowCreatorAttachQcLabel">Allega 3 Foto QC (0/3)</span>
+            </button>
+            <button type="button" id="btnEscrowCreatorValidateQc" onclick="completeJobAndUploadProof()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-sans font-bold text-xs inline-flex items-center gap-2 transition cursor-pointer">
+              <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+              <span id="i18n-escrowCreatorValidateBtn">Invia 3 Foto QC al Cliente</span>
+            </button>
+            <button type="button" onclick="resetCadQcPhotos()" class="px-3 py-2 rounded-xl bg-transparent hover:bg-white/5 border border-white/[0.08] text-zinc-400 hover:text-white font-mono text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+              <span>Azzera</span>
+            </button>
+          </div>
+        </div>
+
         <!-- 2-Column Split: Collaudo 3 Foto (Left) vs Spedizione e Tracciamento (Right) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start w-full min-w-0">
           
@@ -13202,13 +13244,18 @@
             AppState.cadQcFiles = orderQcPhotos;
             AppState.stage2Completed = startupOrderValidated;
 
-            const keepLockedClientOrderRoom = Boolean(
+            const keepOrderRoomInView = Boolean(
               AppState.currentView === 'order-room' &&
-              !startupOrderValidated &&
-              (typeof isUserCreatorForOrder !== 'function' || !isUserCreatorForOrder(activeOrderReq))
+              (
+                !startupOrderValidated && (
+                  (typeof isUserCreatorForOrder === 'function' && isUserCreatorForOrder(activeOrderReq)) ||
+                  (typeof isUserCreatorForOrder !== 'function' && AppState.user && AppState.user.role === 'creator') ||
+                  (typeof isUserCreatorForOrder !== 'function' || !isUserCreatorForOrder(activeOrderReq))
+                )
+              )
             );
-            // Popola activeEscrowOrder dopo validazione delle 3 foto QC (o mantieni riferimento bloccato se il cliente sta guardando /escrow/[id])
-            AppState.activeEscrowOrder = ((startupOrderValidated || keepLockedClientOrderRoom) && typeof buildActiveEscrowOrderFromRequest === 'function')
+            // Popola activeEscrowOrder dopo validazione delle 3 foto QC (o mantieni riferimento attivo se utente è già dentro /escrow/[id])
+            AppState.activeEscrowOrder = ((startupOrderValidated || keepOrderRoomInView) && typeof buildActiveEscrowOrderFromRequest === 'function')
               ? buildActiveEscrowOrderFromRequest(activeOrderReq)
               : null;
 
@@ -13769,12 +13816,14 @@
           if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
 
           if (AppState.user && AppState.user.role === 'creator') {
-            try {
-              if (typeof sendQcApprovedEmailToCreator === 'function') {
-                sendQcApprovedEmailToCreator(rfp || AppState.activeEscrowOrder);
-              }
-            } catch(e) {}
-            showToast('🎉 Il cliente ha approvato le foto del collaudo! Etichetta PDF sbloccata.', 'success');
+            if (typeof addAppNotification === 'function') {
+              addAppNotification('🎉 IL CLIENTE HA ACCETTATO LE 3 FOTO QC', `Il cliente ha accettato il collaudo per #${rfp.id}. Etichetta PDF e spedizione sbloccate!`, {
+                type: 'qc_approved',
+                requestId: rfp.id,
+                targetPage: 'order-room'
+              });
+            }
+            showToast('🎉 Il cliente ha accettato le 3 foto di collaudo! Etichetta e spedizione sbloccate.', 'success');
           }
         });
 
@@ -13793,16 +13842,19 @@
           }
 
           if (typeof renderClientQcDecisionUI === 'function') renderClientQcDecisionUI();
+          if (typeof applyRoleGatingForLabelDownload === 'function') applyRoleGatingForLabelDownload();
           if (typeof syncPipelineUI === 'function') syncPipelineUI();
           if (typeof updateEscrowRoom === 'function') updateEscrowRoom();
 
           if (AppState.user && AppState.user.role === 'creator') {
-            try {
-              if (typeof sendQcRevisionRequestedEmailToCreator === 'function') {
-                sendQcRevisionRequestedEmailToCreator(rfp || AppState.activeEscrowOrder, payload.reason);
-              }
-            } catch(e) {}
-            showToast('⚠️ Il cliente richiede modifiche alle foto del collaudo: "' + (payload.reason || '') + '"', 'warning');
+            if (typeof addAppNotification === 'function') {
+              addAppNotification('⚠️ IL CLIENTE HA RIFIUTATO LE 3 FOTO QC', `Il cliente ha rifiutato il collaudo per #${rfp.id}: "${payload.reason || 'Verifica in Chat 1-1'}".`, {
+                type: 'qc_rejected',
+                requestId: rfp.id,
+                targetPage: 'order-room'
+              });
+            }
+            showToast('⚠️ Il cliente ha rifiutato le 3 foto di collaudo: "' + (payload.reason || '') + '"', 'warning');
           }
         });
 
@@ -25854,7 +25906,20 @@ END-ISO-10303-21;`;
           if (apiRes && apiRes.ok && apiRes.data && apiRes.data.realDelivered) {
             recordSentEmail(emailLogPayload);
           } else {
+            const errCode = (apiRes && apiRes.data && apiRes.data.code) || '';
             console.warn('[QC Photos Ready Email] Invio reale non completato (nessuna simulazione):', apiRes && apiRes.data ? apiRes.data : apiRes);
+            if (typeof showToast === 'function') {
+              showToast(
+                isEn
+                  ? (errCode === 'missing_smtp_credentials'
+                      ? '3 QC photos saved. Client email not sent: SMTP email provider is not configured on the server.'
+                      : '3 QC photos saved, but real email notification could not be delivered.')
+                  : (errCode === 'missing_smtp_credentials'
+                      ? '3 foto QC inviate su Escrow. Email al cliente non inviata: provider SMTP non configurato sul server.'
+                      : '3 foto QC inviate su Escrow, ma consegna email reale al cliente non riuscita.'),
+                'warning'
+              );
+            }
           }
         }).catch((mailErr) => {
           console.warn('[QC Photos Ready Email] Errore invio API:', mailErr);
@@ -28729,10 +28794,13 @@ END-ISO-10303-21;`;
       }
 
       const activeOrd = AppState.activeEscrowOrder || AppState.loadedRequestInStudio;
-      const isShowcaseOrder = Boolean(activeOrd && activeOrd.isShowcaseOrder);
+      const linkedReqForLabel = (activeOrd && activeOrd.id && Array.isArray(AppState.broadcastRequests))
+        ? AppState.broadcastRequests.find(r => r && String(r.id) === String(activeOrd.id))
+        : null;
+      const effectiveLabelReq = linkedReqForLabel || activeOrd;
 
-      // Per gli ordini standard non da vetrina, richiedi le 3 foto del calibro
-      if (!isShowcaseOrder && (!AppState.cadQcFiles || AppState.cadQcFiles.length < 3)) {
+      // Richiedi sempre tutte e 3 le foto QC prima di generare etichetta
+      if (!AppState.cadQcFiles || AppState.cadQcFiles.length < 3) {
         const isEn = currentLang === 'en';
         const isEs = currentLang === 'es';
         const msg = isEn 
@@ -28744,15 +28812,19 @@ END-ISO-10303-21;`;
         return;
       }
 
-      // Per gli ordini standard non da vetrina, attendi collaudo cliente
-      if (!isShowcaseOrder && !AppState.clientApprovedQc) {
+      // Attendi sempre conferma esplicita del cliente sulle 3 foto QC ("Conferma" / non "Rifiuta")
+      const isClientConfirmedQc = Boolean(
+        AppState.clientApprovedQc ||
+        (effectiveLabelReq && (effectiveLabelReq.clientApprovedQc === true || effectiveLabelReq.qcStatus === 'approvato_dal_cliente'))
+      );
+      if (!isClientConfirmedQc) {
         const isEn = currentLang === 'en';
         const isEs = currentLang === 'es';
         const msg = isEn 
-          ? "The client has not confirmed the QC photos yet! The shipping label PDF will not be shown or downloaded until client confirmation." 
+          ? "The client has not confirmed the QC photos yet! The shipping label PDF will not be shown or downloaded until explicit client confirmation." 
           : isEs
           ? "¡El cliente aún no ha confirmado las fotos de control! La etiqueta PDF no se mostrará hasta la confirmación del cliente."
-          : "Il cliente non ha ancora collaudato e confermato le 3 foto! L'etichetta PDF non è disponibile fino alla conferma del cliente.";
+          : "Il cliente non ha ancora confermato le 3 foto di collaudo! L'etichetta PDF si sblocca solo dopo il click su \"Conferma\".";
         showToast(msg, 'warning');
         return;
       }
@@ -29582,17 +29654,28 @@ END-ISO-10303-21;`;
       const isCreatorStripeVerifiedPipe = !isCreatorRoleStep1 || (
         typeof isPayoutVerifiedAndEnabled === 'function' && isPayoutVerifiedAndEnabled()
       );
+      const isClientRejectedPipe = Boolean(
+        (activePipelineReq && activePipelineReq.qcStatus === 'revisione_richiesta' && !activePipelineReq.clientApprovedQc) ||
+        (AppState.activeEscrowOrder && AppState.activeEscrowOrder.qcStatus === 'revisione_richiesta' && !AppState.activeEscrowOrder.clientApprovedQc)
+      );
+      const isClientApprovedPipe = Boolean(
+        !isClientRejectedPipe && (
+          AppState.clientApprovedQc ||
+          (activePipelineReq && (activePipelineReq.clientApprovedQc === true || activePipelineReq.qcStatus === 'approvato_dal_cliente')) ||
+          (AppState.activeEscrowOrder && (AppState.activeEscrowOrder.clientApprovedQc === true || AppState.activeEscrowOrder.qcStatus === 'approvato_dal_cliente'))
+        )
+      );
       const btnLabel = document.getElementById('btnDownloadPacklinkPdf');
       if (btnLabel) {
         if (!isCreatorStripeVerifiedPipe) {
-          btnLabel.className = 'w-full py-3 px-4 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-200 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer hover:bg-amber-500/20 transition';
-          btnLabel.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-amber-400"></i> <span id="labelDownloadPacklinkPdf">' + (isEn ? '🔒 VERIFY STRIPE TO UNLOCK LABEL' : isEs ? '🔒 VERIFICA STRIPE PARA DESBLOQUEAR' : '🔒 VERIFICA STRIPE PER ETICHETTA PDF') + '</span>';
+          btnLabel.className = 'w-full py-3 px-4 rounded-xl bg-[#0B0C0F] border border-white/20 text-zinc-200 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer hover:bg-white/10 transition';
+          btnLabel.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-zinc-400"></i> <span id="labelDownloadPacklinkPdf">' + (isEn ? '🔒 VERIFY STRIPE TO UNLOCK LABEL' : isEs ? '🔒 VERIFICA STRIPE PARA DESBLOQUEAR' : '🔒 VERIFICA STRIPE PER ETICHETTA PDF') + '</span>';
         } else if (!isEscrowFundedPipeline) {
-          btnLabel.className = 'w-full py-3 px-4 rounded-xl bg-white/5 border border-white/10 text-zinc-400 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer hover:border-amber-400/40 transition';
-          btnLabel.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-amber-400"></i> <span id="labelDownloadPacklinkPdf">' + (isEn ? '🔒 LABEL LOCKED (AWAITING CLIENT CHECKOUT)' : isEs ? '🔒 ETIQUETA BLOQUEADA (ESPERANDO CHECKOUT CLIENTE)' : '🔒 ETICHETTA BLOCCATA (IN ATTESA CHECKOUT CLIENTE)') + '</span>';
-        } else if (!AppState.clientApprovedQc) {
-          btnLabel.className = 'w-full py-3 px-4 rounded-xl bg-white/5 border border-white/10 text-zinc-400 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer hover:border-amber-400/40 transition';
-          btnLabel.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-amber-400"></i> <span id="labelDownloadPacklinkPdf">' + (isEn ? '🔒 LABEL LOCKED (AWAITING CLIENT CONFIRMATION)' : isEs ? '🔒 ETIQUETA BLOQUEADA (ESPERANDO CONFIRMACIÓN DEL CLIENTE)' : '🔒 ETICHETTA BLOCCATA (IN ATTESA CONFERMA CLIENTE)') + '</span>';
+          btnLabel.className = 'w-full py-3 px-4 rounded-xl bg-[#0B0C0F] border border-white/15 text-zinc-400 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer hover:border-white/30 transition';
+          btnLabel.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-zinc-400"></i> <span id="labelDownloadPacklinkPdf">' + (isEn ? '🔒 LABEL LOCKED (AWAITING CLIENT CHECKOUT)' : isEs ? '🔒 ETIQUETA BLOQUEADA (ESPERANDO CHECKOUT CLIENTE)' : '🔒 ETICHETTA BLOCCATA (IN ATTESA CHECKOUT CLIENTE)') + '</span>';
+        } else if (!isClientApprovedPipe) {
+          btnLabel.className = 'w-full py-3 px-4 rounded-xl bg-[#0B0C0F] border border-white/15 text-zinc-300 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer hover:border-white/30 transition';
+          btnLabel.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-zinc-400"></i> <span id="labelDownloadPacklinkPdf">' + (isClientRejectedPipe ? (isEn ? '🔒 LABEL LOCKED (QC REJECTED BY CLIENT)' : isEs ? '🔒 ETIQUETA BLOQUEADA (RECHAZADA POR CLIENTE)' : '🔒 ETICHETTA BLOCCATA (RIFIUTATA · RICARICA 3 FOTO)') : (isEn ? '🔒 LABEL LOCKED (AWAITING CLIENT CONFIRMATION)' : isEs ? '🔒 ETIQUETA BLOQUEADA (ESPERANDO CONFIRMACIÓN DEL CLIENTE)' : '🔒 ETICHETTA BLOCCATA (ATTESA CONFERMA CLIENTE)')) + '</span>';
         } else {
           btnLabel.className = 'btn-kowalski-primary w-full py-3 px-4 rounded-xl font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 shadow-xl active:scale-95 transition cursor-pointer';
           btnLabel.innerHTML = '<i data-lucide="file-text" class="w-4 h-4"></i> <span id="labelDownloadPacklinkPdf">' + (isEn ? 'DOWNLOAD SHIPPING LABEL (PDF)' : isEs ? 'DESCARGAR ETIQUETA DE ENVÍO (PDF)' : 'SCARICA ETICHETTA DI SPEDIZIONE (PDF)') + '</span>';
@@ -29628,6 +29711,11 @@ END-ISO-10303-21;`;
           btnShip.className = 'w-full py-3 px-4 rounded-xl bg-white/10 text-white font-cyber font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-white/25 shadow-sm cursor-default select-none';
           btnShip.innerHTML = `<span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> <i data-lucide="truck" class="w-4 h-4 text-white shrink-0"></i> <span id="labelScanCourierDelivery">${isEn ? 'IN TRANSIT · HELD UNTIL DELIVERY' : isEs ? 'EN TRÁNSITO · EN CUSTODIA' : 'IN TRANSITO · CUSTODIA ATTIVA'}</span>`;
           btnShip.onclick = null;
+        } else if (!isClientApprovedPipe) {
+          btnShip.classList.remove('hidden');
+          btnShip.className = 'w-full py-3 px-4 rounded-xl bg-[#0B0C0F] text-zinc-400 font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 border border-white/15 shadow-sm transition cursor-pointer hover:border-white/30';
+          btnShip.innerHTML = `<i data-lucide="lock" class="w-4 h-4 text-zinc-400"></i> <span id="labelEscrowShipParcel">${isClientRejectedPipe ? (isEn ? 'SHIPPING LOCKED (QC REJECTED)' : isEs ? 'ENVÍO BLOQUEADO (RECHAZADO)' : 'SPEDIZIONE BLOCCATA (RIFIUTATA · RICARICA 3 FOTO)') : (isEn ? 'SHIPPING LOCKED (AWAITING CLIENT CONFIRM)' : isEs ? 'ENVÍO BLOQUEADO (ESPERANDO CONFIRMACIÓN)' : 'SPEDIZIONE BLOCCATA (ATTESA CONFERMA CLIENTE)')}</span>`;
+          btnShip.onclick = shipParcelAndCloseActivity;
         } else if (!isCreatorStripeVerifiedPipe) {
           btnShip.classList.remove('hidden');
           btnShip.className = 'w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-sans font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 border border-white/25 shadow-sm active:scale-95 transition cursor-pointer';
@@ -29668,7 +29756,26 @@ END-ISO-10303-21;`;
         return;
       }
 
-      const activeReq = AppState.loadedRequestInStudio || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted)) || AppState.activeEscrowOrder;
+      const activeReq = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id && Array.isArray(AppState.broadcastRequests) && AppState.broadcastRequests.find(r => r && r.id === AppState.activeEscrowOrder.id))
+        || AppState.loadedRequestInStudio
+        || AppState.activeEscrowOrder
+        || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted));
+      const isClientApprovedForShip = Boolean(
+        AppState.clientApprovedQc ||
+        (activeReq && (activeReq.clientApprovedQc === true || activeReq.qcStatus === 'approvato_dal_cliente')) ||
+        (AppState.activeEscrowOrder && (AppState.activeEscrowOrder.clientApprovedQc === true || AppState.activeEscrowOrder.qcStatus === 'approvato_dal_cliente'))
+      );
+      if (!isClientApprovedForShip) {
+        showToast(
+          isEn
+            ? 'Shipping locked: wait for the Client to click "Confirm" on the 3 QC photos first.'
+            : isEs
+            ? 'Envío bloqueado: espera a que el Cliente confirme las 3 fotos QC primero.'
+            : 'Spedizione bloccata: attendi che il cliente clicchi su "Conferma" dopo aver visionato le 3 foto QC.',
+          'warning'
+        );
+        return;
+      }
       if (activeReq && activeReq.escrowPaid !== true && !(AppState.activeEscrowOrder && AppState.activeEscrowOrder.escrowPaid === true)) {
         showToast(
           isEn
@@ -30161,41 +30268,27 @@ END-ISO-10303-21;`;
 
     function sendQcDecisionEmailToCreator(order, decision, reason) {
       if (!reason) reason = '';
-      if (!order) order = AppState.activeEscrowOrder || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted)) || {};
+      const rawOrder = order || AppState.activeEscrowOrder || AppState.loadedRequestInStudio || {};
+      const matchedFromList = (rawOrder.id && Array.isArray(AppState.broadcastRequests))
+        ? AppState.broadcastRequests.find(r => r && String(r.id) === String(rawOrder.id))
+        : null;
+      const effOrder = matchedFromList ? { ...rawOrder, ...matchedFromList } : rawOrder;
       const lang = currentLang || 'it';
       const isEn = lang === 'en';
       const isEs = lang === 'es';
 
-      const orderId = order.id || '';
+      const orderId = effOrder.id || '';
       if (!orderId) {
         console.log('Skipping QC decision email: missing orderId');
         return;
       }
-      const partTitle = order.title || (isEn ? 'Custom Component' : isEs ? 'Pieza Personalizada' : 'Componente Personalizzato');
-      const clientName = order.clientName || AppState.user?.name || (isEn ? 'Client' : isEs ? 'Cliente' : 'Cliente');
-      const makerName = order.maker || (isEn ? 'Certified Maker' : isEs ? 'Creador Certificado' : 'Maker Certificato');
-      const makerEmail = (order && order.makerEmail) || '';
-      const activityUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl('/activity') : 'https://print-forge-seven.vercel.app/activity';
+      const partTitle = effOrder.title || (isEn ? 'Custom Component' : isEs ? 'Pieza Personalizada' : 'Componente Personalizzato');
+      const clientName = effOrder.clientName || AppState.user?.name || (isEn ? 'Client' : isEs ? 'Cliente' : 'Cliente');
+      const makerName = effOrder.maker || (isEn ? 'Certified Creator' : isEs ? 'Creador Certificado' : 'Creator Certificato');
+      const makerEmail = (effOrder && effOrder.makerEmail) || '';
+      const escrowDirectPath = '/escrow/' + encodeURIComponent(String(orderId));
+      const escrowDirectUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl(escrowDirectPath) : ('https://print-forge-seven.vercel.app' + escrowDirectPath);
       const chatUrl = (typeof getLifecycleAppUrl === 'function') ? getLifecycleAppUrl('/chat') : 'https://print-forge-seven.vercel.app/chat';
-
-      if (typeof sendLifecycleEmailViaApi === 'function') {
-        sendLifecycleEmailViaApi({
-          eventType: decision === 'approved' ? 'qc_approved' : 'qc_rejected',
-          orderId: orderId,
-          requestRow: order,
-          clientEmail: order.clientEmail || (AppState.user && AppState.user.email) || '',
-          makerEmail: makerEmail,
-          clientName: clientName,
-          makerName: makerName,
-          qcReason: reason,
-          reason: reason
-        });
-      }
-
-      if (!makerEmail || !makerEmail.includes('@')) {
-        console.log('Skipping local maker email log: resolved server-side via orderId');
-        return;
-      }
 
       let subject = '';
       let body = '';
@@ -30203,149 +30296,92 @@ END-ISO-10303-21;`;
 
       if (decision === 'approved') {
         if (isEn) {
-          subject = '🎉 QC Photos Approved by Client! Shipping Label Unlocked #' + orderId;
-          summary = 'Client "' + clientName + '" inspected and approved all 3 QC photos for "' + partTitle + '". Your PDF shipping label is now unlocked.';
+          subject = `QC Outcome: Client has accepted the 3 photos (#${orderId}) — printed.`;
+          summary = `Client "${clientName}" accepted the 3 QC photos for "${partTitle}". Shipping & tracking are now unlocked.`;
           body = [
-            'Dear ' + makerName + ',',
+            `Dear ${makerName},`,
             '',
-            'Great news! Client "' + clientName + '" has thoroughly inspected and APPROVED all 3 verification photos for job "' + partTitle + '" (#' + orderId + ').',
+            `Client "${clientName}" has inspected and ACCEPTED the 3 QC photos for "${partTitle}" (#${orderId}).`,
             '',
-            '✓ QC INSPECTION RESULT: APPROVED',
-            '• Visual geometry & print bed: APPROVED',
-            '• Caliper measurements & tolerances: APPROVED',
-            '• Protective packaging: APPROVED',
+            `You can now generate the Packlink PRO label and proceed with tracked shipping in your Escrow Room:`,
+            escrowDirectUrl,
             '',
-            '📦 SHIPPING ACTION REQUIRED:',
-            '1. Your prepaid Packlink PRO courier shipping label (PDF) is now UNLOCKED in your workstation.',
-            '2. Download and print the label, then affix it securely to the sealed parcel.',
-            '3. Hand the parcel over to the courier / pickup drop-off point.',
-            '4. Clicca su "Spedisci pacco" per notificare il tracciamento al cliente.',
-            '',
-            '🛡️ STRIPE ESCROW RELEASE:',
-            '• Escrow funds will automatically be released directly to your account upon the courier delivery scan!',
-            '',
-            'Manage your job in the Printed Workstation:',
-            activityUrl,
-            '',
-            'Best regards,',
-            'The Printed Verification Protocol',
-            'dispatch@printforge.dev'
+            `Best regards,`,
+            `printed.`
           ].join('\n');
         } else if (isEs) {
-          subject = '🎉 ¡Control de Fotos Aprobado por el Cliente! Etiqueta Desbloqueada #' + orderId;
-          summary = 'El cliente "' + clientName + '" ha revisado y aprobado las 3 fotos para "' + partTitle + '". Descarga la etiqueta PDF y entrega el paquete.';
+          subject = `Resultado control QC: el cliente ha aceptado (#${orderId}) — printed.`;
+          summary = `El cliente "${clientName}" ha aceptado las 3 fotos QC de "${partTitle}". El envío queda desbloqueado.`;
           body = [
-            'Estimado/a ' + makerName + ',',
+            `Hola ${makerName},`,
             '',
-            '¡Buenas noticias! El cliente "' + clientName + '" ha revisado y APROBADO las 3 fotos de control para "' + partTitle + '" (#' + orderId + ').',
+            `El cliente "${clientName}" ha revisado y ACEPTADO las 3 fotos de control para "${partTitle}" (#${orderId}).`,
             '',
-            '✓ RESULTADO DEL CONTROL: APROBADO',
-            '• Tu etiqueta de envío prepagada Packlink PRO (PDF) ya está DESBLOQUEADA.',
-            '• Descárgala, imprímela y colócala en el paquete precintado.',
-            '• Entrega el paquete al transportista.',
-            '',
-            'Atentamente,',
-            'Printed Verification Protocol',
-            'dispatch@printforge.dev'
+            `Ya puedes continuar con la etiqueta de envío Packlink PRO y el seguimiento en tu Sala Escrow:`,
+            escrowDirectUrl
           ].join('\n');
         } else {
-          subject = '🎉 Collaudo Confermato dal Cliente! Etichetta Spedizione Sbloccata #' + orderId;
-          summary = 'Il cliente "' + clientName + '" ha visionato e APPROVATO le 3 foto di collaudo per "' + partTitle + '". L\'etichetta PDF di spedizione è ora sbloccata nel tuo pannello.';
+          subject = `Esito collaudo: il cliente ha accettato (#${orderId}) — printed.`;
+          summary = `Il cliente "${clientName}" ha accettato le 3 foto di collaudo per "${partTitle}". Spedizione e tracking Packlink PRO ora sbloccati.`;
           body = [
-            'Gentile ' + makerName + ',',
+            `Ciao ${makerName},`,
             '',
-            'Ottime notizie! Il cliente "' + clientName + '" ha visionato ed esaminato con successo le 3 foto di collaudo per la commessa "' + partTitle + '" (#' + orderId + ') e ha CONFERMATO la piena conformità del pezzo!',
+            `Il cliente "${clientName}" ha visionato e HA ACCETTATO tutte e 3 le foto di collaudo per "${partTitle}" (#${orderId}).`,
             '',
-            '📸 PROTOCOLLO COLLAUDO FOTOGRAFICO: APPROVATO AL 100%',
-            '• Foto 1 (Componente sul piatto di stampa): CONFORME',
-            '• Foto 2 (Misurazione calibro centesimale): CONFORME',
-            '• Foto 3 (Pacco sigillato pronto per il ritiro): CONFORME',
+            `La spedizione e il tracking Packlink PRO sono ora sbloccati. Apri la tua Escrow Room per scaricare l'etichetta PDF e spedire il pacco:`,
+            escrowDirectUrl,
             '',
-            '📦 PROSSIMI PASSI PER LA SPEDIZIONE:',
-            '1. L\'etichetta di spedizione corriere (PDF Packlink PRO) è ora UFFICIALMENTE SBLOCCATA nel tuo pannello operativo.',
-            '2. Clicca su "SCARICA ETICHETTA DI SPEDIZIONE (PDF)" per scaricarla e stamparla.',
-            '3. Applica l\'etichetta sulla scatola sigillata e affidala al corriere espresso.',
-            '4. Clicca su "Spedisci Pacco (Affida al corriere)" per notificare il tracciamento al cliente.',
-            '',
-            '🛡️ GARANZIA DI PAGAMENTO ESCROW:',
-            '• Il 100% dei fondi rimane custodito in garanzia fiduciaria Stripe e verrà svincolato automaticamente sul tuo conto non appena il corriere scansionerà la consegna a destinazione.',
-            '',
-            'Accedi alla tua area operativa Printed:',
-            activityUrl,
-            '',
-            'Cordiali saluti,',
-            'Il Team Printed Quality & Dispatch',
-            'dispatch@printforge.dev'
+            `Cordiali saluti,`,
+            `Il Team printed.`
           ].join('\n');
         }
       } else {
-        // rejected / revision requested
         if (isEn) {
-          subject = '⚠️ Revision Requested by Client #' + orderId + ' — ' + partTitle;
-          summary = 'Client "' + clientName + '" requested adjustments on the QC photos: "' + reason + '". Please inspect details in Deal Chat.';
+          subject = `QC Outcome: Client has rejected the 3 photos (#${orderId}) — printed.`;
+          summary = `Client "${clientName}" rejected the 3 QC photos: "${reason}". Shipping remains locked.`;
           body = [
-            'Dear ' + makerName + ',',
+            `Dear ${makerName},`,
             '',
-            'Client "' + clientName + '" has inspected the verification photos for "' + partTitle + '" (#' + orderId + ') and requested a REVISION before shipping:',
+            `Client "${clientName}" has inspected and REJECTED the 3 QC photos for "${partTitle}" (#${orderId}).`,
+            `Notes: "${reason}"`,
             '',
-            'REVISION DETAILS FROM CLIENT:',
-            '"' + reason + '"',
+            `Shipping remains locked until updated QC photos are uploaded and accepted. Open your Escrow Room or 1-on-1 Chat:`,
+            escrowDirectUrl,
             '',
-            'REQUIRED ACTIONS:',
-            '1. Open the 1-1 Deal Chat with the client to align on the needed adjustments.',
-            '2. Refine the component or take clearer QC photos.',
-            '3. Once updated, upload the revised photos for the client\'s confirmation to unlock the shipping label.',
-            '',
-            'Open Deal Chat: ' + chatUrl,
-            '',
-            'Best regards,',
-            'Printed Quality Team',
-            'dispatch@printforge.dev'
+            `Best regards,`,
+            `printed.`
           ].join('\n');
         } else if (isEs) {
-          subject = '⚠️ Revisión Solicitada por el Cliente #' + orderId + ' — ' + partTitle;
-          summary = 'El cliente "' + clientName + '" ha solicitado una revisión: "' + reason + '". Consulta el chat.';
+          subject = `Resultado control QC: el cliente ha rechazado (#${orderId}) — printed.`;
+          summary = `El cliente "${clientName}" ha rechazado las 3 fotos QC: "${reason}". El envío permanece bloqueado.`;
           body = [
-            'Estimado/a ' + makerName + ',',
+            `Hola ${makerName},`,
             '',
-            'El cliente "' + clientName + '" ha solicitado una revisión para "' + partTitle + '" (#' + orderId + '):',
-            '"' + reason + '"',
-            '',
-            'Abre el chat 1-1 con el cliente para coordinar las correcciones.',
-            chatUrl,
-            '',
-            'Printed Quality Team'
+            `El cliente "${clientName}" ha RECHAZADO las 3 fotos de control para "${partTitle}" (#${orderId}): "${reason}".`,
+            `El envío permanece bloqueado hasta nueva aprobación:`,
+            escrowDirectUrl
           ].join('\n');
         } else {
-          subject = '⚠️ Richiesta Revisione Collaudo #' + orderId + ' — ' + partTitle;
-          summary = 'Il cliente "' + clientName + '" ha esaminato le foto di collaudo per "' + partTitle + '" e richiede una revisione prima della spedizione. Note: "' + reason + '".';
+          subject = `Esito collaudo: il cliente ha rifiutato (#${orderId}) — printed.`;
+          summary = `Il cliente "${clientName}" ha rifiutato le 3 foto di collaudo per "${partTitle}". Note: "${reason}". Spedizione bloccata.`;
           body = [
-            'Gentile ' + makerName + ',',
+            `Ciao ${makerName},`,
             '',
-            'Il cliente "' + clientName + '" ha esaminato le 3 foto di collaudo per il componente "' + partTitle + '" (#' + orderId + ') e ha richiesto un PERFEZIONAMENTO / REVISIONE prima dell\'autorizzazione alla spedizione.',
+            `Il cliente "${clientName}" ha visionato e HA RIFIUTATO le 3 foto di collaudo per "${partTitle}" (#${orderId}).`,
             '',
-            '📝 NOTE DEL CLIENTE SULLA REVISIONE:',
-            '"' + reason + '"',
+            `Note: "${reason}"`,
             '',
-            '🛠️ AZIONI CONSIGLIATE:',
-            '1. Apri la Deal Chat 1-1 per comunicare direttamente con il cliente e chiarire ogni dettaglio.',
-            '2. Esegui la correzione richiesta (es. rimozione supporti, rifinitura o nuova inquadratura quota critica).',
-            '3. Carica nuovamente le foto nel banco di lavoro: il cliente potrà confermarle immediatamente e sbloccare l\'etichetta PDF.',
-            '',
-            'Apri subito la Deal Chat con il cliente:',
-            chatUrl,
-            '',
-            'Cordiali saluti,',
-            'Il Team Printed Quality & Mediation',
-            'dispatch@printforge.dev'
+            `La spedizione resta bloccata fino a nuova validazione delle foto QC. Apri la tua Escrow Room o la Chat 1-1:`,
+            escrowDirectUrl,
+            chatUrl
           ].join('\n');
         }
       }
 
-      recordSentEmail({
-        to: makerEmail,
-        from: 'dispatch@printforge.dev',
-        senderName: 'Printed Quality Dispatch',
+      const emailLogPayload = {
+        to: makerEmail || 'creator@printed',
+        from: 'Printed',
+        senderName: 'printed. Quality Dispatch',
         subject: subject,
         summary: summary,
         body: body,
@@ -30355,30 +30391,71 @@ END-ISO-10303-21;`;
         requestId: orderId,
         skipApiSend: true,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      });
+      };
+
+      if (typeof sendLifecycleEmailViaApi === 'function') {
+        sendLifecycleEmailViaApi({
+          eventType: decision === 'approved' ? 'qc_approved' : 'qc_rejected',
+          orderId: orderId,
+          requestRow: effOrder,
+          clientEmail: effOrder.clientEmail || (AppState.user && AppState.user.email) || '',
+          makerEmail: makerEmail,
+          clientName: clientName,
+          makerName: makerName,
+          qcReason: reason,
+          reason: reason
+        }).then((apiRes) => {
+          if (apiRes && apiRes.ok && apiRes.data && apiRes.data.realDelivered) {
+            if (makerEmail && makerEmail.includes('@')) {
+              recordSentEmail(emailLogPayload);
+            }
+          } else {
+            const errCode = (apiRes && apiRes.data && apiRes.data.code) || '';
+            console.warn('[QC Decision Email] Invio reale non completato (nessuna simulazione):', apiRes && apiRes.data ? apiRes.data : apiRes);
+            if (typeof showToast === 'function') {
+              showToast(
+                isEn
+                  ? (errCode === 'missing_smtp_credentials'
+                      ? 'Decision saved. Email to Creator not sent: SMTP email provider not configured.'
+                      : 'Decision saved, but real email delivery to Creator failed.')
+                  : (errCode === 'missing_smtp_credentials'
+                      ? 'Esito salvato. Email al creator non inviata: provider SMTP non configurato sul server.'
+                      : 'Esito salvato, ma invio email reale al creator non riuscito.'),
+                'warning'
+              );
+            }
+          }
+        }).catch((mailErr) => {
+          console.warn('[QC Decision Email] Errore API:', mailErr);
+        });
+      }
 
       const notifHeader = decision === 'approved'
-        ? (isEn ? '🎉 CLIENT APPROVED QC PHOTOS' : isEs ? '🎉 FOTOS DE CONTROL APROBADAS' : '🎉 COLLAUDO FOTO APPROVATO DAL CLIENTE')
-        : (isEn ? '⚠️ QC REVISION REQUESTED BY CLIENT' : isEs ? '⚠️ REVISIÓN SOLICITADA POR EL CLIENTE' : '⚠️ RICHIESTA REVISIONE DAL CLIENTE');
+        ? (isEn ? '🎉 CLIENT ACCEPTED QC PHOTOS' : isEs ? '🎉 EL CLIENTE ACEPTÓ LAS FOTOS QC' : '✓ IL CLIENTE HA ACCETTATO LE 3 FOTO QC')
+        : (isEn ? '⚠️ CLIENT REJECTED QC PHOTOS' : isEs ? '⚠️ EL CLIENTE RECHAZÓ LAS FOTOS QC' : '⚠️ IL CLIENTE HA RIFIUTATO LE 3 FOTO QC');
       const notifBody = decision === 'approved'
-        ? (isEn ? 'Client confirmed photos for #' + orderId + '. Shipping label unlocked!' : 'Il cliente ha confermato le foto per #' + orderId + '. Etichetta PDF sbloccata!')
-        : (isEn ? 'Client requested revision for #' + orderId + ': "' + reason + '". Check Deal Chat.' : 'Il cliente ha richiesto modifiche per #' + orderId + ': "' + reason + '". Controlla la chat.');
+        ? (isEn ? 'Client accepted photos for #' + orderId + '. Shipping unlocked!' : 'Il cliente ha accettato le 3 foto per #' + orderId + '. Spedizione e tracking sbloccati!')
+        : (isEn ? 'Client rejected QC photos for #' + orderId + ': "' + reason + '". Shipping locked.' : 'Il cliente ha rifiutato il collaudo per #' + orderId + ': "' + reason + '". Spedizione bloccata.');
 
-      addAppNotification(notifHeader, notifBody, {
-        type: decision === 'approved' ? 'qc_approved' : 'qc_rejected',
-        requestId: orderId,
-        targetPage: 'studio'
-      });
+      if (typeof addAppNotification === 'function') {
+        addAppNotification(notifHeader, notifBody, {
+          type: decision === 'approved' ? 'qc_approved' : 'qc_rejected',
+          requestId: orderId,
+          targetPage: 'order-room'
+        });
+      }
 
-      dispatchEmailWebhook('qc_client_decision', {
-        decision: decision,
-        reason: reason,
-        requestId: orderId,
-        makerEmail: makerEmail,
-        makerName: makerName,
-        clientName: clientName,
-        title: partTitle
-      });
+      if (typeof dispatchEmailWebhook === 'function') {
+        dispatchEmailWebhook('qc_client_decision', {
+          decision: decision,
+          reason: reason,
+          requestId: orderId,
+          makerEmail: makerEmail,
+          makerName: makerName,
+          clientName: clientName,
+          title: partTitle
+        });
+      }
     }
     window.sendQcDecisionEmailToCreator = sendQcDecisionEmailToCreator;
 
@@ -30396,65 +30473,42 @@ END-ISO-10303-21;`;
       const lang = (typeof currentLang !== 'undefined' && currentLang) || localStorage.getItem('printforge_lang') || 'it';
       const isEn = lang === 'en';
       const isEs = lang === 'es';
-      const isCreator = AppState.user && AppState.user.role === 'creator';
 
       // Identifica in modo univoco l'ordine attivo
-      const activeReq = AppState.loadedRequestInStudio 
-        || AppState.activeEscrowOrder 
-        || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.id === AppState.activeDealRfpId)) 
+      const activeId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || null;
+      const activeReq = (activeId && Array.isArray(AppState.broadcastRequests) && AppState.broadcastRequests.find(r => r && String(r.id) === String(activeId)))
+        || AppState.loadedRequestInStudio
+        || AppState.activeEscrowOrder
         || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted && !r.isCompleted && !r.isClosed));
+      const isCreator = (activeReq && typeof isUserCreatorForOrder === 'function')
+        ? isUserCreatorForOrder(activeReq)
+        : Boolean(AppState.user && AppState.user.role === 'creator');
 
       // Verifica foto per QUESTO specifico ordine
       const orderPhotos = (activeReq && activeReq.qcPhotos && activeReq.qcPhotos.length) 
         ? activeReq.qcPhotos 
         : (AppState.cadQcFiles || []);
-      const hasPhotos = (orderPhotos.length >= 3) || AppState.stage2Completed || Boolean(activeReq && (activeReq.hasQcPhotos || activeReq.clientApprovedQc));
+      const isCreatorValidated = Boolean(activeReq && typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(activeReq));
+      const hasPhotos = (orderPhotos.length >= 3 && (isCreatorValidated || AppState.stage2Completed)) || Boolean(activeReq && activeReq.clientApprovedQc);
 
-      // Se non ci sono ancora 3 foto caricate per questo ordine
+      // Se non ci sono ancora 3 foto validate per questo ordine (nessuna foto visibile e nessuna auto-conferma)
       if (!hasPhotos) {
         const clientDisputeCard = document.getElementById('clientShippingInfoCard');
         if (clientDisputeCard) {
           clientDisputeCard.classList.add('hidden');
           clientDisputeCard.style.setProperty('display', 'none', 'important');
         }
+        AppState.clientApprovedQc = false;
         container.innerHTML = 
-          '<div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center gap-2 text-zinc-400 text-[10.5px] font-mono">' +
-            '<i data-lucide="clock" class="w-4 h-4 text-zinc-500 shrink-0"></i>' +
-            '<span>' + (isEn ? 'Waiting for the Maker to complete printing and upload all 3 QC photos...' : isEs ? 'En espera de que el Creador suba las 3 fotos de control...' : 'In attesa che il Maker completi la stampa e carichi le 3 foto di collaudo.') + '</span>' +
+          '<div class="p-3 rounded-xl bg-[#0B0C0F] border border-white/[0.08] flex items-center gap-2 text-zinc-400 text-[11px] font-mono">' +
+            '<i data-lucide="lock" class="w-4 h-4 text-zinc-500 shrink-0"></i>' +
+            '<span>' + (isEn ? 'Waiting for the Creator to upload all 3 QC photos...' : isEs ? 'En espera de que el Creador suba las 3 fotos de control...' : 'In attesa che il Creator carichi e invii tutte e 3 le foto QC.') + '</span>' +
           '</div>';
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
         return;
       }
 
-      // Se ordine da vetrina: conformità fotografica già certificata all'origine
-      if (activeReq && activeReq.isShowcaseOrder) {
-        container.innerHTML = 
-          '<div class="p-3.5 rounded-xl bg-gradient-to-r from-emerald-500/15 via-[#0e1613] to-[#0A0D10] border border-emerald-500/40 shadow-lg space-y-1.5">' +
-            '<div class="flex items-center justify-between">' +
-              '<div class="flex items-center gap-2">' +
-                '<div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">' +
-                  '<i data-lucide="check-check" class="w-4 h-4"></i>' +
-                '</div>' +
-                '<div>' +
-                  '<span class="text-xs font-mono font-bold text-emerald-300 block leading-tight">' +
-                    (isEn ? '✓ SHOWCASE ORDER: TECH SPECS & QC PRE-VERIFIED' : isEs ? '✓ PEDIDO DE ESCAPARATE: FOTOS YA CERTIFICADAS' : '✓ ORDINE DA VETRINA: FOTO E SPECIFICHE PRE-CONVALIDATE') +
-                  '</span>' +
-                  '<span class="text-[10px] text-zinc-400 block font-sans">' +
-                    (isEn ? 'Workpiece certified in showcase and chat. Shipping label unlocked directly for fulfillment.' : isEs ? 'Pieza certificada en escaparate. Etiqueta desbloqueada.' : 'Pezzo certificato in vetrina e chat. Etichetta corriere sbloccata direttamente per la spedizione.') +
-                  '</span>' +
-                '</div>' +
-              '</div>' +
-              '<span class="text-[9px] font-mono text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30 font-bold shrink-0">' +
-                (isEn ? 'LABEL UNLOCKED' : 'ETICHETTA SBLOCCATA') +
-              '</span>' +
-            '</div>' +
-          '</div>';
-        AppState.clientApprovedQc = true;
-        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-        return;
-      }
-
-      // STATO SPECIFICO DI QUESTO ORDINE DA SUPABASE
+      // STATO SPECIFICO DI QUESTO ORDINE DA SUPABASE (NESSUNA AUTO-CONFERMA)
       const isOrderApproved = Boolean(activeReq && (activeReq.clientApprovedQc === true || activeReq.qcStatus === 'approvato_dal_cliente'));
       const isOrderRevision = Boolean(activeReq && activeReq.qcStatus === 'revisione_richiesta' && !isOrderApproved);
 
@@ -30468,7 +30522,7 @@ END-ISO-10303-21;`;
         if (isOrderApproved) AppState.activeEscrowOrder.qcStatus = 'approvato_dal_cliente';
       }
 
-      // Sincronizza lo stato istantaneo su AppState per il download dell'etichetta
+      // Sincronizza lo stato istantaneo su AppState per il download dell'etichetta e spedizione
       AppState.clientApprovedQc = isOrderApproved;
 
       // =========================================================================
@@ -30477,67 +30531,59 @@ END-ISO-10303-21;`;
       if (isCreator) {
         if (isOrderApproved) {
           container.innerHTML = 
-            '<div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-md">' +
+            '<div class="p-3 rounded-xl bg-[#111216] border border-white/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
               '<div class="flex items-center gap-2">' +
-                '<div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">' +
+                '<div class="w-7 h-7 rounded-lg bg-white text-black flex items-center justify-center shrink-0">' +
                   '<i data-lucide="check-check" class="w-4 h-4"></i>' +
                 '</div>' +
                 '<div>' +
-                  '<span class="text-xs font-mono font-bold text-emerald-300 block leading-tight">' +
-                    (isEn ? '✓ QC PHOTOS APPROVED BY CLIENT' : isEs ? '✓ FOTOS APROBADAS POR EL CLIENTE' : '✓ COLLAUDO APPROVATO DAL CLIENTE') +
+                  '<span class="text-xs font-mono font-bold text-white block leading-tight">' +
+                    (isEn ? '✓ CLIENT ACCEPTED QC PHOTOS' : isEs ? '✓ CLIENTE ACEPTÓ LAS 3 FOTOS' : '✓ IL CLIENTE HA ACCETTATO LE 3 FOTO QC') +
                   '</span>' +
                   '<span class="text-[10px] text-zinc-400 block font-sans">' +
-                    (isEn ? 'Shipping label is unlocked. Download PDF and hand parcel to courier.' : isEs ? 'Etiqueta de envío desbloqueada. Descarga el PDF y entrega el paquete.' : 'Etichetta PDF di spedizione sbloccata. Procedi con il download e affida il pacco.') +
+                    (isEn ? 'Shipping label and tracking unlocked. Hand parcel to courier.' : isEs ? 'Etiqueta de envío desbloqueada. Entrega el paquete.' : 'Etichetta PDF e spedizione sbloccate. Puoi generare l\'etichetta e spedire il pacco.') +
                   '</span>' +
                 '</div>' +
               '</div>' +
-              '<span class="text-[9px] font-mono text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30 font-bold self-start sm:self-auto shrink-0">' +
-                (isEn ? 'LABEL UNLOCKED' : 'ETICHETTA SBLOCCATA') +
+              '<span class="text-[9px] font-mono text-black bg-white px-2.5 py-0.5 rounded font-bold self-start sm:self-auto shrink-0">' +
+                (isEn ? 'SHIPPING UNLOCKED' : 'SPEDIZIONE SBLOCCATA') +
               '</span>' +
             '</div>';
         } else if (isOrderRevision) {
           container.innerHTML = 
-            '<div class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 space-y-2 shadow-md">' +
+            '<div class="p-3 rounded-xl bg-[#111216] border border-white/20 space-y-2">' +
               '<div class="flex items-center justify-between">' +
                 '<div class="flex items-center gap-2">' +
-                  '<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>' +
-                  '<span class="text-xs font-mono font-bold text-amber-300">' +
-                    (isEn ? '⚠️ CLIENT REQUESTED REVISION' : isEs ? '⚠️ EL CLIENTE SOLICITÓ REVISIÓN' : '⚠️ IL CLIENTE HA RICHIESTO UNA REVISIONE') +
+                  '<i data-lucide="alert-triangle" class="w-4 h-4 text-zinc-200 shrink-0"></i>' +
+                  '<span class="text-xs font-mono font-bold text-white">' +
+                    (isEn ? 'CLIENT REJECTED QC PHOTOS' : isEs ? 'EL CLIENTE RECHAZÓ LAS FOTOS QC' : 'IL CLIENTE HA RIFIUTATO LE 3 FOTO QC') +
                   '</span>' +
                 '</div>' +
-                '<span class="text-[9px] font-mono text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-500/30 font-bold">' +
-                  (isEn ? 'REVISION NEEDED' : 'REVISIONE NECESSARIA') +
+                '<span class="text-[9px] font-mono text-zinc-200 bg-[#0B0C0F] px-2 py-0.5 rounded border border-white/15 font-bold">' +
+                  (isEn ? 'SHIPPING LOCKED' : 'SPEDIZIONE BLOCCATA') +
                 '</span>' +
               '</div>' +
-              '<p class="text-[10.5px] text-zinc-300 font-sans leading-relaxed">' +
-                (isEn ? 'The client requested adjustments on the QC photos. Check Deal Chat to see notes.' : isEs ? 'El cliente solicitó ajustes. Revisa el chat para ver las notas.' : 'Il cliente ha esaminato le foto e ha richiesto modifiche. Apri la Deal Chat per comunicare.') +
+              '<p class="text-[10.5px] text-zinc-400 font-sans leading-relaxed">' +
+                (isEn ? 'The client rejected the QC photos. Upload 3 new QC photos above or message in 1-on-1 Chat.' : isEs ? 'El cliente rechazó las fotos. Sube 3 nuevas fotos o abre el Chat 1-1.' : 'Il cliente ha rifiutato il collaudo. Carica 3 nuove foto QC dal pannello sopra oppure scrivi nella Chat 1-1.') +
               '</p>' +
-              '<div class="flex items-center gap-2 pt-1">' +
-                '<button type="button" onclick="openDealChatFromEscrow()" class="btn-kowalski-secondary py-1.5 px-3 rounded-lg text-xs font-bold font-mono">' +
-                  (isEn ? 'OPEN DEAL CHAT' : 'APRI DEAL CHAT') +
-                '</button>' +
-              '</div>' +
             '</div>';
         } else {
-          // Stato Iniziale: In attesa di approvazione cliente per QUESTO ordine (Etichetta Bloccata)
           container.innerHTML = 
-            '<div class="p-3.5 rounded-xl bg-gradient-to-r from-amber-500/10 via-[#181510] to-[#121319] border border-amber-500/30 space-y-2 shadow-xl">' +
+            '<div class="p-3.5 rounded-xl bg-[#111216] border border-white/[0.12] space-y-2">' +
               '<div class="flex items-center justify-between border-b border-white/[0.08] pb-1.5">' +
-                '<div class="flex items-center gap-1.5">' +
-                  '<span class="text-[10.5px] font-mono font-bold text-amber-300 uppercase tracking-wider">' +
-                    (isEn ? 'AWAITING CLIENT INSPECTION & CONFIRMATION' : isEs ? 'EN ESPERA DE CONFIRMACIÓN DEL CLIENTE' : 'IN ATTESA DI CONFERMA COLLAUDO CLIENTE') +
-                  '</span>' +
-                '</div>' +
-                '<span class="text-[8.5px] font-mono text-amber-400 bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 rounded font-bold uppercase">' +
-                  (isEn ? 'LABEL LOCKED' : isEs ? 'ETIQUETA BLOQUEADA' : '🔒 ETICHETTA BLOCCATA') +
+                '<span class="text-[10.5px] font-mono font-bold text-white uppercase tracking-wider">' +
+                  (isEn ? 'AWAITING CLIENT DECISION' : isEs ? 'ESPERANDO DECISIÓN DEL CLIENTE' : 'ATTESA RISPOSTA CLIENTE (CONFERMA / RIFIUTA)') +
+                '</span>' +
+                '<span class="text-[8.5px] font-mono text-zinc-300 bg-[#0B0C0F] border border-white/15 px-2 py-0.5 rounded font-bold uppercase">' +
+                  (isEn ? 'SHIPPING LOCKED' : isEs ? 'ENVÍO BLOQUEADO' : 'SPEDIZIONE BLOCCATA') +
                 '</span>' +
               '</div>' +
-              '<p class="text-[11px] text-zinc-300 font-sans leading-tight">' +
+              '<p class="text-[11px] text-zinc-400 font-sans leading-tight">' +
                 (isEn 
-                  ? 'The 3 QC photos are ready. The client must inspect them and click <strong>Confirm</strong> in their Escrow Room to unlock your shipping label PDF.' 
+                  ? 'All 3 QC photos have been sent. The client must click <strong>Confirm</strong> in their Escrow Room before you can ship.' 
                   : isEs
-                  ? 'Las 3 fotos están listas. El cliente debe revisarlas y pulsar <strong>Confirmar</strong> para desbloquear la etiqueta de envío PDF.'
-                  : 'Le 3 foto di collaudo sono state caricate. Il cliente deve visionarle e cliccare su <strong>"Conferma"</strong> nella sua Escrow Room per sbloccare la tua etichetta di spedizione PDF.') +
+                  ? 'Las 3 fotos QC fueron enviadas. El cliente debe pulsar <strong>Confirmar</strong> para desbloquear el envío.'
+                  : 'Le 3 foto di collaudo sono state inviate al cliente. La spedizione si sblocca solo dopo il click su <strong>"Conferma"</strong> del cliente.') +
               '</p>' +
             '</div>';
         }
@@ -30550,81 +30596,85 @@ END-ISO-10303-21;`;
       // =========================================================================
       if (isOrderApproved) {
         container.innerHTML = 
-          '<div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-md">' +
-            '<div class="flex items-center gap-2">' +
-              '<div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">' +
+          '<div class="p-3.5 rounded-xl bg-[#111216] border border-white/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-2.5">' +
+              '<div class="w-7 h-7 rounded-lg bg-white text-black flex items-center justify-center shrink-0">' +
                 '<i data-lucide="check-check" class="w-4 h-4"></i>' +
               '</div>' +
               '<div>' +
-                '<span class="text-xs font-mono font-bold text-emerald-300 block leading-tight">' +
-                  (isEn ? '✓ QC PHOTOS CONFIRMED BY YOU' : isEs ? '✓ FOTOS CONFIRMADAS POR TI' : '✓ COLLAUDO FOTOGRAFICO CONFERMATO DA TE') +
+                '<span class="text-xs font-mono font-bold text-white block leading-tight">' +
+                  (isEn ? '✓ QC PHOTOS CONFIRMED BY YOU' : isEs ? '✓ FOTOS CONFIRMADAS POR TI' : '✓ COLLAUDO CONFERMATO DA TE') +
                 '</span>' +
-                '<span class="text-[10px] text-zinc-400 block font-sans">' +
-                  (isEn ? 'Shipping label unlocked. Maker notified to hand parcel to courier.' : isEs ? 'Etiqueta de envío desbloqueada. Creador notificado para entregar paquete.' : 'Etichetta di spedizione sbloccata. Maker autorizzato ad affidare il collo al corriere.') +
+                '<span class="text-[10.5px] text-zinc-400 block font-sans">' +
+                  (isEn ? 'Creator notified by email. Shipping & tracking are now unlocked.' : isEs ? 'Creador notificado. Envío y seguimiento desbloqueados.' : 'Esito positivo inviato al creator: spedizione e tracking Packlink PRO sbloccati.') +
                 '</span>' +
               '</div>' +
             '</div>' +
-            '<span class="text-[9px] font-mono text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30 font-bold self-start sm:self-auto shrink-0">' +
-              (isEn ? 'LABEL UNLOCKED' : isEs ? 'ETIQUETA DESBLOQUEADA' : 'ETICHETTA SBLOCCATA') +
+            '<span class="text-[9px] font-mono text-black bg-white px-2.5 py-0.5 rounded font-bold self-start sm:self-auto shrink-0">' +
+              (isEn ? 'CONFIRMED' : isEs ? 'CONFIRMADO' : 'CONFERMATO') +
             '</span>' +
           '</div>';
       } else if (isOrderRevision) {
         container.innerHTML = 
-          '<div class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 space-y-2 shadow-md">' +
-            '<div class="flex items-center justify-between">' +
+          '<div class="p-3.5 rounded-xl bg-[#111216] border border-white/20 space-y-2.5">' +
+            '<div class="flex items-center justify-between gap-2">' +
               '<div class="flex items-center gap-2">' +
-                '<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>' +
-                '<span class="text-xs font-mono font-bold text-amber-300">' +
-                  (isEn ? '⚠️ REVISION REQUESTED TO MAKER' : isEs ? '⚠️ REVISIÓN SOLICITADA AL CREADOR' : '⚠️ REVISIONE RICHIESTA AL MAKER') +
+                '<i data-lucide="x-circle" class="w-4 h-4 text-zinc-200 shrink-0"></i>' +
+                '<span class="text-xs font-mono font-bold text-white">' +
+                  (isEn ? 'YOU REJECTED THE QC PHOTOS' : isEs ? 'RECHAZASTE LAS FOTOS QC' : 'HAI RIFIUTATO LE 3 FOTO DI COLLAUDO') +
                 '</span>' +
               '</div>' +
-              '<span class="text-[9px] font-mono text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-500/30 font-bold">' +
-                (isEn ? 'IN REVISION' : 'IN REVISIONE') +
+              '<span class="text-[9px] font-mono text-zinc-200 bg-[#0B0C0F] px-2 py-0.5 rounded border border-white/15 font-bold shrink-0">' +
+                (isEn ? 'SHIPPING LOCKED' : 'SPEDIZIONE BLOCCATA') +
               '</span>' +
             '</div>' +
-            '<p class="text-[10.5px] text-zinc-300 font-sans leading-relaxed">' +
-              (isEn ? 'You requested modifications. The Maker received an email notification and can read your notes in Deal Chat.' : isEs ? 'Has solicitado modificaciones. El creador ha sido notificado por correo.' : 'Hai richiesto delle modifiche. Il Maker ha ricevuto una notifica via email ed è in attesa di definire i dettagli nella Deal Chat.') +
+            '<p class="text-[11px] text-zinc-400 font-sans leading-relaxed">' +
+              (isEn ? 'The Creator has been notified that you rejected the QC photos. Shipping remains locked. Add an optional note or discuss in 1-on-1 Chat.' : isEs ? 'El creador ha sido notificado de tu rechazo. El envío sigue bloqueado.' : 'Il creator è stato notificato dell\'esito negativo e la spedizione resta bloccata. Puoi aggiungere una nota o scrivergli in Chat 1-1.') +
             '</p>' +
-            '<div class="flex items-center gap-2 pt-1">' +
-              '<button type="button" onclick="clientConfirmQcPhotos()" class="btn-kowalski-primary py-1.5 px-3 rounded-lg text-xs font-bold font-mono">' +
-                (isEn ? 'CONFIRM ANYWAY' : 'CONFERMA COMUNQUE') +
+            '<div class="flex flex-col sm:flex-row gap-2">' +
+              '<input type="text" id="inlineQcRejectReasonInput" class="flex-1 bg-[#0B0C0F] border border-white/15 rounded-xl px-3 py-2 text-xs font-sans text-white placeholder-zinc-500 focus:border-white/40 outline-none" placeholder="' + (isEn ? 'Optional note for creator...' : 'Nota opzionale per il creator...') + '" />' +
+              '<button type="button" onclick="submitInlineQcRejectNote()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black font-sans font-bold text-xs shrink-0 cursor-pointer">' +
+                (isEn ? 'Send note' : 'Invia nota') +
               '</button>' +
-              '<button type="button" onclick="openDealChatFromEscrow()" class="btn-kowalski-secondary py-1.5 px-3 rounded-lg text-xs font-bold font-mono">' +
-                (isEn ? 'OPEN DEAL CHAT' : 'APRI DEAL CHAT') +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-2 pt-0.5">' +
+              '<button type="button" onclick="openDealChatFromEscrow()" class="px-3 py-1.5 rounded-lg bg-[#0B0C0F] hover:bg-white/10 border border-white/20 text-white text-xs font-mono font-bold cursor-pointer">' +
+                (isEn ? 'Open 1-on-1 Chat' : 'Apri Chat 1-1') +
+              '</button>' +
+              '<button type="button" onclick="clientConfirmQcPhotos()" id="btnClientConfirmQc" class="px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-black text-xs font-sans font-bold cursor-pointer">' +
+                (isEn ? 'Confirm anyway' : isEs ? 'Confirmar ahora' : 'Conferma') +
               '</button>' +
             '</div>' +
           '</div>';
       } else {
-        // STATO INIZIALE PER OGNI NUOVO ORDINE: I DUE TASTI CONFERMA E RIMANDA TORNANO DALL'INIZIO!
+        // STATO CLIENTE DOPO SBLOCCO 3 FOTO: TASTI ESPLICITI "CONFERMA" E "RIFIUTA" IN STILE MONOCROMATICO
         container.innerHTML = 
-          '<div class="p-3.5 rounded-xl bg-gradient-to-r from-[#14151f] via-[#101118] to-[#14151f] border-2 border-emerald-400/40 space-y-3 shadow-2xl">' +
+          '<div class="p-4 rounded-xl bg-[#111216] border border-white/[0.12] space-y-3">' +
             '<div class="flex items-center justify-between border-b border-white/[0.08] pb-2">' +
-              '<div class="flex items-center gap-2">' +
-                '<span class="text-xs font-mono font-bold text-white uppercase tracking-wider">' +
-                  (isEn ? 'CLIENT QC VERIFICATION & APPROVAL' : isEs ? 'VERIFICACIÓN Y APROBACIÓN DEL CLIENTE' : 'VERIFICA FOTOGRAFICA & APPROVAZIONE CLIENTE') +
-                '</span>' +
-              '</div>' +
-              '<span class="text-[9px] font-mono text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded font-bold uppercase">' +
+              '<span class="text-xs font-mono font-bold text-white uppercase tracking-wider">' +
+                (isEn ? 'QC INSPECTION DECISION' : isEs ? 'DECISIÓN DE CONTROL QC' : 'VERIFICA 3 FOTO QC · DECISIONE') +
+              '</span>' +
+              '<span class="text-[9px] font-mono text-zinc-200 bg-[#0B0C0F] border border-white/15 px-2 py-0.5 rounded font-bold uppercase">' +
                 (isEn ? 'ACTION REQUIRED' : isEs ? 'ACCIÓN REQUERIDA' : 'AZIONE RICHIESTA') +
               '</span>' +
             '</div>' +
 
-            '<p class="text-[11.5px] text-zinc-200 font-sans leading-relaxed">' +
+            '<p class="text-xs text-zinc-300 font-sans leading-relaxed">' +
               (isEn 
-                ? 'Carefully inspect the 3 photos above (print bed, caliper measurement, sealed box). If the manufactured part satisfies you, click <strong>Confirm</strong> to unlock the shipping label for the Maker. If you see any flaw or issue, click <strong>Reject / Revise</strong> to request adjustments.' 
+                ? 'Inspect the 3 photos above carefully. Click <strong>Confirm</strong> to approve the print and let the Creator ship, or click <strong>Reject</strong> to stop shipping and notify the Creator.' 
                 : isEs
-                ? 'Revisa con atención las 3 fotos superiores (cama, calibre y paquete sellado). Si la pieza es correcta, haz clic en <strong>Confirmar</strong> para desbloquear la etiqueta de envío. Si hay algún defecto, pulsa <strong>Rechazar</strong>.'
-                : 'Esamina con attenzione le 3 foto sopra (opera su piatto, calibro centesimale e pacco sigillato). Se il pezzo è conforme alle tue aspettative, clicca su <strong>Conferma</strong> per sbloccare l\'etichetta di spedizione del Maker. Se riscontri imperfezioni o quote errate, clicca su <strong>Rimanda</strong> per richiedere una correzione.') +
+                ? 'Revisa las 3 fotos superiores. Pulsa <strong>Confirmar</strong> para autorizar el envío o <strong>Rechazar</strong> para detenerlo y notificar al creador.'
+                : 'Esamina con attenzione le 3 foto di collaudo qui sopra. Clicca <strong>Conferma</strong> per autorizzare la spedizione oppure <strong>Rifiuta</strong> per bloccarla e notificare subito il creator.') +
             '</p>' +
 
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">' +
-              '<button type="button" onclick="clientConfirmQcPhotos()" id="btnClientConfirmQc" class="btn-kowalski-primary w-full py-3 px-4 rounded-xl font-cyber font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl active:scale-95 transition cursor-pointer">' +
+              '<button type="button" onclick="clientConfirmQcPhotos()" id="btnClientConfirmQc" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-zinc-200 text-black font-sans font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer">' +
                 '<i data-lucide="check-circle" class="w-4 h-4 text-black"></i>' +
-                '<span>' + (isEn ? '✓ CONFIRM QC PHOTOS' : isEs ? '✓ CONFIRMAR FOTOS' : '✓ CONFERMA COLLAUDO') + '</span>' +
+                '<span>' + (isEn ? 'Confirm' : isEs ? 'Confirmar' : 'Conferma') + '</span>' +
               '</button>' +
-              '<button type="button" onclick="clientRejectQcPhotos()" id="btnClientRejectQc" class="btn-kowalski-secondary w-full py-3 px-4 rounded-xl text-zinc-300 hover:text-white font-cyber font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-white/20 active:scale-95 transition cursor-pointer shadow-md">' +
-                '<i data-lucide="rotate-ccw" class="w-4 h-4 text-zinc-300"></i>' +
-                '<span>' + (isEn ? '⚠️ Richiedi revisione' : isEs ? '⚠️ Solicitar revisión' : '⚠️ RIMANDA (REVISIONE)') + '</span>' +
+              '<button type="button" onclick="clientRejectQcPhotos()" id="btnClientRejectQc" class="w-full py-3 px-4 rounded-xl bg-[#0B0C0F] hover:bg-white/10 text-white font-sans font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-white/25 transition active:scale-95 cursor-pointer">' +
+                '<i data-lucide="x-circle" class="w-4 h-4 text-zinc-300"></i>' +
+                '<span>' + (isEn ? 'Reject' : isEs ? 'Rechazar' : 'Rifiuta') + '</span>' +
               '</button>' +
             '</div>' +
           '</div>';
@@ -30640,45 +30690,41 @@ END-ISO-10303-21;`;
     function clientConfirmQcPhotos() {
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
-      if (AppState.user && AppState.user.role === 'creator') {
+      const activeId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || null;
+      const activeReq = (activeId && Array.isArray(AppState.broadcastRequests) && AppState.broadcastRequests.find(r => r && String(r.id) === String(activeId)))
+        || AppState.loadedRequestInStudio 
+        || AppState.activeEscrowOrder 
+        || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted && !r.isCompleted && !r.isClosed));
+      const isOrderMaker = (activeReq && typeof isUserCreatorForOrder === 'function')
+        ? isUserCreatorForOrder(activeReq)
+        : Boolean(AppState.user && AppState.user.role === 'creator');
+      if (isOrderMaker) {
         showToast(
           isEn
-            ? 'Only the Client can approve the 3 QC photos.'
+            ? 'Only the Client can confirm the 3 QC photos.'
             : 'Solo il Cliente può confermare le 3 foto di collaudo.',
           'warning'
         );
         return;
       }
 
-      // 1. REAZIONE GRAFICA IMMEDIATA SUL PULSANTE AL CLICK
       const btnConfirm = document.getElementById('btnClientConfirmQc');
       if (btnConfirm) {
         btnConfirm.disabled = true;
-        btnConfirm.innerHTML = '<div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div><span>' + (isEn ? 'CONFIRMING...' : isEs ? 'CONFIRMANDO...' : 'CONFERMA IN CORSO...') + '</span>';
-        btnConfirm.classList.add('opacity-90', 'scale-[0.98]', 'ring-4', 'ring-emerald-400/50');
+        btnConfirm.innerHTML = '<div class="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></div><span>' + (isEn ? 'CONFIRMING...' : isEs ? 'CONFIRMANDO...' : 'CONFERMA IN CORSO...') + '</span>';
       }
 
-      // 2. FEEDBACK AUDIO & PARTICELLE DI SUCCESSO
-      playAudioFeedback('success');
-      if (btnConfirm && typeof triggerQcParticleBurst === 'function') {
-        triggerQcParticleBurst(btnConfirm);
-      }
+      if (typeof playAudioFeedback === 'function') playAudioFeedback('success');
 
-      // 3. AGGIORNAMENTO STATO IN MEMORIA E PERSISTENZA PER-ORDINE
       AppState.clientApprovedQc = true;
       AppState.stage2Completed = true;
-
-      const activeReq = AppState.loadedRequestInStudio 
-        || AppState.activeEscrowOrder 
-        || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.id === AppState.activeDealRfpId)) 
-        || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted && !r.isCompleted && !r.isClosed));
 
       if (activeReq) {
         activeReq.clientApprovedQc = true;
         activeReq.qcStatus = 'approvato_dal_cliente';
         activeReq.clientApprovedAt = new Date().toISOString();
 
-        if (AppState.activeEscrowOrder) {
+        if (AppState.activeEscrowOrder && String(AppState.activeEscrowOrder.id) === String(activeReq.id)) {
           AppState.activeEscrowOrder.clientApprovedQc = true;
           AppState.activeEscrowOrder.qcStatus = 'approvato_dal_cliente';
         }
@@ -30690,71 +30736,73 @@ END-ISO-10303-21;`;
           });
         }
 
-        broadcastRealtimeEvent('qc_approved_by_client', {
-          rfpId: activeReq.id,
-          clientName: AppState.user?.name || 'Cliente',
-          approvedAt: new Date().toISOString()
-        });
+        if (typeof broadcastRealtimeEvent === 'function') {
+          broadcastRealtimeEvent('qc_approved_by_client', {
+            rfpId: activeReq.id,
+            clientName: AppState.user?.name || 'Cliente',
+            approvedAt: new Date().toISOString()
+          });
+        }
 
-        // Invia notifica email al creator
+        // Invia subito esito positivo ("ha accettato") al creator
         if (typeof sendQcDecisionEmailToCreator === 'function') {
           sendQcDecisionEmailToCreator(activeReq, 'approved');
         }
       }
 
-      // 4. TRASFORMAZIONE VISIVA IMMEDIATA DEL CONTENITORE
       setTimeout(() => {
         renderClientQcDecisionUI();
         updateEscrowRoom();
         applyRoleGatingForLabelDownload();
         syncPipelineUI();
 
-        const container = document.getElementById('escrowClientQcDecisionActions');
-        if (container) {
-          container.classList.add('ring-4', 'ring-emerald-400/40', 'transition-all', 'duration-500');
-          setTimeout(() => {
-            container.classList.remove('ring-4', 'ring-emerald-400/40');
-          }, 1200);
-        }
-
         const msg = isEn
-          ? '✓ QC photos confirmed! Courier shipping label unlocked for the Maker.'
+          ? '✓ Confirmed! Creator notified and Packlink shipping unlocked.'
           : isEs
-          ? '✓ ¡Fotos de control confirmadas! Etiqueta de envío desbloqueada para el Creador.'
-          : '✓ Collaudo fotografico confermato! Etichetta di spedizione sbloccata per il Maker.';
+          ? '✓ ¡Confirmado! Creador notificado y envío desbloqueado.'
+          : '✓ Collaudo confermato! Il creator è stato avvisato e può procedere con spedizione e tracking.';
         showToast(msg, 'success');
-      }, 220);
+      }, 60);
     }
     window.clientConfirmQcPhotos = clientConfirmQcPhotos;
 
-    function clientRejectQcPhotos() {
-      openQcRevisionModal();
-    }
-    window.clientRejectQcPhotos = clientRejectQcPhotos;
-
-    function submitQcRevisionModal() {
+    function executeClientQcRejection(explicitReason) {
       const isEn = currentLang === 'en';
       const isEs = currentLang === 'es';
+      const activeId = (AppState.activeEscrowOrder && AppState.activeEscrowOrder.id) || AppState.activeDealRfpId || null;
+      const activeReq = (activeId && Array.isArray(AppState.broadcastRequests) && AppState.broadcastRequests.find(r => r && String(r.id) === String(activeId)))
+        || AppState.loadedRequestInStudio 
+        || AppState.activeEscrowOrder 
+        || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted && !r.isCompleted && !r.isClosed));
+      const isOrderMaker = (activeReq && typeof isUserCreatorForOrder === 'function')
+        ? isUserCreatorForOrder(activeReq)
+        : Boolean(AppState.user && AppState.user.role === 'creator');
+      if (isOrderMaker) {
+        showToast(
+          isEn
+            ? 'Only the Client can reject the 3 QC photos.'
+            : 'Solo il Cliente può rifiutare le 3 foto di collaudo.',
+          'warning'
+        );
+        return;
+      }
 
-      const input = document.getElementById('qcRevisionReasonInput');
-      const reason = (input?.value || '').trim() || (isEn ? 'Finishing or dimensions need adjustment' : 'Dettagli di finitura o tolleranza da rivedere');
+      const reason = (typeof explicitReason === 'string' && explicitReason.trim())
+        ? explicitReason.trim()
+        : (isEn ? 'Client rejected the 3 QC photos and requested new verification' : isEs ? 'El cliente rechazó las 3 fotos QC y solicitó revisión' : 'Il cliente ha rifiutato le 3 foto di collaudo e richiede verifica/nuove foto');
 
-      // Feedback sonoro
-      playAudioFeedback('warning');
-      closeQcRevisionModal();
+      if (typeof playAudioFeedback === 'function') playAudioFeedback('warning');
 
       AppState.clientApprovedQc = false;
-      const activeReq = AppState.loadedRequestInStudio 
-        || AppState.activeEscrowOrder 
-        || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.id === AppState.activeDealRfpId)) 
-        || (AppState.broadcastRequests && AppState.broadcastRequests.find(r => r.isAccepted && !r.isCompleted && !r.isClosed));
 
       if (activeReq) {
         activeReq.clientApprovedQc = false;
         activeReq.qcStatus = 'revisione_richiesta';
-        if (AppState.activeEscrowOrder) {
+        activeReq.revisionReason = reason;
+        if (AppState.activeEscrowOrder && String(AppState.activeEscrowOrder.id) === String(activeReq.id)) {
           AppState.activeEscrowOrder.clientApprovedQc = false;
           AppState.activeEscrowOrder.qcStatus = 'revisione_richiesta';
+          AppState.activeEscrowOrder.revisionReason = reason;
         }
         if (!activeReq.messages) activeReq.messages = [];
         const revMsg = {
@@ -30766,7 +30814,7 @@ END-ISO-10303-21;`;
           senderUserId: (AppState.user && (AppState.user.id || AppState.user.userId)) ? String(AppState.user.id || AppState.user.userId).toLowerCase().trim() : '',
           createdAt: new Date().toISOString(),
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          text: '⚠️ Richiesta revisione collaudo: ' + reason
+          text: '⚠️ Il cliente ha rifiutato le 3 foto QC: ' + reason
         };
         activeReq.messages.push(revMsg);
 
@@ -30775,41 +30823,55 @@ END-ISO-10303-21;`;
         }
         if (typeof updateRequestInSupabase === 'function') {
           updateRequestInSupabase(activeReq.id, {
+            status: 'COLLAUDO RIFIUTATO (ATTESA NUOVE FOTO)',
             notes: buildNotesPayload(activeReq, { clientApprovedQc: false, qcStatus: 'revisione_richiesta', revisionReason: reason })
           });
         }
 
-        broadcastRealtimeEvent('qc_rejected_by_client', {
-          rfpId: activeReq.id,
-          reason: reason
-        });
+        if (typeof broadcastRealtimeEvent === 'function') {
+          broadcastRealtimeEvent('qc_rejected_by_client', {
+            rfpId: activeReq.id,
+            reason: reason
+          });
+        }
 
-        // Invia notifica email al creator
+        // Invia subito esito negativo ("ha rifiutato") al creator e mantieni spedizione bloccata
         if (typeof sendQcDecisionEmailToCreator === 'function') {
           sendQcDecisionEmailToCreator(activeReq, 'rejected', reason);
         }
       }
 
-      // TRASFORMAZIONE VISIVA IMMEDIATA
       renderClientQcDecisionUI();
       updateEscrowRoom();
       applyRoleGatingForLabelDownload();
       syncPipelineUI();
 
-      const container = document.getElementById('escrowClientQcDecisionActions');
-      if (container) {
-        container.classList.add('ring-4', 'ring-amber-400/40', 'transition-all', 'duration-500');
-        setTimeout(() => {
-          container.classList.remove('ring-4', 'ring-amber-400/40');
-        }, 1200);
-      }
-
       const msg = isEn
-        ? '⚠️ Revision request sent to the Maker in Deal Chat.'
+        ? 'QC photos rejected. Creator notified and shipping kept locked.'
         : isEs
-        ? '⚠️ Solicitud de revisión enviada al Creador en el chat.'
-        : '⚠️ Richiesta di revisione inviata al Maker nella Deal Chat.';
+        ? 'Fotos rechazadas. Creador notificado y envío bloqueado.'
+        : 'Collaudo rifiutato: creator notificato e spedizione bloccata fino a nuove foto QC.';
       showToast(msg, 'warning');
+    }
+
+    function clientRejectQcPhotos(explicitReason) {
+      executeClientQcRejection(explicitReason);
+    }
+    window.clientRejectQcPhotos = clientRejectQcPhotos;
+
+    function submitInlineQcRejectNote() {
+      const inp = document.getElementById('inlineQcRejectReasonInput');
+      const note = (inp && inp.value ? inp.value : '').trim();
+      if (!note) return;
+      executeClientQcRejection(note);
+    }
+    window.submitInlineQcRejectNote = submitInlineQcRejectNote;
+
+    function submitQcRevisionModal() {
+      const input = document.getElementById('qcRevisionReasonInput');
+      const reason = (input?.value || '').trim();
+      if (typeof closeQcRevisionModal === 'function') closeQcRevisionModal();
+      executeClientQcRejection(reason);
     }
     window.submitQcRevisionModal = submitQcRevisionModal;
 
@@ -33583,28 +33645,17 @@ END-ISO-10303-21;`;
             }
             AppState.activeDealRfpId = matchedReq.id;
             AppState.loadedRequestInStudio = matchedReq;
-            if (typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(matchedReq)) {
-              AppState.stage2Completed = true;
-              if (Array.isArray(matchedReq.qcPhotos) && matchedReq.qcPhotos.length > 0) {
-                AppState.cadQcFiles = matchedReq.qcPhotos;
-              }
-              AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
-                ? buildActiveEscrowOrderFromRequest(matchedReq)
-                : null;
-            } else if (!isCreatorForMatched) {
-              AppState.stage2Completed = false;
-              AppState.cadQcFiles = Array.isArray(matchedReq.qcPhotos) ? matchedReq.qcPhotos : [];
-              AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
-                ? buildActiveEscrowOrderFromRequest(matchedReq)
-                : { id: matchedReq.id, title: matchedReq.title, qcValidatedByCreator: false };
+            const isMatchedQcOk = typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(matchedReq);
+            AppState.stage2Completed = Boolean(isMatchedQcOk);
+            AppState.clientApprovedQc = Boolean(matchedReq.clientApprovedQc === true || matchedReq.qcStatus === 'approvato_dal_cliente');
+            if (Array.isArray(matchedReq.qcPhotos) && matchedReq.qcPhotos.length > 0 && (isMatchedQcOk || isCreatorForMatched)) {
+              AppState.cadQcFiles = matchedReq.qcPhotos;
             } else {
-              AppState.stage2Completed = false;
-              AppState.activeEscrowOrder = null;
-              if (typeof openStudioForRequest === 'function') {
-                openStudioForRequest(matchedReq.id);
-                return;
-              }
+              AppState.cadQcFiles = [];
             }
+            AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
+              ? buildActiveEscrowOrderFromRequest(matchedReq)
+              : { id: matchedReq.id, title: matchedReq.title, qcValidatedByCreator: Boolean(isMatchedQcOk) };
           } else {
             AppState.activeEscrowOrder = null;
           }
@@ -33625,31 +33676,30 @@ END-ISO-10303-21;`;
             if (!isRestoring) {
               showToast(
                 isEn
-                  ? 'The Escrow Room unlocks only after accepting a request and validating all 3 QC photos.'
+                  ? 'Accept a client request first to open its Escrow Room.'
                   : isEs
-                  ? 'La sala Escrow se desbloquea tras aceptar una solicitud y validar las 3 fotos QC.'
-                  : 'La Escrow Room si sblocca solo dopo aver accettato una richiesta e cliccato "VALIDA 3 FOTO QC".',
+                  ? 'Acepta primero una solicitud para abrir la Sala Escrow.'
+                  : 'Accetta prima una richiesta dalla Bacheca per aprire la sua Escrow Room.',
                 'warning'
               );
             }
             navigateTo('creator-requests', navOptions);
             return;
           }
-          const activeCreatorReq = (AppState.loadedRequestInStudio && isOrderQcValidatedByCreator(AppState.loadedRequestInStudio))
-            ? AppState.loadedRequestInStudio
-            : (activeCreatorJobs.find(j => isOrderQcValidatedByCreator(j)) || AppState.loadedRequestInStudio || activeCreatorJobs[0]);
-          const hasValidated3Qc = Boolean(
-            (activeCreatorReq && isOrderQcValidatedByCreator(activeCreatorReq)) ||
-            activeCreatorJobs.some(j => isOrderQcValidatedByCreator(j)) ||
-            (AppState.activeEscrowOrder && isOrderQcValidatedByCreator(AppState.activeEscrowOrder))
-          );
-          if (!hasValidated3Qc) {
-            if (activeCreatorReq && activeCreatorReq.id && typeof openStudioForRequest === 'function') {
-              openStudioForRequest(activeCreatorReq.id);
-              return;
+          const activeCreatorReq = (currentTargetReq && !currentTargetReq.isCompleted && !currentTargetReq.isDelivered)
+            ? currentTargetReq
+            : (AppState.loadedRequestInStudio || activeCreatorJobs[0]);
+          if (activeCreatorReq && (!AppState.activeEscrowOrder || String(AppState.activeEscrowOrder.id) !== String(activeCreatorReq.id))) {
+            AppState.activeDealRfpId = activeCreatorReq.id;
+            AppState.loadedRequestInStudio = activeCreatorReq;
+            AppState.stage2Completed = Boolean(typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(activeCreatorReq));
+            AppState.clientApprovedQc = Boolean(activeCreatorReq.clientApprovedQc === true || activeCreatorReq.qcStatus === 'approvato_dal_cliente');
+            if (Array.isArray(activeCreatorReq.qcPhotos) && activeCreatorReq.qcPhotos.length > 0) {
+              AppState.cadQcFiles = activeCreatorReq.qcPhotos;
             }
-            navigateTo('activity');
-            return;
+            if (typeof buildActiveEscrowOrderFromRequest === 'function') {
+              AppState.activeEscrowOrder = buildActiveEscrowOrderFromRequest(activeCreatorReq);
+            }
           }
 
           // REQUISITO UTENTE:
@@ -33677,33 +33727,29 @@ END-ISO-10303-21;`;
             openCreatorAddressModal();
             return;
           }
-        }
+        } else {
+          const clientLockedCandidate = (typeof getClientLockedEscrowCandidate === 'function')
+            ? getClientLockedEscrowCandidate()
+            : null;
 
-        const clientLockedCandidate = (!isCreator && typeof getClientLockedEscrowCandidate === 'function')
-          ? getClientLockedEscrowCandidate()
-          : null;
-
-        // Per il Cliente: se sta aprendo /escrow/[id] prima delle 3 foto QC, entra in view-order-room mostrando la schermata lucchetto dedicata (#escrowClientLockedState)
-        if (!hasActiveEscrowOrder() && !clientLockedCandidate) {
-          if (!isRestoring) {
-            const blockMsg = isCreator
-              ? (isEn 
-                  ? 'Upload and validate all 3 QC photos on the job to open Shipping & Escrow.' 
-                  : isEs 
-                  ? 'Valida las 3 fotos QC en el pedido para abrir la Sala Escrow.' 
-                  : 'Carica e valida le 3 foto QC in Studio per aprire Spedizione ed Escrow.')
-              : (isEn 
+          // Per il Cliente: se sta aprendo /escrow/[id] prima delle 3 foto QC, entra in view-order-room mostrando la schermata lucchetto dedicata (#escrowClientLockedState)
+          if (!hasActiveEscrowOrder() && !clientLockedCandidate) {
+            if (!isRestoring) {
+              showToast(
+                isEn 
                   ? 'Select an active order from Activity to open its /escrow/[id] room.' 
                   : isEs 
                   ? 'Selecciona un pedido activo en Actividad para abrir su sala /escrow/[id].' 
-                  : 'Seleziona un ordine attivo da Attività per aprire la sua pagina /escrow/[id].');
-            showToast(blockMsg, 'warning');
+                  : 'Seleziona un ordine attivo da Attività per aprire la sua pagina /escrow/[id].',
+                'warning'
+              );
+            }
+            const redirectView = (AppState.user && AppState.user.isLoggedIn) ? 'activity' : 'client-home';
+            if (AppState.currentView !== redirectView) {
+              navigateTo(redirectView);
+            }
+            return;
           }
-          const redirectView = isCreator ? 'activity' : (AppState.user && AppState.user.isLoggedIn ? 'activity' : 'client-home');
-          if (AppState.currentView !== redirectView) {
-            navigateTo(redirectView);
-          }
-          return;
         }
       }
 
@@ -35093,36 +35139,11 @@ END-ISO-10303-21;`;
 
       const isQcOk = typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(req);
 
-      // CREATOR: prima delle 3 foto QC entra sempre senza alcun blocco/lucchetto nel flusso caricamento 3 foto QC
-      if (isCreatorForOrder && !isQcOk) {
-        if (typeof openStudioForRequest === 'function') {
-          showToast(
-            isEn
-              ? 'Attach all 3 QC photos and click "VALIDATE 3 QC PHOTOS" to complete inspection and unlock shipping.'
-              : isEs
-              ? 'Adjunta las 3 fotos QC y pulsa "VALIDAR 3 FOTOS QC" para completar el control.'
-              : 'Allega e invia le 3 foto QC per sbloccare l’etichetta e l’Escrow Room per il cliente.',
-            'info'
-          );
-          openStudioForRequest(req.id);
-          return;
-        }
-        showToast(
-          isEn
-            ? 'Validate all 3 QC photos first ("VALIDATE 3 QC PHOTOS") to unlock the Escrow Room.'
-            : isEs
-            ? 'Valida primero las 3 fotos QC para desbloquear la Sala Escrow.'
-            : 'Per aprire la Escrow Room devi prima allegare e cliccare "VALIDA 3 FOTO QC".',
-          'warning'
-        );
-        return;
-      }
-
       AppState.activeDealRfpId = req.id;
       AppState.loadedRequestInStudio = req;
       AppState.stage2Completed = Boolean(isQcOk);
-      AppState.clientApprovedQc = Boolean(req.clientApprovedQc);
-      if (Array.isArray(req.qcPhotos) && req.qcPhotos.length > 0) {
+      AppState.clientApprovedQc = Boolean(req.clientApprovedQc === true || req.qcStatus === 'approvato_dal_cliente');
+      if (Array.isArray(req.qcPhotos) && req.qcPhotos.length > 0 && (isQcOk || isCreatorForOrder)) {
         AppState.cadQcFiles = req.qcPhotos;
       } else {
         AppState.cadQcFiles = [];
@@ -38165,6 +38186,7 @@ END-ISO-10303-21;`;
       if (typeof updateCreatorAddressUI === "function") updateCreatorAddressUI();
       const emptyState = document.getElementById('escrowEmptyState');
       const lockedState = document.getElementById('escrowClientLockedState');
+      const creatorQcPanel = document.getElementById('escrowCreatorQcUploadPanel');
       const activeCard = document.getElementById('escrowActiveOrderCard');
       if (!emptyState || !activeCard) return;
 
@@ -38176,11 +38198,21 @@ END-ISO-10303-21;`;
         ? isUserCreatorForOrder(targetOrderForRole)
         : Boolean(AppState.user && AppState.user.role === 'creator');
       const hasValidatedOrder = Boolean(AppState.activeEscrowOrder && AppState.activeEscrowOrder.id && isOrderQcValidatedByCreator(AppState.activeEscrowOrder));
+      const hasCreatorActiveOrder = Boolean(
+        isCreator &&
+        AppState.activeEscrowOrder &&
+        AppState.activeEscrowOrder.id &&
+        !AppState.activeEscrowOrder.isDeleted &&
+        !AppState.activeEscrowOrder.isRejected &&
+        !AppState.activeEscrowOrder.isDelivered &&
+        !AppState.activeEscrowOrder.isCompleted
+      );
+      const showActiveEscrowCard = hasValidatedOrder || hasCreatorActiveOrder;
 
       const payoutNotice = document.getElementById('escrowCreatorPayoutNotice');
       if (payoutNotice) {
         const isStripeVerifiedEsc = typeof isPayoutVerifiedAndEnabled === 'function' ? isPayoutVerifiedAndEnabled() : false;
-        if (isCreator && !isStripeVerifiedEsc && hasValidatedOrder) {
+        if (isCreator && !isStripeVerifiedEsc && showActiveEscrowCard) {
           payoutNotice.classList.remove('hidden');
           const nTitle = document.getElementById('escrowPayoutNoticeTitle');
           const nDesc = document.getElementById('escrowPayoutNoticeDesc');
@@ -38198,14 +38230,20 @@ END-ISO-10303-21;`;
       // Always apply role-gating rules
       applyRoleGatingForLabelDownload();
 
-      if (!hasValidatedOrder) {
-        // MAI mostrare la schermata vuota Escrow Room prima della validazione 3 foto QC del Creator
+      if (!showActiveEscrowCard) {
+        // MAI mostrare la schermata vuota Escrow Room né alcuna foto prima della validazione 3 foto QC
         emptyState.classList.add('hidden');
         activeCard.classList.add('hidden');
+        if (creatorQcPanel) creatorQcPanel.classList.add('hidden');
         const clientDisputeCard = document.getElementById('clientShippingInfoCard');
         if (clientDisputeCard) {
           clientDisputeCard.classList.add('hidden');
           clientDisputeCard.style.setProperty('display', 'none', 'important');
+        }
+        if (!isCreator) {
+          AppState.clientApprovedQc = false;
+          AppState.cadQcFiles = [];
+          if (typeof updateCadQcStatusUI === 'function') updateCadQcStatusUI();
         }
 
         const lockedCandidate = (!isCreator && typeof getClientLockedEscrowCandidate === 'function')
@@ -38253,14 +38291,6 @@ END-ISO-10303-21;`;
         if (AppState.currentView === 'order-room' && window.__pfInitialRequestsLoaded && typeof navigateTo === 'function') {
           const activeCreatorJobs = isCreator && typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
           const hasAcceptedJob = Boolean(activeCreatorJobs && activeCreatorJobs.length > 0);
-          if (isCreator && hasAcceptedJob && typeof openStudioForRequest === 'function') {
-            setTimeout(() => {
-              if (AppState.currentView === 'order-room' && !hasActiveEscrowOrder()) {
-                openStudioForRequest(activeCreatorJobs[0].id);
-              }
-            }, 0);
-            return;
-          }
           const fallbackView = isCreator ? (hasAcceptedJob ? 'activity' : 'creator-requests') : (AppState.user && AppState.user.isLoggedIn ? 'activity' : 'client-home');
           if (fallbackView !== 'order-room') {
             setTimeout(() => {
@@ -38284,6 +38314,32 @@ END-ISO-10303-21;`;
 
         const linkedRfp = (AppState.broadcastRequests || []).find(r => r && r.id === order.id);
         const mergedOrd = { ...(linkedRfp || {}), ...(order || {}) };
+
+        if (creatorQcPanel) {
+          const isRejectedOrd = Boolean(mergedOrd.qcStatus === 'revisione_richiesta' && !mergedOrd.clientApprovedQc);
+          const isQcSentOrd = Boolean(typeof isOrderQcValidatedByCreator === 'function' && isOrderQcValidatedByCreator(mergedOrd));
+          if (isCreator && (!isQcSentOrd || isRejectedOrd)) {
+            creatorQcPanel.classList.remove('hidden');
+            const cTitle = document.getElementById('i18n-escrowCreatorQcTitle');
+            const cDesc = document.getElementById('i18n-escrowCreatorQcDesc');
+            const cBtn = document.getElementById('i18n-escrowCreatorValidateBtn');
+            if (isRejectedOrd) {
+              if (cTitle) cTitle.innerText = isEn ? 'Client Rejected QC Photos · Upload 3 New Photos' : isEs ? 'Cliente Rechazó · Sube 3 Nuevas Fotos QC' : 'Il Cliente ha Rifiutato · Carica 3 Nuove Foto QC';
+              if (cDesc) cDesc.innerText = isEn
+                ? 'The client rejected the previous QC photos. Upload 3 updated photos and resend them to unlock shipping after confirmation.'
+                : 'Il cliente ha rifiutato le foto precedenti. Allega e invia 3 nuove foto QC aggiornate per richiedere la conferma.';
+              if (cBtn) cBtn.innerText = isEn ? 'Resend 3 QC Photos to Client' : isEs ? 'Reenviar 3 Fotos QC' : 'Invia Nuove 3 Foto QC al Cliente';
+            } else {
+              if (cTitle) cTitle.innerText = isEn ? '3 QC Photos Upload (Required)' : isEs ? 'Subida de 3 Fotos QC (Obligatorio)' : 'Collaudo 3 Foto QC (Richiesto al Creator)';
+              if (cDesc) cDesc.innerText = isEn
+                ? 'Attach 3 real photos (2 part photos + 1 parcel photo). Once sent, the client will receive an email and see "Confirm" or "Reject" in their Escrow Room.'
+                : 'Carica 3 foto reali dell\'opera (2 foto dell\'oggetto + 1 foto del pacco). Appena convalidate, il cliente riceverà notifica e la sua Escrow Room si sbloccherà per "Conferma" o "Rifiuta".';
+              if (cBtn) cBtn.innerText = isEn ? 'Send 3 QC Photos to Client' : isEs ? 'Enviar 3 Fotos QC al Cliente' : 'Invia 3 Foto QC al Cliente';
+            }
+          } else {
+            creatorQcPanel.classList.add('hidden');
+          }
+        }
         const isDisputedOrd = Boolean(
           mergedOrd.isDisputed === true ||
           mergedOrd.shippingStatus === 'disputed' ||
@@ -38851,11 +38907,45 @@ END-ISO-10303-21;`;
         }
       }
 
+      // Mirror nel pannello Creator integrato in Escrow Room (/escrow/[id])
+      const creatorQcBadge = document.getElementById('escrowCreatorQcCountBadge');
+      const creatorAttachLbl = document.getElementById('escrowCreatorAttachQcLabel');
+      const creatorThumbCont = document.getElementById('escrowCreatorQcThumbnails');
+      if (creatorQcBadge) {
+        creatorQcBadge.innerText = count >= 3
+          ? (isEn ? '3/3 READY ✓' : isEs ? '3/3 LISTAS ✓' : '3/3 PRONTE ✓')
+          : `${count}/3 ${isEn ? 'ATTACHED' : isEs ? 'ADJUNTAS' : 'ALLEGATE'}`;
+      }
+      if (creatorAttachLbl) {
+        creatorAttachLbl.innerText = count >= 3
+          ? (isEn ? '3 Photos Attached ✓' : isEs ? '3 Fotos Adjuntas ✓' : '3 Foto Allegate ✓')
+          : `${isEn ? 'Attach 3 QC Photos' : isEs ? 'Adjuntar 3 Fotos QC' : 'Allega 3 Foto QC'} (${count}/3)`;
+      }
+      if (creatorThumbCont) {
+        if (count >= 1) {
+          creatorThumbCont.classList.remove('hidden');
+          for (let i = 1; i <= 3; i++) {
+            const cImg = document.getElementById(`escrowCreatorThumbImg${i}`);
+            const item = AppState.cadQcFiles[i - 1];
+            if (cImg && item && item.dataUrl) {
+              cImg.src = item.dataUrl;
+              if (cImg.parentElement && cImg.parentElement.classList) cImg.parentElement.classList.remove('hidden');
+            } else if (cImg) {
+              if (cImg.parentElement && cImg.parentElement.classList) cImg.parentElement.classList.add('hidden');
+            }
+          }
+        } else {
+          creatorThumbCont.classList.add('hidden');
+        }
+      }
+
       // Sblocco Azioni Post-Collaudo & Highlight Pulsante Validazione 3 Foto QC
       const activeStudioReq = AppState.loadedRequestInStudio
+        || AppState.activeEscrowOrder
         || (AppState.activeDealRfpId && AppState.broadcastRequests && AppState.broadcastRequests.find(r => r && r.id === AppState.activeDealRfpId))
         || null;
       const isActiveReqValidated = Boolean(activeStudioReq && isOrderQcValidatedByCreator(activeStudioReq));
+      const canShowClientEscrowPhotosNow = Boolean(isActiveReqValidated || AppState.stage2Completed);
       const validateBtn = document.getElementById('btnValidate3QcPhotos');
       if (validateBtn) {
         if (count >= 3 && !isActiveReqValidated) {
@@ -38873,7 +38963,7 @@ END-ISO-10303-21;`;
         }
       }
 
-      // Sincronizzazione IDENTICHE Foto nell'Escrow Room per il Cliente
+      // Sincronizzazione IDENTICHE Foto nell'Escrow Room per il Cliente (MAI prima della validazione QC)
       const escrowContainers = [
         { c: document.getElementById('escrowPhotoThumbContainer1'), foot: document.getElementById('escrowPhoto1Foot'), head: document.getElementById('escrowPhoto1Head'), sub: document.getElementById('escrowPhoto1Sub'), badge: document.getElementById('escrowCaliperBadge1') },
         { c: document.getElementById('escrowPhotoThumbContainer2'), foot: document.getElementById('escrowPhoto2Foot'), head: document.getElementById('escrowPhoto2Head'), sub: document.getElementById('escrowPhoto2Sub'), badge: document.getElementById('escrowCaliperBadge2') },
@@ -38881,7 +38971,7 @@ END-ISO-10303-21;`;
       ];
 
       for (let i = 0; i < 3; i++) {
-        const item = AppState.cadQcFiles[i];
+        const item = canShowClientEscrowPhotosNow ? AppState.cadQcFiles[i] : null;
         const ui = escrowContainers[i];
         if (!ui || !ui.c) continue;
 
@@ -38998,12 +39088,16 @@ END-ISO-10303-21;`;
       const myMakerUid = (((AppState.user && (AppState.user.userId || AppState.user.id))) || '').toLowerCase().trim();
       const nowValidatedAt = new Date().toISOString();
 
+      const wasRejectedByClient = Boolean(activeReq.qcStatus === 'revisione_richiesta' && !activeReq.clientApprovedQc);
       activeReq.isAccepted = true;
       activeReq.qcValidatedByCreator = true;
       activeReq.qcValidatedAt = nowValidatedAt;
-      activeReq.qcStatus = (activeReq.clientApprovedQc || activeReq.qcStatus === 'approvato_dal_cliente')
-        ? 'approvato_dal_cliente'
-        : 'validato_da_creator';
+      if (wasRejectedByClient || activeReq.clientApprovedQc !== true) {
+        activeReq.clientApprovedQc = false;
+        activeReq.qcStatus = 'validato_da_creator';
+      } else {
+        activeReq.qcStatus = 'approvato_dal_cliente';
+      }
       activeReq.status = 'IN PRODUCTION (QC CONVALIDATO)';
       activeReq.maker = myMakerName;
       activeReq.makerEmail = myMakerEmail;
@@ -39012,6 +39106,7 @@ END-ISO-10303-21;`;
       activeReq.qcPhotos = AppState.cadQcFiles;
       AppState.loadedRequestInStudio = activeReq;
       AppState.activeDealRfpId = activeReq.id;
+      AppState.clientApprovedQc = Boolean(activeReq.clientApprovedQc);
 
       AppState.activeEscrowOrder = (typeof buildActiveEscrowOrderFromRequest === 'function')
         ? buildActiveEscrowOrderFromRequest(activeReq)
@@ -39024,6 +39119,7 @@ END-ISO-10303-21;`;
             qcValidatedByCreator: true,
             qcValidatedAt: nowValidatedAt,
             qcStatus: activeReq.qcStatus,
+            clientApprovedQc: Boolean(activeReq.clientApprovedQc),
             maker: myMakerName,
             makerEmail: myMakerEmail,
             makerUserId: myMakerUid,
@@ -39049,7 +39145,8 @@ END-ISO-10303-21;`;
                 qcPhotos: AppState.cadQcFiles,
                 qcValidatedByCreator: true,
                 qcValidatedAt: nowValidatedAt,
-                qcStatus: activeReq.qcStatus
+                qcStatus: activeReq.qcStatus,
+                clientApprovedQc: Boolean(activeReq.clientApprovedQc)
               })
             : undefined
         });
@@ -41519,8 +41616,12 @@ END-ISO-10303-21;`;
 
             const badgeTxt = isCompleted
               ? (isEn ? 'COMPLETED · RELEASED' : isEs ? 'COMPLETADO' : 'COMPLETATO · SVINCOLATO')
+              : (r.clientApprovedQc === true || r.qcStatus === 'approvato_dal_cliente')
+              ? (isEn ? '✓ QC CONFIRMED · SHIPPING UNLOCKED' : isEs ? '✓ QC CONFIRMADO' : '✓ COLLAUDO CONFERMATO')
+              : (r.qcStatus === 'revisione_richiesta')
+              ? (isEn ? '✕ QC REJECTED · SHIPPING LOCKED' : isEs ? '✕ QC RECHAZADO' : '✕ COLLAUDO RIFIUTATO')
               : isQcValidated
-              ? (isEn ? '✓ 3 QC PHOTOS VALIDATED' : isEs ? '✓ 3 FOTOS QC VALIDADAS' : '✓ 3 FOTO QC VALIDATE')
+              ? (isEn ? '3 QC PHOTOS READY · CONFIRM OR REJECT' : isEs ? '3 FOTOS QC LISTAS' : '✓ 3 FOTO QC PRONTE · CONFERMA O RIFIUTA')
               : isAcc
               ? (isEn ? 'Escrow locked · Awaiting QC photos' : isEs ? 'Escrow bloqueada · Esperando fotos QC' : 'Escrow bloccata · In attesa foto QC')
               : (isEn ? 'OPEN ON BOARD' : isEs ? 'ABIERTA EN TABLÓN' : 'IN BACHECA · ATTESA CREATOR');
@@ -41614,8 +41715,8 @@ END-ISO-10303-21;`;
                       <span>Chat 1-1</span>
                       ${unread > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-white text-black font-bold text-[9px]">${unread}</span>` : ''}
                     </button>
-                    <a href="/escrow/${encodedId}" onclick="event.preventDefault(); openEscrowForRequest('${safeId}');" class="${isQcValidated ? 'bg-white/15 text-white border-white/30' : 'bg-[#0B0C0F] text-zinc-200 hover:text-white border-white/15'} border px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
-                      <i data-lucide="${isQcValidated ? 'shield-check' : 'camera'}" class="w-3.5 h-3.5"></i>
+                    <a href="/escrow/${encodedId}" onclick="event.preventDefault(); openEscrowForRequest('${safeId}');" class="bg-white/15 hover:bg-white/25 text-white border border-white/35 px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                      <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
                       <span>Escrow Room (/escrow/${safeId})</span>
                     </a>
                   </div>
