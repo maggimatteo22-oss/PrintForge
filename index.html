@@ -3397,22 +3397,49 @@
       }
     }
 
-    @media (min-width: 1024px) and (max-width: 1279px) {
+    /* Desktop & Tablet >=768px: unified single top bar inside #mainAppHeader, never a detached secondary bar below header */
+    @media (min-width: 768px) {
+      #mobileNavBar {
+        display: none !important;
+      }
+      #mainNavBar {
+        display: flex !important;
+      }
+    }
+    @media (min-width: 768px) and (max-width: 1023px) {
       #mainNavBar.pf-desktop-5tabs {
         gap: 2px !important;
       }
       #mainNavBar.pf-desktop-5tabs button {
-        padding: 5px 8px !important;
+        padding: 5px 7px !important;
         font-size: 11px !important;
         gap: 4px !important;
       }
       #mainNavBar.pf-desktop-5tabs button#navBoardBtn {
-        padding: 5px 12px !important;
-        font-size: 11.5px !important;
+        padding: 5px 9px !important;
+        font-size: 11px !important;
       }
       #mainNavBar.pf-desktop-5tabs svg {
         width: 12px !important;
         height: 12px !important;
+      }
+    }
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      #mainNavBar.pf-desktop-5tabs {
+        gap: 3px !important;
+      }
+      #mainNavBar.pf-desktop-5tabs button {
+        padding: 5.5px 9px !important;
+        font-size: 11.5px !important;
+        gap: 5px !important;
+      }
+      #mainNavBar.pf-desktop-5tabs button#navBoardBtn {
+        padding: 5.5px 11px !important;
+        font-size: 11.5px !important;
+      }
+      #mainNavBar.pf-desktop-5tabs svg {
+        width: 13px !important;
+        height: 13px !important;
       }
     }
 
@@ -4368,15 +4395,13 @@
         <span id="navRoleIndicator" class="hidden">PORTALE PUBBLICO</span>
       </div>
 
-      <!-- Right Controls: Desktop Shortcuts next to Language Selector + Vendi + Profile -->
-      <div class="flex items-center justify-end gap-1.5 sm:gap-2 xl:gap-2.5 min-w-0">
+      <!-- Desktop Top Bar Navigation (Home, Esplora, Bacheca, Attività, Profilo) integrated directly in header on md+ -->
+      <nav class="hidden md:flex flex-1 items-center justify-center gap-0.5 lg:gap-1 xl:gap-1.5 text-xs font-medium min-w-0 overflow-x-auto no-scrollbar flex-nowrap" id="mainNavBar" aria-label="Navigazione principale">
+        <!-- Populated by updateNavigationTabs() -->
+      </nav>
 
-        <!-- Desktop Top Navigation Shortcuts (Home, Esplora, Bacheca, Attività, Profilo) -->
-        <nav class="hidden lg:flex items-center gap-0.5 xl:gap-1 text-xs font-medium min-w-0 overflow-x-auto no-scrollbar flex-nowrap shrink" id="mainNavBar" aria-label="Navigazione principale">
-          <!-- Populated by updateNavigationTabs() -->
-        </nav>
-
-        <span class="hidden lg:block w-px h-5 bg-white/10 mx-0.5 shrink-0" aria-hidden="true"></span>
+      <!-- Right Controls: Language Selector + Vendi + Bell + Profile -->
+      <div class="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
 
         <!-- Email Connessa & Notifiche Transazionali Mail (Al posto della campanella) -->
         <div class="hidden shrink-0" id="navEmailConnectedContainer" style="display: none !important;">
@@ -4479,8 +4504,8 @@
 
     </div>
 
-    <!-- COMPACT MOBILE TOP NAVIGATION BAR (Home, Esplora, Bacheca, Attività, Profilo) -->
-    <nav class="flex lg:hidden items-center justify-between sm:justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 border-t border-white/[0.06] bg-[#07070A]/95 overflow-x-auto no-scrollbar min-w-0 flex-nowrap w-full" id="mobileNavBar" aria-label="Navigazione mobile app Printed">
+    <!-- COMPACT MOBILE TOP NAVIGATION BAR (<768px only: Home, Esplora, Bacheca, Attività, Profilo) -->
+    <nav class="flex md:hidden items-center justify-between sm:justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 border-t border-white/[0.06] bg-[#07070A]/95 overflow-x-auto no-scrollbar min-w-0 flex-nowrap w-full" id="mobileNavBar" aria-label="Navigazione mobile app Printed">
       <!-- Populated dynamically by updateNavigationTabs() -->
     </nav>
   </header>
@@ -24483,10 +24508,10 @@ END-ISO-10303-21;`;
       let mobileHtml = '';
 
       const v = AppState.currentView || 'client-home';
-      const activeClass = "btn-kowalski-secondary px-2 xl:px-2.5 py-1.5 rounded-full text-white border-white/30 font-semibold text-[11px] xl:text-xs flex items-center gap-1 xl:gap-1.5 shadow-sm whitespace-nowrap shrink-0 cursor-pointer";
-      const inactiveClass = "px-2 xl:px-2.5 py-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.04] text-[11px] xl:text-xs font-medium flex items-center gap-1 xl:gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer";
-      const mActive = "btn-kowalski-secondary px-3 py-1.5 rounded-full text-white border-white/30 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap shrink-0 cursor-pointer";
-      const mInactive = "px-3 py-1.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/[0.05] text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer";
+      const activeClass = "btn-kowalski-secondary px-2.5 xl:px-3 py-1.5 rounded-full text-white border-white/30 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap shrink-0 cursor-pointer";
+      const inactiveClass = "px-2.5 xl:px-3 py-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer";
+      const mActive = "btn-kowalski-secondary px-2.5 py-1.5 rounded-full text-white border-white/30 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap shrink-0 cursor-pointer";
+      const mInactive = "px-2.5 py-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer";
 
       const isHome = (v === 'client-home' || v === 'home');
       const isExp = (v === 'explore' || v === 'esplora' || v === 'showcase-order');
@@ -24504,10 +24529,10 @@ END-ISO-10303-21;`;
       const activityLabel = isEn ? 'Activity' : isEs ? 'Actividad' : 'Attività';
       const profileLabel = isEn ? 'Profile' : isEs ? 'Perfil' : 'Profilo';
 
-      const boardActiveClass = "px-3.5 xl:px-4 py-1.5 rounded-full bg-white text-black border border-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap shrink-0 cursor-pointer";
-      const boardInactiveClass = "px-3.5 xl:px-4 py-1.5 rounded-full bg-[#111216] hover:bg-white/[0.10] text-white border border-white/20 text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap shrink-0 transition cursor-pointer";
-      const mBoardActive = "px-3 py-1.5 rounded-full bg-white text-black border border-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap cursor-pointer";
-      const mBoardInactive = "px-3 py-1.5 rounded-full bg-[#111216] hover:bg-white/[0.08] text-white border border-white/20 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap transition cursor-pointer";
+      const boardActiveClass = "btn-kowalski-secondary px-3 xl:px-3.5 py-1.5 rounded-full text-white border-white/35 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap shrink-0 cursor-pointer";
+      const boardInactiveClass = "px-3 xl:px-3.5 py-1.5 rounded-full text-zinc-200 hover:text-white hover:bg-white/[0.06] border border-transparent hover:border-white/15 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer";
+      const mBoardActive = "btn-kowalski-secondary px-3 py-1.5 rounded-full text-white border-white/35 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap cursor-pointer";
+      const mBoardInactive = "px-3 py-1.5 rounded-full text-zinc-200 hover:text-white hover:bg-white/[0.06] border border-transparent hover:border-white/15 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer";
 
       const activeCreatorJobs = typeof getCreatorAcceptedActiveJobs === 'function' ? getCreatorAcceptedActiveJobs() : [];
       const hasAccepted = typeof hasAcceptedRequest === 'function' ? hasAcceptedRequest() : false;
@@ -24517,12 +24542,14 @@ END-ISO-10303-21;`;
 
       let tabCount = 5;
 
-      // Desktop Top Navigation Shortcuts (Home, Esplora, Bacheca [spazio principale], Attività, Profilo + contextual Escrow Room)
+      // Desktop Top Bar Navigation Shortcuts (identical labels, icons & coherent active pill to mobile)
       html += `
         <button type="button" onclick="navigateTo('client-home')" id="navHomeBtn" class="${isHome ? activeClass : inactiveClass}">
+          <i data-lucide="home" class="w-3.5 h-3.5 shrink-0"></i>
           <span>${homeLabel}</span>
         </button>
         <button type="button" onclick="navigateTo('explore')" id="navExploreBtn" class="${isExp ? activeClass : inactiveClass}">
+          <i data-lucide="compass" class="w-3.5 h-3.5 shrink-0"></i>
           <span>${showcaseLabel}</span>
         </button>
         <button type="button" onclick="handleTopNavBoardClick()" id="navBoardBtn" class="${isBoard ? boardActiveClass : boardInactiveClass}" title="${isEn ? 'Broadcast Requests Board' : isEs ? 'Tablón de Solicitudes' : 'Bacheca Richieste Broadcast'}">
@@ -24536,6 +24563,7 @@ END-ISO-10303-21;`;
           <span id="navActivityUnreadBadge" class="${unreadTotal > 0 ? '' : 'hidden '}min-w-[15px] h-3.5 px-1 rounded-full bg-white text-black font-mono font-bold text-[9px] inline-flex items-center justify-center leading-none">${unreadTotal > 9 ? '9+' : unreadTotal}</span>
         </button>
         <button type="button" onclick="handleTopNavProfileClick()" id="navProfileShortcutBtn" class="${isProf ? activeClass : inactiveClass}">
+          <i data-lucide="user" class="w-3.5 h-3.5 shrink-0"></i>
           <span>${profileLabel}</span>
         </button>
       `;
@@ -24555,7 +24583,7 @@ END-ISO-10303-21;`;
         nav.classList.toggle('pf-desktop-5tabs', tabCount >= 5);
       }
 
-      // Mobile Top Navigation Bar (Home, Esplora, Bacheca, Attività, Profilo + contextual Escrow Room)
+      // Mobile Top Navigation Bar (<768px only: Home, Esplora, Bacheca, Attività, Profilo + contextual Escrow Room)
       if (mobileNav) {
         const mobItems = [
           `<button type="button" onclick="navigateTo('client-home')" id="mobNavHomeBtn" class="${isHome ? mActive : mInactive}"><i data-lucide="home" class="w-3.5 h-3.5 shrink-0"></i><span>${homeLabel}</span></button>`,
@@ -24574,8 +24602,6 @@ END-ISO-10303-21;`;
         }
         mobileNav.innerHTML = mobItems.join('');
         mobileNav.classList.toggle('pf-mobile-has-escrow', Boolean(isEscrowActiveNow));
-        mobileNav.classList.remove('hidden');
-        mobileNav.classList.add('flex');
       }
 
       if (typeof syncMobileBottomNav === 'function') syncMobileBottomNav();
@@ -24676,7 +24702,7 @@ END-ISO-10303-21;`;
                     aria-haspopup="true"
                     aria-expanded="false">
               ${avatarHtmlSm}
-              <span class="hidden sm:inline text-white font-medium text-xs truncate max-w-[95px] lg:max-w-[110px] tracking-tight">
+              <span class="hidden xl:inline text-white font-medium text-xs truncate max-w-[110px] tracking-tight">
                 ${escapeHtml(AppState.user.name)}
               </span>
               <i data-lucide="chevron-down" id="navProfileChevron" class="hidden sm:inline-block w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-transform duration-200 shrink-0"></i>
